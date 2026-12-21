@@ -132,9 +132,15 @@ message Fling { optional string uri = 1; }
   | 静音（备选） | `91` | `KEYCODE_MUTE` | 映射到 Android 91 |
   | 坚果键 | `605` | `KEYCODE_JIANGUO` | 设备端注入 Android 605（WindowManager 可见 `Holatek keyevent keycode:605`） |
   | 一键3D | `606` | `KEYCODE_ONEKEY3D` | 注入 Android 606 |
-  | 对焦− | `601` | `KEYCODE_FOCUS_LEFT` | 仅 `isSupportFocus()` 为 true 的机型生效；JmGo M6（mt5863）服务端返回 false → 按键被忽略 |
+  | 对焦− | `601` | `KEYCODE_FOCUS_LEFT` | 仅 `isSupportFocus()` 为 true 的机型生效；判据见下。App 不支持时置灰+拦截提示 |
   | 对焦+ | `602` | `KEYCODE_FOCUS_RIGHT` | 同上 |
   | 提前电源 | `2008` | `KEYCODE_EARLY_POWER` | 映射到 Android 26（POWER） |
+
+  对焦能力判据（设备端 `CommandDispatcher.isSupportFocus()` 反编译）：
+  初始支持；若 `ro.product.device` 包含 `C50`/`C30`/`1895`/`P1` 或等于 `JmGO_M6_INT`/`JmGO_M6`，
+  或 `ro.board.platform` 包含 `mt5863` → 支持=false（M6 为 false，服务端日志 `isSupportFocus:false`）。
+  App 侧 `RemoteCapabilities.isFocusSupported(model, sysconfig.device)` 复刻同一判据
+  （M6 sysconfig.device=`JmGO_mt5863_64_n` 含 `mt5863` → false），不支持时对焦键置灰、拦截点击并 Toast 提示。
 
   **不存在的枚举值**（`Key.Code.valueOf` 返回 null → keycode 保持默认 `UNKNOWN`）：
   `224`(WAKEUP)、`226`、`227`、`235`、`238`、`164`(Android VOLUME_MUTE 语义) 等，
@@ -247,7 +253,8 @@ time.sleep(2)
   DPAD_RIGHT=22、DPAD_CENTER=23、MENU=82、VOLUME_UP=24、VOLUME_DOWN=25、
   POWER=26、MUTE=91 或 VOLUME_MUTE=2009、MEDIA_PLAY_PAUSE=85。
   自定义键（坚果键=605、一键3D=606、对焦=601/602、提前电源=2008）见 §4 的枚举表；
-  **不要**用 Android 的 VOLUME_MUTE(164) 数值。
+  **不要**用 Android 的 VOLUME_MUTE(164) 数值。对焦键仅在 `isSupportFocus()` 为 true 的机型生效，
+  M6 为手动调焦（服务端 `isSupportFocus:false`），发送会被忽略。
 
 ## 6. 与设置 API 的关系
 
