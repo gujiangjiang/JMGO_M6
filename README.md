@@ -31,6 +31,7 @@
 │   ├── flash.md            # 官方/本地刷机流程与安全注意事项
 │   ├── apps.md             # 系统/预装应用清单
 │   ├── install-limit.md    # 第三方应用安装数量限制的分析与修复
+│   ├── tls-curves.md       # TLS 仅支持 P-256 曲线的分析与补丁修复
 │   ├── usb-rescue.md       # U 盘救砖（upgrade.pkg）机制分析与可救范围
 │   ├── pkg-format.md       # upgrade.pkg 包格式（MTK DLM 容器，含真样本验证）
 │   ├── pkg-build.md        # 自制/改装救砖包（密钥机制、装配、上机验证）
@@ -69,6 +70,9 @@ python3 tools/verify_ota.py update_jmgo_mod.zip artifacts/certs/testkey.x509.pem
 - 预装应用位于 `/system/preinstall`（乐播投屏、WPS、优酷 CIBN），首次开机由 `com.jmgo.update` 静默安装。
 - 自定义应用安装约 10 个后提示"应用过多"：限制在自研 `PackageInstaller`（Holatek）的 `canInstallApp()`（SharedPreferences `apps/list`，阈值 10，adb 绕过）。
   已给出免刷机绕过与 4 字节 odex 补丁，见 [安装数量限制分析与修复](docs/install-limit.md)。
+- 系统 TLS（Conscrypt/BoringSSL）ClientHello 只宣告 P-256 曲线，访问使用 P-384/P-521
+  证书或 ECDHE 组的服务端时握手失败；根因与 4 字节 `libjavacrypto.so` 补丁见
+  [TLS 椭圆曲线限制分析与修复](docs/tls-curves.md)（已实测恢复 P-384/P-521，32/64 位均验证）。
 - U 盘 `.pkg` 救砖：设备为 MTK"双世界"架构，Linux 世界（`linux_rootfs`+`basic` 中间件）中的
   NAV_UPDATER 开机扫描 U 盘 `upgrade.pkg`，校验后按分区表擦写并重启；与被刷的 Android 相互独立，故可救砖。
   见 [U 盘救砖机制分析](docs/usb-rescue.md)；包格式（368B 头 + 60B 记录头 + `iMtK`
@@ -96,6 +100,7 @@ python3 tools/verify_ota.py update_jmgo_mod.zip artifacts/certs/testkey.x509.pem
 - [刷机指南](docs/flash.md)
 - [内置应用清单](docs/apps.md)
 - [安装数量限制分析与修复](docs/install-limit.md)（含补丁工具与刷机步骤）
+- [TLS 椭圆曲线限制分析与修复](docs/tls-curves.md)（P-384/P-521 补丁，含工具与产物）
 - [U 盘救砖机制分析（upgrade.pkg）](docs/usb-rescue.md)
 - [upgrade.pkg 包格式（MTK DLM 容器，含真样本验证）](docs/pkg-format.md)
 - [自制 DLM 救砖包指南](docs/pkg-build.md)（密钥机制/改装/装配/上机验证）
