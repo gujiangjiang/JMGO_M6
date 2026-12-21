@@ -140,18 +140,18 @@ class RemotePadActivity : BaseActivity() {
             ),
             listOf(
                 KeyDef(R.drawable.ic_vol_down, getString(R.string.key_vol_down)) { sendKey(25) },
-                KeyDef(R.drawable.ic_mute, getString(R.string.key_mute)) { sendKey(164) },
+                KeyDef(R.drawable.ic_mute, getString(R.string.key_mute)) { sendKey(KEYCODE_VOLUME_MUTE) },
                 KeyDef(R.drawable.ic_vol_up, getString(R.string.key_vol_up)) { sendKey(24) }
             ),
             listOf(
                 KeyDef(R.drawable.ic_keyboard, getString(R.string.key_keyboard)) { showTextDialog() },
-                KeyDef(R.drawable.ic_focus, getString(R.string.key_autofocus)) { sendKey(235) },
-                KeyDef(R.drawable.ic_cast, getString(R.string.key_cast)) { sendKey(238) }
+                KeyDef(R.drawable.ic_app_logo, getString(R.string.key_jmgo)) { sendKey(KEYCODE_JIANGUO) },
+                KeyDef(R.drawable.ic_cast, getString(R.string.key_onekey3d)) { sendKey(KEYCODE_ONEKEY3D) }
             ),
             listOf(
-                KeyDef(R.drawable.ic_focus_minus, getString(R.string.key_focus_minus)) { sendKey(226) },
-                KeyDef(R.drawable.ic_focus_plus, getString(R.string.key_focus_plus)) { sendKey(227) },
-                KeyDef(R.drawable.ic_app_logo, getString(R.string.key_jmgo)) { sendKey(224) },
+                KeyDef(R.drawable.ic_focus_minus, getString(R.string.key_focus_minus)) { sendKey(KEYCODE_FOCUS_LEFT) },
+                KeyDef(R.drawable.ic_focus_plus, getString(R.string.key_focus_plus)) { sendKey(KEYCODE_FOCUS_RIGHT) },
+                KeyDef(R.drawable.ic_general, getString(R.string.key_settings)) { sendKey(KEYCODE_SETTINGS) },
                 KeyDef(R.drawable.ic_power, getString(R.string.key_power)) { sendKey(26) }
             )
         )
@@ -226,6 +226,15 @@ class RemotePadActivity : BaseActivity() {
         private const val KEYCODE_VOLUME_DOWN = 25
         private const val KEYCODE_POWER = 26
         private const val KEYCODE_MENU = 82
-        private const val KEYCODE_MUTE = 164
+        private const val KEYCODE_SETTINGS = 176
+
+        // 以下为设备端 Anymote Key.Code 枚举值（与 Android KeyEvent 的常量并不完全一致：
+        // Android 的 VOLUME_MUTE=164 在 Anymote 枚举里是 KEYCODE_F6，不生效）。
+        // 见 docs/remote-control.md「Key.Code 枚举值」表。
+        private const val KEYCODE_VOLUME_MUTE = 2009 // Anymote KEYCODE_VOLUME_MUTE
+        private const val KEYCODE_JIANGUO = 605      // Anymote KEYCODE_JIANGUO（坚果键）
+        private const val KEYCODE_ONEKEY3D = 606     // Anymote KEYCODE_ONEKEY3D（一键3D/投屏）
+        private const val KEYCODE_FOCUS_LEFT = 601   // Anymote KEYCODE_FOCUS_LEFT（M6 固件 isSupportFocus=false，无效）
+        private const val KEYCODE_FOCUS_RIGHT = 602  // Anymote KEYCODE_FOCUS_RIGHT（同上）
     }
 }

@@ -118,6 +118,8 @@
     <string name="key_autofocus">Auto focus</string>
     <string name="key_cast">Cast</string>
     <string name="key_jmgo">JMGO key</string>
+    <string name="key_onekey3d">One-key 3D</string>
+    <string name="key_settings">Settings</string>
 
     <!-- Agent -->
     <string name="agent_channel_name">Remote assistant</string>

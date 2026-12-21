@@ -120,6 +120,8 @@
     <string name="key_autofocus">自动对焦</string>
     <string name="key_cast">投屏</string>
     <string name="key_jmgo">坚果键</string>
+    <string name="key_onekey3d">一键3D</string>
+    <string name="key_settings">设置</string>
 
     <!-- 远程助手 Agent -->
     <string name="agent_channel_name">远程助手</string>
