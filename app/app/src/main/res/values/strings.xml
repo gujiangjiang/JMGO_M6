@@ -114,6 +114,7 @@
     <string name="key_mute">静音</string>
     <string name="key_vol_up">音量+</string>
     <string name="key_power">电源</string>
+    <string name="focus_unsupported">该投影仪不支持电子调焦</string>
     <string name="key_keyboard">输入</string>
     <string name="key_focus_minus">对焦−</string>
     <string name="key_focus_plus">对焦+</string>

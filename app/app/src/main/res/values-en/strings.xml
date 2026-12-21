@@ -112,6 +112,7 @@
     <string name="key_mute">Mute</string>
     <string name="key_vol_up">Vol+</string>
     <string name="key_power">Power</string>
+    <string name="focus_unsupported">This projector does not support electronic focus</string>
     <string name="key_keyboard">Input</string>
     <string name="key_focus_minus">Focus−</string>
     <string name="key_focus_plus">Focus+</string>

@@ -14,6 +14,8 @@ import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.databinding.ActivityRemotePadBinding
 import com.gujiangjiang.jmgocontrol.databinding.ItemKeyBinding
 import com.gujiangjiang.jmgocontrol.remote.AnymoteClient
+import com.gujiangjiang.jmgocontrol.remote.RemoteCapabilities
+import org.json.JSONObject
 import kotlin.math.abs
 
 class RemotePadActivity : BaseActivity() {
@@ -23,6 +25,10 @@ class RemotePadActivity : BaseActivity() {
     private var client: AnymoteClient? = null
     private var ip: String = ""
     private var name: String = ""
+
+    /** 是否支持电子调焦（由 sysconfig.device 等判定，见 RemoteCapabilities） */
+    private var focusSupported = true
+    private val focusKeyViews = ArrayList<ItemKeyBinding>()
 
     private var downX = 0f
     private var downY = 0f
@@ -42,9 +48,11 @@ class RemotePadActivity : BaseActivity() {
         b.connState.text = getString(R.string.pad_connecting, ip)
         b.btnReconnect.setOnClickListener { connect() }
 
+        focusSupported = RemoteCapabilities.isFocusSupported(name, null)
         bindDpad()
         bindTouchpad()
         buildKeyRows()
+        updateFocusButtons()
         connect()
     }
 
@@ -72,6 +80,10 @@ class RemotePadActivity : BaseActivity() {
                     runOnUiThread {
                         if (!isFinishing) b.connState.text = getString(R.string.pad_volume, data)
                     }
+                } else if (type == "sysconfig") {
+                    runOnUiThread {
+                        if (!isFinishing) applySysConfig(data)
+                    }
                 }
             },
             onClosed = { reason ->
@@ -82,7 +94,33 @@ class RemotePadActivity : BaseActivity() {
         ).also { it.connect(ip) }
     }
 
+    private fun applySysConfig(json: String) {
+        try {
+            val o = JSONObject(json)
+            val model = o.optString("product_model", "")
+            val device = o.optString("device", "")
+            val supported = RemoteCapabilities.isFocusSupported(model, device)
+            if (supported != focusSupported) {
+                focusSupported = supported
+                updateFocusButtons()
+            }
+        } catch (t: Throwable) {
+            // 推送格式异常时保持现有判定
+        }
+    }
+
+    private fun updateFocusButtons() {
+        val alpha = if (focusSupported) 1f else 0.32f
+        for (v in focusKeyViews) {
+            v.root.alpha = alpha
+        }
+    }
+
     private fun sendKey(keycode: Int) {
+        if ((keycode == KEYCODE_FOCUS_LEFT || keycode == KEYCODE_FOCUS_RIGHT) && !focusSupported) {
+            Toast.makeText(this, R.string.focus_unsupported, Toast.LENGTH_SHORT).show()
+            return
+        }
         client?.sendKey(keycode)
     }
 
@@ -128,6 +166,7 @@ class RemotePadActivity : BaseActivity() {
         val icon: Int,
         val label: String,
         val rotation: Float = 0f,
+        val isFocusKey: Boolean = false,
         val action: () -> Unit
     )
 
@@ -149,8 +188,12 @@ class RemotePadActivity : BaseActivity() {
                 KeyDef(R.drawable.ic_cast, getString(R.string.key_onekey3d)) { sendKey(KEYCODE_ONEKEY3D) }
             ),
             listOf(
-                KeyDef(R.drawable.ic_focus_minus, getString(R.string.key_focus_minus)) { sendKey(KEYCODE_FOCUS_LEFT) },
-                KeyDef(R.drawable.ic_focus_plus, getString(R.string.key_focus_plus)) { sendKey(KEYCODE_FOCUS_RIGHT) },
+                KeyDef(R.drawable.ic_focus_minus, getString(R.string.key_focus_minus), isFocusKey = true) {
+                    sendKey(KEYCODE_FOCUS_LEFT)
+                },
+                KeyDef(R.drawable.ic_focus_plus, getString(R.string.key_focus_plus), isFocusKey = true) {
+                    sendKey(KEYCODE_FOCUS_RIGHT)
+                },
                 KeyDef(R.drawable.ic_general, getString(R.string.key_settings)) { sendKey(KEYCODE_SETTINGS) },
                 KeyDef(R.drawable.ic_power, getString(R.string.key_power)) { sendKey(26) }
             )
@@ -173,7 +216,22 @@ class RemotePadActivity : BaseActivity() {
                 lp.marginStart = margin
                 lp.marginEnd = margin
                 item.root.layoutParams = lp
-                item.root.setOnClickListener { def.action() }
+                if (def.isFocusKey) {
+                    focusKeyViews.add(item)
+                    item.root.setOnClickListener {
+                        if (focusSupported) {
+                            def.action()
+                        } else {
+                            Toast.makeText(
+                                this@RemotePadActivity,
+                                R.string.focus_unsupported,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                } else {
+                    item.root.setOnClickListener { def.action() }
+                }
                 row.addView(item.root)
             }
             b.keyRows.addView(row)
@@ -234,7 +292,7 @@ class RemotePadActivity : BaseActivity() {
         private const val KEYCODE_VOLUME_MUTE = 2009 // Anymote KEYCODE_VOLUME_MUTE
         private const val KEYCODE_JIANGUO = 605      // Anymote KEYCODE_JIANGUO（坚果键）
         private const val KEYCODE_ONEKEY3D = 606     // Anymote KEYCODE_ONEKEY3D（一键3D/投屏）
-        private const val KEYCODE_FOCUS_LEFT = 601   // Anymote KEYCODE_FOCUS_LEFT（M6 固件 isSupportFocus=false，无效）
+        private const val KEYCODE_FOCUS_LEFT = 601   // Anymote KEYCODE_FOCUS_LEFT（仅 isSupportFocus()=true 的机型生效）
         private const val KEYCODE_FOCUS_RIGHT = 602  // Anymote KEYCODE_FOCUS_RIGHT（同上）
     }
 }
