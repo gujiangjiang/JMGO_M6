@@ -51,6 +51,9 @@
 - `tools/ext4.py`：只读 ext4（支持 extents）。支持 `ls/cat/get/find/du` 子命令。
 - `tools/ext4_patch.py`：ext4 镜像内**原位改字节**（4 字节级补丁无需 Linux）。
 - `tools/patch_pkginstaller_odex.py`：解除安装数量限制的 odex 补丁（含上下文校验，仅 1.0.53 适用）。
+- `tools/patch_tls_curves.py`：修复 TLS 仅宣告 P-256 曲线（4 字节把 `libjavacrypto.so` 中
+  `SSL_CTX_set_tmp_ecdh` 调用改为 nop；arm64 0x15310 / arm 0xc5c2；含上下文校验，
+  `--in-img` 可原位写 system.img）。仅 1.0.53 适用，详见 docs/tls-curves.md。
 - `tools/squashfs_lzo.py`：纯 Python SquashFS 解包（MTK C30 变体：压缩 id 3=LZO、dirent 无 type 数组、
   inode diff 非累积、fragment 间接表为裸 u64 数组）。解 `rootfs.bin` 用。
 - `tools/pkg_dlm.py`：救砖包（DLM 容器）解析/解包/校验清单（`list/extract/sha256`）。
