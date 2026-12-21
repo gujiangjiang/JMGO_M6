@@ -37,9 +37,13 @@ object Anymote {
 
     private fun frame(payload: ByteArray): ByteArray = varint(payload.size) + payload
 
-    /** KeyEvent：action 0=UP / 1=DOWN，keycode 为标准 Android 键码 */
+    /**
+     * KeyEvent：字段 1 = keycode（Key.Code 枚举值），字段 2 = action（Key.Action：0=UP / 1=DOWN）。
+     * 注意不要写反：字段号是设备端 Messages$KeyEvent 的 wire 定义
+     * （mergeFrom: tag 0x08 -> keycode, tag 0x10 -> action），写反会被设备端丢弃或断链。
+     */
     fun keyMessage(keycode: Int, down: Boolean): ByteArray {
-        val keyEvent = vi(1, if (down) 1 else 0) + vi(2, keycode)
+        val keyEvent = vi(1, keycode) + vi(2, if (down) 1 else 0)
         val request = ld(1, keyEvent)              // RequestMessage.key_event_message
         return frame(ld(2, request))               // RemoteMessage.request_message
     }
