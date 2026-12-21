@@ -101,8 +101,8 @@ message ResponseMessage {
 }
 
 message KeyEvent {
-  optional Action action  = 1;   // UP=0, DOWN=1（枚举名与 Android 相反，注意！）
-  optional Code   keycode = 2;   // 标准 Android KeyEvent keycode
+  optional Code   keycode = 1;   // 字段 1：Key.Code 枚举值（见下表）
+  optional Action action  = 2;   // 字段 2：UP=0, DOWN=1（枚举名与 Android 相反，注意！）
 }
 
 message MouseEvent { optional int32 x = 1; optional int32 y = 2; }
@@ -114,15 +114,39 @@ message Fling { optional string uri = 1; }
 
 关键点：
 
+- **字段顺序（易错，已实测）**：`Messages$KeyEvent$Builder.mergeFrom` 中
+  tag `0x08`（字段 1）→ `Key.Code keycode`，tag `0x10`（字段 2）→ `Key.Action action`；
+  `Messages$KeyEvent.writeTo` 同样先写字段 1 `keycode` 再写字段 2 `action`。
+  写反（字段 1 放 action、字段 2 放 keycode）时设备端把 action 值 0/1 当成
+  keycode（`KEYCODE_UNKNOWN`/`KEYCODE_SOFT_LEFT`），把真实 keycode 当成无效
+  Action 枚举（`valueOf` 返回 null 被跳过），最终**所有按键静默无反应**。
 - **动作枚举**：`Key.Action-><clinit>` 中 `UP=0`、`DOWN=1`（注意：发送
   "按下"事件时 action=**1**，"抬起"为 0）。
-- **键码**：`Key.Code` 枚举与 `android.view.KeyEvent.KEYCODE_*` 逐值一致
-  （`KEYCODE_UNKNOWN=0`、`HOME=3`、`BACK=4`、`CALL=5`…），直接填 Android keycode 数值。
+- **键码（Key.Code 枚举值）**：普通键与 `android.view.KeyEvent.KEYCODE_*` 数值一致
+  （`KEYCODE_HOME=3`、`BACK=4`、`DPAD_CENTER=23`、`VOLUME_UP=24`…），但**自定义键
+  和个别键不一致**，必须填 `Key.Code` 枚举值而不是 Android keycode：
+
+  | 按键 | 应发枚举值 | 服务端日志名 | 说明 |
+  |---|---|---|---|
+  | 静音 | `2009` | `KEYCODE_VOLUME_MUTE`（映射到 Android 164） | 发 Android 的 164 会被解析成 `KEYCODE_F6`（无处理） |
+  | 静音（备选） | `91` | `KEYCODE_MUTE` | 映射到 Android 91 |
+  | 坚果键 | `605` | `KEYCODE_JIANGUO` | 设备端注入 Android 605（WindowManager 可见 `Holatek keyevent keycode:605`） |
+  | 一键3D | `606` | `KEYCODE_ONEKEY3D` | 注入 Android 606 |
+  | 对焦− | `601` | `KEYCODE_FOCUS_LEFT` | 仅 `isSupportFocus()` 为 true 的机型生效；JmGo M6（mt5863）服务端返回 false → 按键被忽略 |
+  | 对焦+ | `602` | `KEYCODE_FOCUS_RIGHT` | 同上 |
+  | 提前电源 | `2008` | `KEYCODE_EARLY_POWER` | 映射到 Android 26（POWER） |
+
+  **不存在的枚举值**（`Key.Code.valueOf` 返回 null → keycode 保持默认 `UNKNOWN`）：
+  `224`(WAKEUP)、`226`、`227`、`235`、`238`、`164`(Android VOLUME_MUTE 语义) 等，
+  发送它们不会报错，但设备端**静默忽略**。
 - 坚果控实际只用到 `key_event_message`（遥控按键）、`data_message`（文本输入）、
   `mouse_event_message` / `mouse_wheel_message`（空鼠/触摸板）、`fling_message`
   （投屏消息，空 uri 兼作心跳），**不发 Connect 握手**。
 - 设备端对 `Connect` 也支持（`Messages$Connect$Builder` 在服务端 dex 内存在），
   自研客户端可选用。
+- 其它消息字段号均已按 dex 复核无误：`Data{type=1,data=2}`、
+  `RequestMessage.data_message=4`、`fling_message=6`、`Fling{uri=1}`、
+  `ResponseMessage.data_message=1`、`fling_result=3`。
 
 ## 5. 最小客户端实现（Python，标准库）
 
@@ -154,7 +178,8 @@ def remote_message(request_payload):
     return varint(len(payload)) + payload        # length-delimited 帧
 
 def key_event(keycode, action):
-    ke = vi(1, action) + vi(2, keycode)          # KeyEvent{action, keycode}
+    # KeyEvent 字段 1=keycode, 2=action（写反会被设备端忽略，所有按键无反应）
+    ke = vi(1, keycode) + vi(2, action)
     return remote_message(ld(1, ke))             # RequestMessage{key_event}
 
 def read_varint(buf, i):
@@ -219,8 +244,10 @@ time.sleep(2)
 - 连接后设备会立刻推 `volume`、`sysconfig` 两条 Data；收到它们说明链路正常。
 - 长按 = 只发 `DOWN`，松开再发 `UP`；单击通常成对发送。
 - 常用键码：HOME=3、BACK=4、DPAD_UP=19、DPAD_DOWN=20、DPAD_LEFT=21、
-  DPAD_RIGHT=22、ENTER=23、MENU=82、VOLUME_UP=24、VOLUME_DOWN=25、
-  POWER=26、MUTE=164、MEDIA_PLAY_PAUSE=85 等。
+  DPAD_RIGHT=22、DPAD_CENTER=23、MENU=82、VOLUME_UP=24、VOLUME_DOWN=25、
+  POWER=26、MUTE=91 或 VOLUME_MUTE=2009、MEDIA_PLAY_PAUSE=85。
+  自定义键（坚果键=605、一键3D=606、对焦=601/602、提前电源=2008）见 §4 的枚举表；
+  **不要**用 Android 的 VOLUME_MUTE(164) 数值。
 
 ## 6. 与设置 API 的关系
 
