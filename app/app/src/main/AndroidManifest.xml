@@ -33,7 +33,7 @@
         android:usesCleartextTraffic="true">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".home.MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="true"
             android:launchMode="singleTop"
@@ -46,82 +46,82 @@
         </activity>
 
         <activity
-            android:name=".ModeSelectActivity"
+            android:name=".home.ModeSelectActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".AppSettingsActivity"
+            android:name=".settings.appsettings.AppSettingsActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".LocalSettingsActivity"
+            android:name=".settings.LocalSettingsActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".SystemSettingsActivity"
+            android:name=".settings.system.SystemSettingsActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".WifiSettingsActivity"
+            android:name=".settings.system.wifi.WifiSettingsActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".BluetoothSettingsActivity"
+            android:name=".settings.system.bluetooth.BluetoothSettingsActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".UpdateSettingsActivity"
+            android:name=".settings.system.update.UpdateSettingsActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".CleanSettingsActivity"
+            android:name=".settings.system.clean.CleanSettingsActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".FanSettingsActivity"
+            android:name=".settings.system.fan.FanSettingsActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".LanguageSettingsActivity"
+            android:name=".settings.system.language.LanguageSettingsActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".PowerSettingsActivity"
+            android:name=".settings.system.power.PowerSettingsActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".AboutDeviceActivity"
+            android:name=".settings.system.device.AboutDeviceActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".RemoteConnectActivity"
+            android:name=".remote.connect.RemoteConnectActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".RemotePadActivity"
+            android:name=".remote.pad.RemotePadActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".RemoteToolboxActivity"
+            android:name=".remote.toolbox.RemoteToolboxActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".RemoteFilesActivity"
+            android:name=".remote.toolbox.RemoteFilesActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 

@@ -14,11 +14,11 @@ import android.util.DisplayMetrics
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import com.gujiangjiang.jmgocontrol.BuildConfig
-import com.gujiangjiang.jmgocontrol.MainActivity
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
-import com.gujiangjiang.jmgocontrol.core.HolatekApi
-import com.gujiangjiang.jmgocontrol.core.HolatekCmd
+import com.gujiangjiang.jmgocontrol.holatek.HolatekApi
+import com.gujiangjiang.jmgocontrol.holatek.HolatekCmd
+import com.gujiangjiang.jmgocontrol.home.MainActivity
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedOutputStream
