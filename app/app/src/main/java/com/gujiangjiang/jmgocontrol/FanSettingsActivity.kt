@@ -48,6 +48,7 @@ class FanSettingsActivity : BaseActivity() {
                 api?.set(HolatekCmd.SVC_DLP, HolatekCmd.FAN_SPEED, v)
                 Toast.makeText(this, label, Toast.LENGTH_SHORT).show()
                 render()
+                Unit
             })
         }
     }

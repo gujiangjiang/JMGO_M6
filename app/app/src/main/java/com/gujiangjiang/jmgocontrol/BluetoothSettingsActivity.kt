@@ -91,6 +91,7 @@ class BluetoothSettingsActivity : BaseActivity() {
                 } else {
                     bt.enable()
                 }
+                Unit
             }
         )
 
@@ -120,6 +121,7 @@ class BluetoothSettingsActivity : BaseActivity() {
                         Toast.makeText(this, getString(R.string.bt_pairing, deviceName(d)), Toast.LENGTH_SHORT).show()
                         runCatching { d.createBond() }
                     }
+                    Unit
                 })
             }
         } else if (adapter?.isDiscovering == false) {

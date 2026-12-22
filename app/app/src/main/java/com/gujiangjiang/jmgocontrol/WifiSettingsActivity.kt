@@ -74,6 +74,7 @@ class WifiSettingsActivity : BaseActivity() {
             if (enabled) getString(R.string.on) else getString(R.string.off),
             onClick = {
                 wm.setWifiEnabled(!enabled)
+                Unit
             }
         )
         rows.addRow(R.drawable.ic_sync, getString(R.string.wifi_scan), null, null, onClick = {
