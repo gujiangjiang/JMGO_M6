@@ -29,6 +29,8 @@
 | `artifacts/` | 小体积原始件（prop/证书/清单/校验值） | 是（单文件 <5MB） |
 | `apks/` | 需要溯源/修改的官方 APK 备份 | 是（单文件 <20MB） |
 | `app/` | 自研 Android 应用（Kotlin，Gradle 8/AGP 8，minSdk 24，双 flavor：standard/system） | 是（源码；构建产物不入库） |
+| `ios/` | iOS 遥控端（Swift Package 纯逻辑层 + SwiftUI App 源码） | 是（源码；`.build` 等产物不入库） |
+| `shared/` | 跨端共享数据规格（`spec/*.json` 命令码/事务码/设置项） | 是 |
 | `work/`（仓库外） | 解包中间产物、镜像等大文件 | 否 |
 
 ## 2.1 App 构建约定（改 `app/` 前必读）
@@ -41,6 +43,19 @@
 - 修改 app 代码前请在本地做「XML 可解析 + @string/@drawable 引用存在 + Kotlin 括号平衡」自检；
   提交信息前缀用 `app:` / `fix:` / `ci:`；版本号在 `app/app/build.gradle`（versionCode 递增）。
 - 严禁向 App 添加广告/统计/云依赖；图标一律使用 `res/drawable` 下自绘矢量图（不得使用 emoji）。
+
+## 2.2 iOS 构建约定（改 `ios/` / `shared/` 前必读）
+
+- **本机仅有 Command Line Tools（无 iOS SDK）**：`ios/Sources/JmgoRemoteCore` 纯逻辑层
+  可用 `swift build`/`swift test` 本地编译验证；SwiftUI App 层需完整 Xcode，由 CI 验证
+  （`.github/workflows/ios.yml`，macOS runner 跑 `swift build` + `swift test` +
+  `tools/verify_shared_spec.py` 规格一致性校验）。
+- **跨端数据真相在 `shared/spec/*.json`**：Android 常量与 JSON 由 `tools/verify_shared_spec.py`
+  双向比对；改命令码/事务码/设置项时**先改 JSON，再同步 Android `HolatekCmd`/`SettingApi`/`SettingsPages`**。
+- 改动 `ios/**` 或 `shared/**` 且推送到 `main` 会自动触发 iOS workflow；也可
+  `gh workflow run "iOS Core" --ref main` 手动触发。
+- iOS 版是 Android **遥控模式**（手机端）的移植；投影仪本机设置（依赖 Android 系统服务）
+  在 iOS 上不可用。
 
 ## 3. 工具链要点（改工具前先读）
 
