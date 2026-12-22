@@ -94,6 +94,41 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
   （需 JDK 17 + Android SDK 34；APK 为未签名产物，用 `apksigner` + testkey 签名）。
 - 最低支持 **Android 6.0（API 23）**（官方固件为 Android 7.0/API 24）；无原生库，单 APK 适配 arm64/arm32/x86_64。
 
+## 3.1 源码模块结构（feature-first 多级分包）
+
+Kotlin 源码按「功能模块 → 通用组件」组织，每个功能独立成模块，便于按模块修复/扩展：
+
+```
+com.gujiangjiang.jmgocontrol/
+├── App.kt                       # Application（per-app locale 初始化）
+├── core/                        # 跨功能公共基础（AppPrefs/BaseActivity/Locale/Lab 解锁）
+├── threading/                   # 主线程投递 + 生命周期守卫（onUi/postUi）
+├── ui/                          # 通用 UI 组件（RowBuilder/About/Dialogs/Formatters/Ui.span）
+├── systemapi/                   # 官方 SettingService 绑定客户端（SettingApi + SettingBinder）
+├── holatek/                     # 本机 HolatekOSManager 反射封装（HolatekApi + 命令码）
+├── home/                        # 主界面与模式选择（MainActivity/ModeSelectActivity/HomeEntry）
+├── settings/
+│   ├── LocalSettingsActivity.kt # 一般/高级/实验室页（spec 驱动）
+│   ├── spec/                    # 设置项清单（SettingSpec/SettingsPages）
+│   ├── appsettings/             # 应用设置
+│   └── system/                  # 系统设置：wifi/bluetooth/update/clean/fan/language/power/device
+├── remote/
+│   ├── connect/                 # 连接与发现（RemoteConnectActivity/RemoteDiscovery）
+│   ├── pad/                     # 遥控面板（RemotePadActivity/RemoteCapabilities）
+│   ├── protocol/                # Anymote 协议（Anymote/AnymoteClient）
+│   ├── toolbox/                 # 远程工具箱/文件管理（RemoteToolbox/RemoteFiles）
+│   ├── session/                 # 远程会话共享（RemoteSession）
+│   └── agent/                   # 远程助手 HTTP 客户端（AgentClient）
+└── agent/
+    ├── AgentService.kt          # 投影仪端远程助手服务
+    └── http/                    # 极简 HTTP 协议解析（AgentHttp）
+```
+
+通用组件收纳了此前在多个 Activity 中重复的样板：`SettingBinder`（SettingService
+绑定生命周期）、`Dialogs`（输入/确认对话框）、`onUi`（主线程守卫投递）、
+`Formatters`（字节大小格式化）、`RemoteSession`（ip/name 与会话客户端工厂）。
+新增功能只需在其对应子包下加一个独立模块，不需要改动整份代码。
+
 ## 4. 实现要点（与固件逆向结论的对应）
 
 | 功能 | 依据 |
