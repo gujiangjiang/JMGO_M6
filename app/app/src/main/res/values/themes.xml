@@ -1,28 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.JmgoControl" parent="Theme.Material3.Dark.NoActionBar">
+        <!-- M3 色彩 token -->
         <item name="colorPrimary">@color/accent</item>
-        <item name="colorOnPrimary">#FF1A1006</item>
-        <item name="colorPrimaryContainer">@color/accent_dark</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/accent_container</item>
+        <item name="colorOnPrimaryContainer">@color/on_accent_container</item>
         <item name="colorSecondary">@color/teal</item>
+        <item name="colorSecondaryContainer">@color/teal_container</item>
+        <item name="colorTertiary">@color/warning</item>
+        <item name="colorError">@color/danger</item>
+        <item name="colorErrorContainer">@color/danger_container</item>
         <item name="android:colorBackground">@color/bg</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorSurfaceVariant">@color/surface_container</item>
+        <item name="colorOutline">@color/divider</item>
+
+        <!-- 状态栏 / 导航栏与背景融为一体 -->
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:windowAnimationStyle">@style/JmgoWindowAnim</item>
+        <item name="android:windowLightStatusBar">false</item>
+
+        <!-- 组件默认样式 -->
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Jmgo.Alert</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Jmgo.BottomSheet</item>
     </style>
 
-    <!-- 启动画面（androidx core-splashscreen，API 23+ 兼容） -->
+    <!-- 对话框：圆角卡片 + 统一背景 -->
+    <style name="ThemeOverlay.Jmgo.Alert" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/surface_container</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeOverlay.Jmgo.Dialog</item>
+    </style>
+
+    <style name="ThemeOverlay.Jmgo.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="colorSurface">@color/surface_container</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+    </style>
+
+    <!-- 圆角体系：16dp 卡片 / 20dp 弹层 -->
+    <style name="ShapeOverlay.Jmgo.Dialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">20dp</item>
+    </style>
+
+    <!-- 启动画面 -->
     <style name="Theme.JmgoControl.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/bg</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_app_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.JmgoControl</item>
     </style>
 
-    <!-- 页面过渡动画（右进左出 + 淡入淡出） -->
+    <!-- 页面过渡动画 -->
     <style name="JmgoWindowAnim">
         <item name="android:activityOpenEnterAnimation">@anim/nav_enter</item>
         <item name="android:activityOpenExitAnimation">@anim/nav_exit</item>

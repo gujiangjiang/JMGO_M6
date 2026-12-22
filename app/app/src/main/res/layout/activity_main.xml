@@ -11,22 +11,25 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
+        <!-- 顶栏：细分割线 + 标题 -->
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             android:background="@color/bg"
             app:title="@string/app_name"
-            app:titleTextColor="@color/text_primary" />
+            app:titleTextColor="@color/text_primary"
+            app:titleTextAppearance="@style/ToolbarTitle" />
 
+        <!-- 状态卡（仅遥控模式显示） -->
         <LinearLayout
             android:id="@+id/statusCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
             android:layout_marginEnd="12dp"
-            android:background="@drawable/bg_entry_active"
+            android:background="@drawable/bg_entry"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"
@@ -38,11 +41,18 @@
             android:paddingBottom="10dp"
             android:visibility="gone">
 
-            <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_wifi" />
+            <FrameLayout
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="@drawable/bg_icon_circle">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_wifi" />
+            </FrameLayout>
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -82,9 +92,8 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:layoutAnimation="@anim/layout_fall_down"
             android:paddingStart="12dp"
-            android:paddingTop="10dp"
+            android:paddingTop="12dp"
             android:paddingEnd="12dp"
             android:paddingBottom="12dp"
             android:scrollbars="vertical" />
@@ -94,6 +103,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/surface"
+            app:itemActiveIndicatorStyle="@style/Widget.Material3.BottomNavigationView.ActiveIndicator"
             app:labelVisibilityMode="labeled" />
     </LinearLayout>
 
@@ -104,7 +114,7 @@
         android:layout_gravity="start"
         android:background="@color/surface"
         app:headerLayout="@layout/nav_header"
-        app:itemTextColor="@color/text_primary"
         app:itemIconTint="@color/text_secondary"
+        app:itemTextColor="@color/text_primary"
         app:menu="@menu/nav_drawer" />
 </androidx.drawerlayout.widget.DrawerLayout>

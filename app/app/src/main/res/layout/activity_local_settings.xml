@@ -7,15 +7,7 @@
 
     <TextView
         android:id="@+id/title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingStart="18dp"
-        android:paddingTop="18dp"
-        android:paddingEnd="18dp"
-        android:paddingBottom="10dp"
-        android:textColor="@color/text_primary"
-        android:textSize="20sp"
-        android:textStyle="bold" />
+        style="@style/PageTitle" />
 
     <TextView
         android:id="@+id/banner"
@@ -23,8 +15,8 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
         android:layout_marginEnd="12dp"
-        android:layout_marginBottom="6dp"
-        android:background="#22E5484D"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_banner"
         android:lineSpacingExtra="3dp"
         android:padding="10dp"
         android:textColor="@color/danger"
@@ -44,7 +36,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingStart="12dp"
-            android:paddingTop="4dp"
+            android:paddingTop="6dp"
             android:paddingEnd="12dp" />
     </ScrollView>
 </LinearLayout>
