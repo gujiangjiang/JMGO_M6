@@ -11,6 +11,8 @@ import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivitySettingsSimpleBinding
 import com.gujiangjiang.jmgocontrol.remote.agent.AgentClient
+import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
+import com.gujiangjiang.jmgocontrol.remote.adb.AdbStats
 import com.gujiangjiang.jmgocontrol.ui.Formatters
 import org.json.JSONObject
 import java.text.DateFormat
@@ -23,6 +25,9 @@ class StatusActivity : BaseActivity() {
     private val bars = mutableMapOf<String, ProgressBar>()
     private var revision = 0
     private val poll = Runnable { refresh() }
+    private var direct = false
+    private var adb: DirectAdb? = null
+    private var stats = AdbStats()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,6 +52,14 @@ class StatusActivity : BaseActivity() {
         }
         row("time", "")
         b.container.addView(Button(this).apply {
+            setText(R.string.live_adb)
+            setOnClickListener {
+                AlertDialog.Builder(this@StatusActivity).setMessage(R.string.live_tip)
+                    .setNegativeButton(R.string.dialog_cancel, null)
+                    .setPositiveButton(R.string.dialog_ok) { _, _ -> switchSource(true) }.show()
+            }
+        })
+        b.container.addView(Button(this).apply {
             setText(R.string.tb_pin_title)
             setOnClickListener { editPin() }
         })
@@ -67,6 +80,7 @@ class StatusActivity : BaseActivity() {
 
     override fun onStart() { super.onStart(); refresh() }
     override fun onStop() {
+        adb?.close(); adb = null
         revision++
         b.root.removeCallbacks(poll)
         super.onStop()
@@ -82,13 +96,45 @@ class StatusActivity : BaseActivity() {
             .setView(field).setNegativeButton(R.string.dialog_cancel, null)
             .setPositiveButton(R.string.dialog_ok) { _, _ ->
                 prefs.agentClientPin = field.text.toString().trim()
-                b.root.removeCallbacks(poll)
-                refresh()
+                switchSource(false)
             }.show()
+    }
+
+    private fun switchSource(useAdb: Boolean) {
+        adb?.close(); adb = null
+        b.root.removeCallbacks(poll)
+        direct = useAdb
+        refresh()
     }
 
     private fun refresh() {
         val current = ++revision
+        if (direct) {
+            val connection = adb ?: DirectAdb(prefs.lastRemoteIp).also {
+                adb = it
+                stats = AdbStats()
+                render(JSONObject(), getString(R.string.live_wait))
+            }
+            val sampler = stats
+            Thread {
+                val data = runCatching { sampler.sample(connection.statistics()) }.getOrNull()
+                runOnUiThread {
+                    if (revision != current) return@runOnUiThread
+                    if (data == null) {
+                        connection.close(); adb = null
+                        render(JSONObject(), getString(R.string.live_connect_error))
+                    } else {
+                        render(data, getString(R.string.live_adb) + " · " + DateFormat.getTimeInstance().format(Date()))
+                        b.root.postDelayed(poll, 2000)
+                    }
+                }
+            }.start()
+            return
+        }
+        if (prefs.agentClientPin.isBlank()) {
+            render(JSONObject(), getString(R.string.live_adb) + " / " + getString(R.string.tb_pin_title))
+            return
+        }
         val client = AgentClient(prefs.lastRemoteIp, pin = prefs.agentClientPin)
         Thread {
             val result = client.get("/status", 4000)
