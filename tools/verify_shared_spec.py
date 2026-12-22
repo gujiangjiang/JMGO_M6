@@ -34,6 +34,18 @@ def read_kotlin_constants(path: Path) -> dict:
 
 def main() -> int:
     errors = []
+    preview = json.loads((SPEC / 'preview.json').read_text(encoding='utf-8'))
+    for transport, view in [
+        (JAVA / 'remote/adb/DirectAdb.kt', JAVA / 'remote/pad/ScreenPreview.kt'),
+        (ROOT / 'ios/Sources/JmgoRemoteCore/ADB/DirectADB.swift', ROOT / 'ios/App/JMGOControl/Views/ScreenPreview.swift')
+    ]:
+        for path, keys in [(transport, ('port', 'capture', 'status', 'maxFrameBytes')),
+                           (view, ('standardWidth', 'intervalMs'))]:
+            source = path.read_text(encoding='utf-8')
+            for key in keys:
+                value = json.dumps(preview[key])
+                if not re.search(r'(?<!\d)' + re.escape(value) + r'(?!\d)', source):
+                    errors.append(f'{path.name} 与 preview.json {key}={value} 不一致')
     mouse = json.loads((SPEC / 'mouse.json').read_text(encoding='utf-8'))
     if read_kotlin_constants(JAVA / 'remote/protocol/Anymote.kt').get('BTN_MOUSE') != str(mouse['button']):
         errors.append('mouse.json 与 Android BTN_MOUSE 不一致')

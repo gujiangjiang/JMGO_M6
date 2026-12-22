@@ -1,0 +1,119 @@
+"""macOS 离线联调：仅绑定回环地址，测试时使用临时内存密钥，不读写用户钥匙串。"""
+import base64
+import json
+from pathlib import Path
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = ROOT / 'ios/Sources/JmgoRemoteCore/ADB'
+SPEC = json.loads((ROOT / 'shared/spec/preview.json').read_text())
+PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a7WQAAAAASUVORK5CYII=')
+
+
+def program(port):
+    identity = (CORE / 'ADBIdentity.swift').read_text()
+    start = identity.index('    init() throws')
+    end = identity.index('    func sign(')
+    identity = identity[:start] + '''
+    init() throws {
+        let options: [CFString: Any] = [kSecAttrKeyType: kSecAttrKeyTypeRSA, kSecAttrKeySizeInBits: 2048]
+        key = SecKeyCreateRandomKey(options as CFDictionary, nil)!
+    }
+    ''' + identity[end:]
+    direct = (CORE / 'DirectADB.swift').read_text()
+    port_expr = f'UInt16({SPEC["port"]})'
+    assert port_expr in direct
+    return '\n'.join([identity, direct.replace(port_expr, f'UInt16({port})'),
+                      (CORE / 'ADBStats.swift').read_text(), '''
+let client = DirectADB(ip: "127.0.0.1")
+for _ in 0..<2 {
+    let frame = try await client.screenshot()
+    precondition(frame.base64EncodedString() == "IMAGE")
+}
+var stats = ADBStats()
+let first = stats.sample(try await client.statistics())
+precondition(first["cpuState"] as? String == "sampling")
+let second = stats.sample(try await client.statistics())
+precondition(second["cpuPercent"] as? Int == 25 && second["model"] as? String == "M6")
+precondition(second["ramUsed"] as? Int64 == 716800 && second["romUsed"] as? Int64 == 819200)
+do { _ = try await client.screenshot(); fatalError("invalid checksum accepted") }
+catch ADBError.response { print("loopback OK") }
+'''.replace('IMAGE', base64.b64encode(PNG).decode())])
+
+
+@unittest.skipUnless(sys.platform == 'darwin', '需要 Apple Security.framework')
+class DirectTest(unittest.TestCase):
+    def send(self, name, a, b, data=b'', corrupt=False):
+        cmd = name.encode()
+        header = struct.pack('<4s5I', cmd, a, b, len(data), sum(data) + int(corrupt),
+                             int.from_bytes(cmd, 'little') ^ 0xffffffff)
+        self.sock.sendall(header[:7])
+        self.sock.sendall(header[7:] + data)
+
+    def read(self, name, a, b):
+        cmd, x, y, length, checksum, magic = struct.unpack('<4s5I', self.reader.read(24))
+        self.assertEqual((cmd.decode(), x, y), (name, a, b))
+        self.assertEqual(int.from_bytes(cmd, 'little') ^ magic, 0xffffffff)
+        body = self.reader.read(length)
+        self.assertEqual(len(body), length)
+        self.assertEqual(sum(body), checksum)
+        return body
+
+    def test_authorization_and_frames(self):
+        with socket.socket() as server:
+            server.bind(('127.0.0.1', 0))
+            server.listen(1)
+            server.settimeout(15)
+            proc = subprocess.Popen(['swift', '-'], stdin=subprocess.PIPE, text=True)
+            self.addCleanup(proc.wait, 5)
+            self.addCleanup(proc.kill)
+            proc.stdin.write(program(server.getsockname()[1]))
+            proc.stdin.close()
+            self.sock, _ = server.accept()
+            self.addCleanup(self.sock.close)
+            self.sock.settimeout(5)
+            self.reader = self.sock.makefile('rb')
+            self.addCleanup(self.reader.close)
+            self.read('CNXN', 0x01000000, 4096)
+            self.send('AUTH', 1, 0, b'a' * 20)
+            signature = self.read('AUTH', 2, 0)
+            self.assertEqual(len(signature), 256)
+            self.send('AUTH', 1, 0, b'b' * 20)
+            public = base64.b64decode(self.read('AUTH', 3, 0).split()[0])
+            words, inv, n, rr, exponent = struct.unpack('<II256s256sI', public)
+            modulus = int.from_bytes(n, 'little')
+            self.assertEqual((words, exponent), (64, 65537))
+            self.assertEqual(inv * modulus % (1 << 32), 0xffffffff)
+            self.assertEqual(int.from_bytes(rr, 'little'), (1 << 4096) % modulus)
+            with tempfile.TemporaryDirectory() as folder:
+                pub = Path(folder) / 'public.der'
+                sig = Path(folder) / 'signature'
+                spki = bytes.fromhex('30820122300d06092a864886f70d01010105000382010f00')
+                pub.write_bytes(spki + bytes.fromhex('3082010a0282010100') + n[::-1] + bytes.fromhex('0203010001'))
+                sig.write_bytes(signature)
+                verified = subprocess.check_output(['openssl', 'rsautl', '-verify', '-pubin', '-keyform',
+                                                    'DER', '-inkey', str(pub), '-in', str(sig)])
+                self.assertEqual(verified, bytes.fromhex('3021300906052b0e03021a05000414') + b'a' * 20)
+            self.send('CNXN', 0x01000000, 4096, b'device::\0')
+            for stream in range(1, 6):
+                key = 'status' if stream in (3, 4) else 'capture'
+                self.assertEqual(self.read('OPEN', stream, 0), SPEC[key].encode() + b'\0')
+                self.send('OKAY', 10, stream)
+                if stream == 5:
+                    self.send('WRTE', 10, stream, PNG, corrupt=True)
+                    break
+                cpu = 'cpu 1 0 0 3 0' if stream == 3 else 'cpu 2 0 0 6 0'
+                stats = f'M6\n7\nfw\nserial\n{cpu}\nMemTotal: 1000 kB\nMemAvailable: 300 kB\ndisk 1000 800 200 80% /data\n'
+                data = PNG if key == 'capture' else stats.encode()
+                for part in (data[:5], data[5:]):
+                    self.send('WRTE', 10, stream, part)
+                    self.read('OKAY', stream, 10)
+                self.send('CLSE', 10, stream)
+                self.read('CLSE', stream, 10)
+            self.assertEqual(proc.wait(5), 0)
