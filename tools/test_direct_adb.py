@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / 'ios/Sources/JmgoRemoteCore/ADB'
 SPEC = json.loads((ROOT / 'shared/spec/preview.json').read_text())
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a7WQAAAAASUVORK5CYII=')
+# FFmpeg lavfi color=c=navy:size=96x64:rate=30，libx264 zerolatency，去除 SEI，6 帧。
+VIDEO = base64.b64decode('AAAAAWdkAAqssgxNgIgAAAMACAAAAwHkeJEyQAAAAAFo68PLIsAAAAFliIQEv/7oyfzLLbWu9RS2WTpr2nHMI9HTDq9PBYc3/Xg7N4DYZmPl7dMlAAAAAUGaOxBX//7WpVKiAAAAAUGaTwhkymEFv/7WpVKjAAAAAUGacnhDyZTAgt/+1qVSogAAAAFBmpJ4Q8mUwILf/talUqMAAAABQZqyeEPJlMCC3/7WpVKj')
 
 
 def program(port):
@@ -30,7 +32,7 @@ def program(port):
     port_expr = f'UInt16({SPEC["port"]})'
     assert port_expr in direct
     return '\n'.join([identity, direct.replace(port_expr, f'UInt16({port})'),
-                      (CORE / 'ADBStats.swift').read_text(), '''
+                      (CORE / 'ADBStats.swift').read_text(), (CORE / 'LiveVideo.swift').read_text(), '''
 let client = DirectADB(ip: "127.0.0.1")
 for _ in 0..<2 {
     let frame = try await client.screenshot()
@@ -42,6 +44,16 @@ precondition(first["cpuState"] as? String == "sampling")
 let second = stats.sample(try await client.statistics())
 precondition(second["cpuPercent"] as? Int == 25 && second["model"] as? String == "M6")
 precondition(second["ramUsed"] as? Int64 == 716800 && second["romUsed"] as? Int64 == 819200)
+for hd in [false, true] {
+    let decoder = LiveDecoder { precondition($0.width == 96 && $0.height == 64) }
+    try await client.streamVideo(hd: hd, consume: decoder.append)
+    precondition(decoder.count > 0)
+    try decoder.finish()
+    precondition(decoder.count == 6)
+}
+let invalid = LiveDecoder { _ in fatalError("invalid frame") }
+try invalid.append(Data("unsupported option".utf8))
+do { try invalid.finish(); fatalError("invalid video accepted") } catch ADBError.response {}
 do { _ = try await client.screenshot(); fatalError("invalid checksum accepted") }
 catch ADBError.response { print("loopback OK") }
 '''.replace('IMAGE', base64.b64encode(PNG).decode())])
@@ -78,6 +90,7 @@ class DirectTest(unittest.TestCase):
             self.sock, _ = server.accept()
             self.addCleanup(self.sock.close)
             self.sock.settimeout(5)
+            self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             self.reader = self.sock.makefile('rb')
             self.addCleanup(self.reader.close)
             self.read('CNXN', 0x01000000, 4096)
@@ -101,17 +114,21 @@ class DirectTest(unittest.TestCase):
                                                     'DER', '-inkey', str(pub), '-in', str(sig)])
                 self.assertEqual(verified, bytes.fromhex('3021300906052b0e03021a05000414') + b'a' * 20)
             self.send('CNXN', 0x01000000, 4096, b'device::\0')
-            for stream in range(1, 6):
-                key = 'status' if stream in (3, 4) else 'capture'
+            for stream, key in enumerate(['capture', 'capture', 'status', 'status', 'video', 'videoHD', 'capture'], 1):
                 self.assertEqual(self.read('OPEN', stream, 0), SPEC[key].encode() + b'\0')
                 self.send('OKAY', 10, stream)
-                if stream == 5:
+                if stream == 7:
                     self.send('WRTE', 10, stream, PNG, corrupt=True)
                     break
                 cpu = 'cpu 1 0 0 3 0' if stream == 3 else 'cpu 2 0 0 6 0'
                 stats = f'M6\n7\nfw\nserial\n{cpu}\nMemTotal: 1000 kB\nMemAvailable: 300 kB\ndisk 1000 800 200 80% /data\n'
                 data = PNG if key == 'capture' else stats.encode()
-                for part in (data[:5], data[5:]):
+                if key.startswith('video'):
+                    size = 1 if key == 'video' else 23
+                    parts = [VIDEO[i:i+size] for i in range(0, len(VIDEO), size)]
+                else:
+                    parts = (data[:5], data[5:])
+                for part in parts:
                     self.send('WRTE', 10, stream, part)
                     self.read('OKAY', stream, 10)
                 self.send('CLSE', 10, stream)
