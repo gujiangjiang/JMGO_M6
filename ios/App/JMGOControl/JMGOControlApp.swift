@@ -3,13 +3,13 @@ import SwiftUI
 @main
 struct JMGOControlApp: App {
     @StateObject private var device = RemoteDeviceModel()
-    private let settings = AppSettings()
+    @StateObject private var settings = SettingsStore(AppSettings())
 
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environmentObject(device)
-                .environmentObject(SettingsStore(settings))
+                .environmentObject(settings)
                 .tint(Design.accent)
         }
     }

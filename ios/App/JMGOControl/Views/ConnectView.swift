@@ -1,141 +1,94 @@
 import SwiftUI
+import Network
+import JmgoRemoteCore
 
-/// 连接设备：UDP 9101 自动发现 + 手动 IP 直连。
-/// 对应 Android 端 `remote/connect/RemoteConnectActivity.kt`。
 struct ConnectView: View {
     @EnvironmentObject private var device: RemoteDeviceModel
     @EnvironmentObject private var settings: SettingsStore
-    @State private var foundDevices: [RemoteDiscovery.RemoteDevice] = []
-    @State private var manualIP = ""
-    @State private var isScanning = false
-    @State private var discovery: RemoteDiscovery?
+    @Environment(\.dismiss) private var dismiss
+    @State private var found: [RemoteSession] = []
+    @State private var manual = ""
+    @State private var scanID = UUID()
+    @State private var scanning = true
+    @State private var pending: RemoteSession?
+    @State private var failed = false
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: Design.pad) {
-                scanCard
-                manualCard
-                if !foundDevices.isEmpty {
-                    deviceList
+        NavigationStack {
+            List {
+                if let pending {
+                    HStack { ProgressView(); Text("正在连接 \(pending.displayName)…") }
+                } else if failed {
+                    Text("连接失败，请确认投影仪已开机并连接到同一 Wi-Fi。可重试或输入其他 IP。")
+                        .foregroundStyle(.red).font(.subheadline)
                 }
-            }
-            .padding(Design.pad)
-        }
-        .background(BackgroundMaterial())
-        .navigationTitle("连接设备")
-        .onAppear(perform: startDiscovery)
-        .onDisappear { discovery?.stop() }
-    }
-
-    private var scanCard: some View {
-        VStack(spacing: Design.padSmall) {
-            HStack {
-                Text("自动发现").font(Design.headline)
-                Spacer()
-                Button {
-                    restartDiscovery()
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                }
-                .disabled(isScanning)
-            }
-            Text(isScanning ? "正在扫描局域网投影仪…" : "点击刷新重新扫描")
-                .font(Design.caption)
-                .foregroundStyle(.secondary)
-        }
-        .padding(Design.pad)
-        .glassCard()
-    }
-
-    private var manualCard: some View {
-        VStack(spacing: Design.padSmall) {
-            Text("手动连接").font(Design.headline).frame(maxWidth: .infinity, alignment: .leading)
-            HStack {
-                TextField("192.168.x.x", text: $manualIP)
-                    .keyboardType(.numbersAndPunctuation)
-                    .textInputAutocapitalization(.never)
-                    .font(Design.body)
-                Button("连接") { manualConnect() }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(!isValidIP(manualIP))
-            }
-        }
-        .padding(Design.pad)
-        .glassCard()
-    }
-
-    private var deviceList: some View {
-        VStack(spacing: Design.padSmall) {
-            ForEach(foundDevices, id: \.ip) { dev in
-                Button {
-                    connect(dev)
-                } label: {
-                    HStack(spacing: Design.pad) {
-                        GlassIcon(systemName: "tv")
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(dev.model.isEmpty ? dev.ip : dev.model).font(Design.body)
-                            Text(dev.ip).font(Design.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                Section {
+                    if device.hasDevice { row(device.session, recent: true) }
+                    ForEach(found, id: \.ip) { row($0, recent: false) }
+                    if scanning {
+                        HStack { ProgressView(); Text("正在搜索同一 Wi-Fi 下的投影仪…") }
+                    } else if found.isEmpty {
+                        Text("未发现其他设备，请检查本地网络权限或手动连接。")
                     }
-                    .padding(Design.pad)
-                    .glassCard()
+                } header: {
+                    HStack {
+                        Text("选择投影仪")
+                        Spacer()
+                        Button("重新搜索") { failed = false; scanID = UUID() }
+                    }
                 }
-                .buttonStyle(.plain)
+                Section("手动连接") {
+                    HStack {
+                        TextField("投影仪 IP 地址", text: $manual)
+                            .keyboardType(.numbersAndPunctuation).autocorrectionDisabled()
+                        Button("连接") { pending = RemoteSession(ip: address, name: address) }
+                            .buttonStyle(.glass).disabled(IPv4Address(address) == nil)
+                    }
+                }
+            }
+            .disabled(pending != nil)
+            .navigationTitle("连接设备").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
+        }
+        .task(id: scanID) { await scan() }
+        .task(id: pending?.ip) {
+            guard let target = pending else { return }
+            if await device.select(target, settings: settings) { dismiss() }
+            else if !Task.isCancelled { failed = true; pending = nil }
+        }
+    }
+
+    private var address: String { manual.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private func row(_ target: RemoteSession, recent: Bool) -> some View {
+        Button { pending = target } label: {
+            HStack {
+                Image(systemName: "videoprojector")
+                VStack(alignment: .leading) {
+                    Text(target.displayName).font(.headline)
+                    if target.displayName != target.ip { Text(target.ip).font(.caption) }
+                }
+                Spacer()
+                if recent { Text(device.connected ? "已连接" : "上次设备").font(.caption) }
+                Image(systemName: "chevron.right").font(.caption)
             }
         }
     }
 
-    private func startDiscovery() {
-        discovery?.stop()
-        isScanning = true
-        foundDevices.removeAll()
-        let d = RemoteDiscovery()
-        d.onDevice = { dev in
+    private func scan() async {
+        let id = scanID
+        scanning = true
+        found.removeAll()
+        let discovery = RemoteDiscovery()
+        discovery.onDevice = { item in
             Task { @MainActor in
-                if !foundDevices.contains(where: { $0.ip == dev.ip }) {
-                    foundDevices.append(dev)
-                }
+                guard scanID == id, scanning, item.ip != device.ip else { return }
+                found.append(RemoteSession(ip: item.ip, name: item.model))
             }
         }
-        discovery = d
-        d.start()
-    }
-
-    private func restartDiscovery() {
-        startDiscovery()
-    }
-
-    private func manualConnect() {
-        let ip = manualIP.trimmingCharacters(in: .whitespaces)
-        guard isValidIP(ip) else { return }
-        connect(RemoteDiscovery.RemoteDevice(ip: ip, model: ip, mac: "", sn: ""))
-    }
-
-    /// 连通性测试通过后保存设备并切回主界面。
-    private func connect(_ dev: RemoteDiscovery.RemoteDevice) {
-        let name = dev.model.isEmpty ? dev.ip : dev.model
-        AnymoteClient.test(ip: dev.ip) { ok in
-            Task { @MainActor in
-                if ok {
-                    device.ip = dev.ip
-                    device.name = name
-                    device.save(to: settings)
-                    device.deviceReachable = true
-                }
-                // 简单提示；此处也可用 alert 呈现失败
-            }
-        }
-    }
-
-    private func isValidIP(_ ip: String) -> Bool {
-        if ip.isEmpty || ip.count > 15 { return false }
-        let parts = ip.split(separator: ".")
-        guard parts.count == 4 else { return false }
-        return parts.allSatisfy { p in
-            guard let v = Int(p), p.count <= 3 else { return false }
-            return v >= 0 && v <= 255
-        }
+        discovery.start()
+        defer { discovery.stop() }
+        try? await Task.sleep(for: .seconds(9))
+        if !Task.isCancelled { scanning = false }
     }
 }

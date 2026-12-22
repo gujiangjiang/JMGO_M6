@@ -1,4 +1,5 @@
 import SwiftUI
+import JmgoRemoteCore
 import UIKit
 
 /// 遥控面板：触控板（滑动方向 + 点击确定）+ 玻璃功能键组。
@@ -127,7 +128,8 @@ struct RemotePadView: View {
     private func keyButton(_ def: KeyDef) -> some View {
         let enabled = def.focusKey ? focusSupported : true
         return Button {
-            def.action?() ?? def.keycode.map(sendKey)
+            if let action = def.action { action() }
+            else if let code = def.keycode { sendKey(code) }
         } label: {
             VStack(spacing: 6) {
                 Image(systemName: def.icon).font(.system(size: 24, weight: .medium))

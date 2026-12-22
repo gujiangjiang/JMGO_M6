@@ -1,4 +1,5 @@
 import SwiftUI
+import JmgoRemoteCore
 import UniformTypeIdentifiers
 import UIKit
 
@@ -73,7 +74,6 @@ struct ToolboxView: View {
         let items: [(String, String, Action)] = [
             ("截屏", "photo", .screenshot),
             ("推送安装", "square.and.arrow.up", .install),
-            ("文件管理", "folder", .files),
             ("重置安装限制", "arrow.counterclockwise", .pkgReset),
         ]
         return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Design.pad) {
@@ -96,13 +96,12 @@ struct ToolboxView: View {
         .buttonStyle(.plain)
     }
 
-    private enum Action { case screenshot, install, files, pkgReset }
+    private enum Action { case screenshot, install, pkgReset }
 
     private func run(_ action: Action) {
         switch action {
         case .screenshot: doScreenshot()
         case .install: showFilePicker = true
-        case .files: print("TODO: 文件管理页")
         case .pkgReset: confirmPkgReset()
         }
     }
@@ -206,7 +205,7 @@ struct PinInputSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: Design.pad) {
-                TextField("6 位 PIN", text: $pin)
+                SecureField("6 位 PIN", text: $pin)
                     .keyboardType(.numberPad)
                     .font(.system(.title2, design: .rounded))
                     .padding(.horizontal, Design.pad)
@@ -214,6 +213,7 @@ struct PinInputSheet: View {
             }
             .padding(.top, Design.pad)
             .navigationTitle("输入 PIN")
+            .onAppear { pin = initial }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("确定") {

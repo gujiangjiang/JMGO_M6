@@ -1,43 +1,46 @@
-import Foundation
 import Combine
+import Foundation
+import JmgoRemoteCore
 
-/// 遥控设备会话状态（ObservableObject，供多个视图共享）。
-/// 对应 Android 端 `remote/session/RemoteSession.kt` 与主界面设备状态。
 @MainActor
 final class RemoteDeviceModel: ObservableObject {
-
-    @Published var ip: String = ""
-    @Published var name: String = ""
-    @Published var deviceReachable: Bool?
-    @Published var checking = false
-
-    /// 便捷：有有效 IP。
+    @Published private(set) var session = RemoteSession(ip: "", name: "")
+    @Published private(set) var connected = false
+    @Published private(set) var checking = false
+    var ip: String { session.ip }
+    var name: String { session.displayName }
     var hasDevice: Bool { !ip.isEmpty }
+    private var revision = 0
 
-    /// 生成会话（供工具框使用）。
-    var session: RemoteSession { RemoteSession(ip: ip, name: name) }
-
-    func load(from settings: AppSettings) {
-        ip = settings.lastRemoteIP
-        name = settings.lastRemoteName
-    }
-
-    func save(to settings: AppSettings) {
-        settings.lastRemoteIP = ip
-        settings.lastRemoteName = name
-    }
-
-    /// 异步连通性测试（Anymote 端口 9005 收到 sysconfig 即视为可达）。
-    func refreshReachability() {
-        guard hasDevice, !checking else { return }
+    func restore(_ settings: SettingsStore) async {
+        if !hasDevice {
+            session = RemoteSession(ip: settings.lastRemoteIP, name: settings.lastRemoteName)
+        }
+        guard hasDevice else { return }
+        revision += 1
+        let current = revision
         checking = true
-        deviceReachable = nil
-        Task {
-            let ok = await withCheckedContinuation { cont in
-                AnymoteClient.test(ip: ip) { cont.resume(returning: $0) }
-            }
-            checking = false
-            deviceReachable = ok
+        let ok = await Self.test(ip)
+        guard revision == current else { return }
+        checking = false
+        if !Task.isCancelled { connected = ok }
+    }
+
+    func select(_ target: RemoteSession, settings: SettingsStore) async -> Bool {
+        let ok = await Self.test(target.ip)
+        guard ok, !Task.isCancelled else { return false }
+        revision += 1
+        checking = false
+        session = target
+        settings.lastRemoteIP = target.ip
+        settings.lastRemoteName = target.name
+        connected = true
+        return true
+    }
+
+    private static func test(_ ip: String) async -> Bool {
+        await withCheckedContinuation { result in
+            AnymoteClient.test(ip: ip) { result.resume(returning: $0) }
         }
     }
 }

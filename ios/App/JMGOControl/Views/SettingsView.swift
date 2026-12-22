@@ -5,13 +5,14 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @State private var showAbout = false
+    @State private var editPin = false
 
     var body: some View {
         NavigationStack {
             List {
                 Section("远程") {
                     LabeledContent("远程助手 PIN", value: settings.agentClientPin.isEmpty ? "未设置" : "••••••")
-                    Button("修改 PIN") { /* 弹输入框 */ }
+                    Button("修改 PIN") { editPin = true }
                 }
 
                 Section("关于") {
@@ -22,6 +23,9 @@ struct SettingsView: View {
             .navigationTitle("设置")
             .background(BackgroundMaterial())
             .sheet(isPresented: $showAbout) { AboutView() }
+            .sheet(isPresented: $editPin) {
+                PinInputSheet(initial: settings.agentClientPin) { settings.agentClientPin = $0 }
+            }
         }
     }
 }
