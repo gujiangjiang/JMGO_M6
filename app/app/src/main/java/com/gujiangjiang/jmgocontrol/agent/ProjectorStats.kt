@@ -38,7 +38,13 @@ internal class ProjectorStats(context: Context, private val api: HolatekApi?) {
         put("model", Build.MODEL)
         put("android", Build.VERSION.RELEASE)
         put("firmware", Build.DISPLAY)
-        put("cpuPercent", cpu() ?: JSONObject.NULL)
+        val percent = cpu()
+        put("cpuPercent", percent ?: JSONObject.NULL)
+        put("cpuState", when {
+            percent != null -> "ready"
+            last != null -> "sampling"
+            else -> "unavailable"
+        })
         val mem = ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
         put("ramTotal", mem.totalMem)
         put("ramUsed", mem.totalMem - mem.availMem)

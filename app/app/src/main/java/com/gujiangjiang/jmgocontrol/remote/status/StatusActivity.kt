@@ -3,6 +3,9 @@ package com.gujiangjiang.jmgocontrol.remote.status
 import android.os.Bundle
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.EditText
+import android.widget.Button
+import androidx.appcompat.app.AlertDialog
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
@@ -43,6 +46,10 @@ class StatusActivity : BaseActivity() {
             }
         }
         row("time", "")
+        b.container.addView(Button(this).apply {
+            setText(R.string.tb_pin_title)
+            setOnClickListener { editPin() }
+        })
         row("cpu", "CPU", true)
         row("ram", getString(R.string.remote_memory), true)
         row("rom", getString(R.string.remote_storage), true)
@@ -63,6 +70,21 @@ class StatusActivity : BaseActivity() {
         revision++
         b.root.removeCallbacks(poll)
         super.onStop()
+    }
+
+    private fun editPin() {
+        val field = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            setHint(R.string.tb_pin_hint)
+            setText(prefs.agentClientPin)
+        }
+        AlertDialog.Builder(this).setTitle(R.string.tb_pin_title).setMessage(R.string.tb_pin_msg)
+            .setView(field).setNegativeButton(R.string.dialog_cancel, null)
+            .setPositiveButton(R.string.dialog_ok) { _, _ ->
+                prefs.agentClientPin = field.text.toString().trim()
+                b.root.removeCallbacks(poll)
+                refresh()
+            }.show()
     }
 
     private fun refresh() {
@@ -93,7 +115,12 @@ class StatusActivity : BaseActivity() {
                 "cpu" -> {
                     val percent = data.optInt("cpuPercent", -1)
                     bars[key]?.progress = percent.coerceAtLeast(0)
-                    if (percent < 0) "—" else "$percent%"
+                    when {
+                        percent >= 0 -> "$percent%"
+                        data.optString("cpuState") == "sampling" -> getString(R.string.status_checking)
+                        data.optString("cpuState") == "unavailable" -> getString(R.string.cpu_unavailable)
+                        else -> "—"
+                    }
                 }
                 "ram", "rom" -> {
                     val used = data.optLong(key + "Used")

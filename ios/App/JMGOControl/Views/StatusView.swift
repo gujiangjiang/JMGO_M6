@@ -7,11 +7,12 @@ struct StatusView: View {
     @Environment(\.scenePhase) private var phase
     @State private var data: [String: Any] = [:]
     @State private var note = "正在读取…"
+    @State private var editing = false
 
     var body: some View {
         List {
             Section {
-                meter("CPU", data["cpuPercent"] as? Int, nil)
+                meter("CPU", data["cpuPercent"] as? Int, cpuNote)
                 capacity("内存 RAM", "ram")
                 capacity("存储 ROM", "rom")
             } header: { Text(note) }
@@ -28,8 +29,12 @@ struct StatusView: View {
             }.textSelection(.enabled)
         }
         .navigationTitle("设备状态")
-        .task(id: phase) {
-            guard phase == .active else { return }
+        .toolbar { Button("输入 PIN") { editing = true } }
+        .sheet(isPresented: $editing) {
+            PinInputSheet(initial: settings.agentClientPin) { settings.agentClientPin = $0 }
+        }
+        .task(id: phase == .active && !editing) {
+            guard phase == .active, !editing else { return }
             let client = device.session.client(pin: settings.agentClientPin)
             while !Task.isCancelled {
                 let result = await client.read("/status")
@@ -41,10 +46,18 @@ struct StatusView: View {
                     return
                 }
                 data = result.ok ? result.json() ?? [:] : [:]
-                if result.code == 403 { note = "请在设置中检查远程助手 PIN"; return }
+                if result.code == 403 { note = "请点右上角输入投影仪的远程助手 PIN"; return }
                 note = data.isEmpty ? "无法读取，请检查远程助手和网络" : "每 2 秒刷新 · \(Date.now.formatted(date: .omitted, time: .standard))"
                 try? await Task.sleep(for: .seconds(2))
             }
+        }
+    }
+
+    private var cpuNote: String? {
+        switch data["cpuState"] as? String {
+        case "sampling": return "正在取样…"
+        case "unavailable": return "系统未提供整机负载"
+        default: return nil
         }
     }
 
