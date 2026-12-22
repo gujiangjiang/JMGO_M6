@@ -5,6 +5,15 @@ final class JmgoRemoteCoreTests: XCTestCase {
 
     // MARK: Anymote 编解码
 
+    func testStreamFrames() {
+        var decoder = Anymote.FrameDecoder()
+        let payload = [UInt8](repeating: 7, count: 128)
+        XCTAssertEqual(decoder.append(Data([0x80])), [])
+        XCTAssertEqual(decoder.append(Data([1, 7])), [])
+        XCTAssertEqual(decoder.append(Data(payload.dropFirst() + [1, 9])), [payload, [9]])
+        XCTAssertNil(decoder.append(Data([0])))
+    }
+
     func testVarint() {
         XCTAssertEqual(Anymote.varint(0), [0])
         XCTAssertEqual(Anymote.varint(1), [1])

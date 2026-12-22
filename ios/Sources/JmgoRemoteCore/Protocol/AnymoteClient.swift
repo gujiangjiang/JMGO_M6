@@ -6,6 +6,7 @@ import Network
 /// 连接后设备会主动推 volume / sysconfig 两条 Data，收到 sysconfig 视为就绪。
 /// 发送走串行队列 + 后台写线程（iOS 上使用 NWConnection，避免主线程阻塞）。
 public final class AnymoteClient {
+    public init() {}
 
     public static let defaultPort: UInt16 = 9005
 
@@ -59,7 +60,7 @@ public final class AnymoteClient {
         conn.start(queue: queue)
     }
 
-    private func receiveLoop(_ conn: NWConnection) {
+    private func receiveLoop(_ conn: NWConnection, decoder: Anymote.FrameDecoder = .init()) {
         conn.receive(minimumIncompleteLength: 1, maximumLength: 4 * 1024 * 1024) { [weak self] data, _, _, error in
             guard let self = self else { return }
             guard let data = data, !data.isEmpty else {
@@ -72,16 +73,18 @@ public final class AnymoteClient {
                 return
             }
             self.lastActivity = Date()
-            let bytes = [UInt8](data)
-            // 处理可能的多帧（NWConnection 每次可能收多帧）
-            if let push = Anymote.parseDataPush(bytes) {
+            var stream = decoder
+            guard let frames = stream.append(data) else { self.closed("消息格式错误"); return }
+            self.sendQueue.async { self.pingAt = nil }
+            for frame in frames {
+                guard let push = Anymote.parseDataPush(frame) else { continue }
                 if push.0 == "sysconfig" && !self.readyNotified {
                     self.readyNotified = true
                     self.onReady?()
                 }
                 self.onData?(push.0, push.1)
             }
-            self.receiveLoop(conn)
+            self.receiveLoop(conn, decoder: stream)
         }
     }
 
@@ -175,34 +178,37 @@ public final class AnymoteClient {
             using: .tcp
         )
         let q = DispatchQueue(label: "jmgo.anymote.test")
-        let deadline = Date().addingTimeInterval(timeout)
-        var gotSysconfig = false
+        var finished = false
+        var decoder = Anymote.FrameDecoder()
+
+        // 状态、读取和超时均在 q 上串行执行，确保只回调一次。
+        func finish(_ ok: Bool) {
+            guard !finished else { return }
+            finished = true
+            conn.cancel()
+            completion(ok)
+        }
 
         conn.stateUpdateHandler = { state in
             switch state {
             case .ready:
                 receive()
+            case .failed, .cancelled:
+                finish(false)
             default:
                 break
             }
         }
 
         func receive() {
-            guard Date() < deadline else {
-                conn.cancel()
-                completion(gotSysconfig)
-                return
-            }
+            guard !finished else { return }
             conn.receive(minimumIncompleteLength: 1, maximumLength: 4096) { data, _, _, _ in
-                guard let data = data, !data.isEmpty else {
-                    conn.cancel()
-                    completion(gotSysconfig)
+                guard let data, !data.isEmpty, let frames = decoder.append(data) else {
+                    finish(false)
                     return
                 }
-                if let push = Anymote.parseDataPush([UInt8](data)), push.0 == "sysconfig" {
-                    gotSysconfig = true
-                    conn.cancel()
-                    completion(true)
+                if frames.contains(where: { Anymote.parseDataPush($0)?.0 == "sysconfig" }) {
+                    finish(true)
                     return
                 }
                 receive()
@@ -210,5 +216,6 @@ public final class AnymoteClient {
         }
 
         conn.start(queue: q)
+        q.asyncAfter(deadline: .now() + timeout) { finish(false) }
     }
 }

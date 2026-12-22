@@ -6,6 +6,7 @@ import Darwin
 /// 对应 Android 端 `remote/connect/RemoteDiscovery.kt`（DatagramSocket.receive 取源地址）。
 /// 使用 Darwin BSD socket 以获取每个应答包的源 IP。
 public final class RemoteDiscovery {
+    public init() {}
 
     public struct RemoteDevice: Equatable {
         public let ip: String
@@ -28,16 +29,11 @@ public final class RemoteDiscovery {
 
     public var onDevice: ((RemoteDevice) -> Void)?
 
-    private var running = false
     private var thread: Thread?
-    private var sock: Int32 = -1
-    private var seen = Set<String>()
 
     /// 开启发现（先 stop 再重建）。onDevice 在后台线程回调，需自行切回主线程。
     public func start() {
         stop()
-        running = true
-        seen.removeAll()
         thread = Thread { [weak self] in self?.loop() }
         thread?.name = "jmgo.discovery"
         thread?.start()
@@ -46,7 +42,10 @@ public final class RemoteDiscovery {
     private func loop() {
         let fd = socket(AF_INET, SOCK_DGRAM, 0)
         guard fd >= 0 else { return }
-        sock = fd
+        defer { close(fd) }
+        var seen = Set<String>()
+        var timeout = timeval(tv_sec: 0, tv_usec: 500_000)
+        guard setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size)) == 0 else { return }
 
         var on: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &on, socklen_t(MemoryLayout<Int32>.size))
@@ -56,7 +55,7 @@ public final class RemoteDiscovery {
         var lastSend = Date.distantPast
         var buf = [UInt8](repeating: 0, count: 2048)
 
-        while running {
+        while !Thread.current.isCancelled {
             if Date().timeIntervalSince(lastSend) > 3.0 {
                 lastSend = Date()
                 sendBroadcast(fd, payload)
@@ -67,8 +66,6 @@ public final class RemoteDiscovery {
                 }
             }
         }
-        close(fd)
-        sock = -1
     }
 
     private func sendBroadcast(_ fd: Int32, _ text: String) {
@@ -93,10 +90,11 @@ public final class RemoteDiscovery {
         let bufCount = buf.count
         let ret = buf.withUnsafeMutableBytes { raw -> Int in
             guard let base = raw.baseAddress else { return -1 }
-            let sockAddr = withUnsafeMutablePointer(to: &addr) {
-                UnsafeMutableRawPointer($0).assumingMemoryBound(to: sockaddr.self)
+            return withUnsafeMutablePointer(to: &addr) { ptr in
+                ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    Int(recvfrom(fd, base, bufCount, 0, $0, &addrLen))
+                }
             }
-            return Int(recvfrom(fd, base, bufCount, 0, sockAddr, &addrLen))
         }
         if ret < 0 { return nil }
         let ip = String(cString: inet_ntoa(addr.sin_addr))
@@ -118,8 +116,6 @@ public final class RemoteDiscovery {
     }
 
     public func stop() {
-        running = false
-        if sock >= 0 { close(sock); sock = -1 }
         thread?.cancel()
         thread = nil
     }

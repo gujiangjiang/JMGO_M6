@@ -83,6 +83,39 @@ public enum Anymote {
 
     // MARK: - 解码
 
+    /// TCP 回调可能包含半帧或多帧。每条连接独立保留尚未收齐的长度和内容。
+    struct FrameDecoder {
+        private var length = 0
+        private var shift = 0
+        private var payload: [UInt8] = []
+
+        mutating func append(_ data: Data) -> [[UInt8]]? {
+            var frames: [[UInt8]] = []
+            for byte in data {
+                if shift >= 0 {
+                    length |= Int(byte & 0x7f) << shift
+                    guard length <= 4 * 1024 * 1024 else { return nil }
+                    if byte & 0x80 != 0 {
+                        shift += 7
+                        guard shift <= 28 else { return nil }
+                    } else {
+                        guard length > 0 else { return nil }
+                        shift = -1
+                    }
+                } else {
+                    payload.append(byte)
+                    if payload.count == length {
+                        frames.append(payload)
+                        payload = []
+                        length = 0
+                        shift = 0
+                    }
+                }
+            }
+            return frames
+        }
+    }
+
     /// 从流中读取一帧（varint 长度前缀 + payload）。
     /// 返回 nil 表示连接关闭或帧非法。
     public static func readFrame(from input: InputStream) -> [UInt8]? {
