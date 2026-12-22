@@ -28,7 +28,7 @@
     <string name="lab_remote_msg">实验室设置直接读写投影仪硬件参数，只能在投影仪本机模式下使用。是否切换到本机模式并打开实验室设置？</string>
     <string name="lab_remote_switch">切换并打开</string>
     <string name="entry_connect">连接设备</string>
-    <string name="entry_connect_sub">发现局域网内的投影仪</string>
+    <string name="entry_connect_sub">请将手机和投影仪连接到同一 Wi-Fi</string>
     <string name="entry_remote_pad">遥控面板</string>
     <string name="entry_remote_pad_sub">按键、鼠标、文本输入</string>
     <string name="entry_toolbox">工具箱</string>

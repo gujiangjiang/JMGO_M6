@@ -1,6 +1,7 @@
 package com.gujiangjiang.jmgocontrol.home
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
@@ -8,6 +9,7 @@ import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.ActionBarDrawerToggle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.recyclerview.widget.GridLayoutManager
 import com.gujiangjiang.jmgocontrol.agent.AgentService
@@ -32,15 +34,30 @@ class MainActivity : BaseActivity() {
     private lateinit var prefs: AppPrefs
     private val labTracker = LabUnlockTracker()
     private var deviceReachable: Boolean? = null
-    private var checking = false
+    private var checkId = 0
+    private var justConnected = false
+    private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK) {
+            checkId++
+            prefs.mode = AppPrefs.MODE_REMOTE
+            deviceReachable = true
+            justConnected = true
+            render()
+        }
+    }
     private var seenLang = ""
     private var suppressBottomNav = false
-    private var bottomMenuRes = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         prefs = AppPrefs(this)
+        val config = resources.configuration
+        val tv = (config.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
+        if (prefs.mode == AppPrefs.MODE_UNSET && !tv && config.touchscreen == Configuration.TOUCHSCREEN_FINGER &&
+            !Build.DEVICE.contains("mt5863", ignoreCase = true) && !Build.MODEL.startsWith("JmGO_M6", ignoreCase = true)) {
+            prefs.mode = AppPrefs.MODE_REMOTE
+        }
         if (prefs.mode == AppPrefs.MODE_UNSET) {
             startActivity(Intent(this, ModeSelectActivity::class.java))
             finish()
@@ -58,9 +75,8 @@ class MainActivity : BaseActivity() {
         toggle.syncState()
 
         b.list.layoutManager = GridLayoutManager(this, Ui.span(this))
-        b.statusCard.setOnClickListener {
-            startActivity(Intent(this, RemoteConnectActivity::class.java))
-        }
+        b.deviceButton.setOnClickListener { showPicker() }
+        b.connectButton.setOnClickListener { showPicker() }
 
         b.navView.setNavigationItemSelectedListener { item ->
             b.drawer.closeDrawers()
@@ -113,7 +129,8 @@ class MainActivity : BaseActivity() {
         }
         render()
         requestStorageIfNeeded()
-        refreshDeviceStatus()
+        if (!justConnected) refreshDeviceStatus()
+        justConnected = false
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -144,6 +161,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun refreshDeviceStatus() {
+        val current = ++checkId
         if (prefs.mode != AppPrefs.MODE_REMOTE) return
         val ip = prefs.lastRemoteIp
         if (ip.isEmpty()) {
@@ -151,15 +169,14 @@ class MainActivity : BaseActivity() {
             render()
             return
         }
-        if (checking) return
-        checking = true
-        deviceReachable = null
-        render()
+        if (deviceReachable != true) {
+            deviceReachable = null
+            render()
+        }
         Thread {
             val ok = AnymoteClient.test(ip)
             runOnUiThread {
-                checking = false
-                if (!isFinishing) {
+                if (!isFinishing && !isDestroyed && current == checkId && ip == prefs.lastRemoteIp) {
                     deviceReachable = ok
                     render()
                 }
@@ -185,31 +202,29 @@ class MainActivity : BaseActivity() {
         b.navView.menu.findItem(R.id.drawer_mode_remote)?.isChecked = !local
         b.navView.menu.findItem(R.id.drawer_lab)?.isVisible = prefs.labUnlocked
 
-        val menuRes = if (local) R.menu.nav_bottom_local else R.menu.nav_bottom_remote
-        if (bottomMenuRes != menuRes) {
-            bottomMenuRes = menuRes
-            b.bottomNav.menu.clear()
-            menuInflater.inflate(menuRes, b.bottomNav.menu)
-        }
         suppressBottomNav = true
         b.bottomNav.selectedItemId = R.id.bottom_home
         suppressBottomNav = false
 
-        b.statusCard.visibility = if (local) View.GONE else View.VISIBLE
-        if (!local) {
-            val has = prefs.lastRemoteIp.isNotEmpty()
-            val name = prefs.lastRemoteName.ifEmpty { prefs.lastRemoteIp }
-            b.statusName.text =
-                if (has) name else getString(R.string.status_no_device)
-            b.statusSub.text =
-                if (has) prefs.lastRemoteIp else getString(R.string.status_no_device_hint)
-            b.statusState.text = when {
-                !has -> ""
-                checking -> getString(R.string.status_checking)
-                deviceReachable == true -> getString(R.string.status_connected)
-                deviceReachable == false -> getString(R.string.status_offline)
-                else -> ""
+        val online = !local && deviceReachable == true
+        b.bottomNav.visibility = if (local) View.VISIBLE else View.GONE
+        b.deviceButton.visibility = if (online) View.VISIBLE else View.GONE
+        b.list.visibility = if (local || online) View.VISIBLE else View.GONE
+        b.welcome.visibility = if (local || online) View.GONE else View.VISIBLE
+        val name = prefs.lastRemoteName.ifBlank { prefs.lastRemoteIp }
+        if (online) {
+            b.deviceButton.text = name
+            b.deviceButton.contentDescription = getString(R.string.connect_ok, name, prefs.lastRemoteIp)
+        } else if (!local) {
+            val checking = deviceReachable == null && prefs.lastRemoteIp.isNotEmpty()
+            b.connectButton.isEnabled = !checking
+            b.connectButton.setText(if (checking) R.string.status_checking else R.string.entry_connect)
+            b.connectHint.text = when {
+                checking -> getString(R.string.connect_testing, name)
+                deviceReachable == false -> name + " · " + getString(R.string.status_offline) + "\n" + getString(R.string.entry_connect_sub)
+                else -> getString(R.string.entry_connect_sub)
             }
+            return
         }
 
         val entries = mutableListOf<Entry>()
@@ -263,13 +278,6 @@ class MainActivity : BaseActivity() {
                         getString(R.string.entry_lab_sub_remote)
                     )
                 }
-            } else {
-                entries += Entry(
-                    "connect",
-                    R.drawable.ic_wifi,
-                    getString(R.string.entry_connect),
-                    getString(R.string.entry_connect_sub)
-                )
             }
         }
         entries += Entry(
@@ -287,7 +295,7 @@ class MainActivity : BaseActivity() {
             R.id.drawer_mode_remote -> switchMode(AppPrefs.MODE_REMOTE)
             R.id.drawer_home -> {
             }
-            R.id.drawer_connect -> startActivity(Intent(this, RemoteConnectActivity::class.java))
+            R.id.drawer_connect -> showPicker()
             R.id.drawer_general -> openLocalPage(LocalSettingsActivity.PAGE_GENERAL)
             R.id.drawer_advanced -> openLocalPage(LocalSettingsActivity.PAGE_ADVANCED)
             R.id.drawer_system -> startActivity(Intent(this, SystemSettingsActivity::class.java))
@@ -328,7 +336,7 @@ class MainActivity : BaseActivity() {
         if (deviceReachable == true) {
             startActivity(Intent(this, RemotePadActivity::class.java))
         } else {
-            needConnect()
+            showPicker()
         }
     }
 
@@ -336,13 +344,12 @@ class MainActivity : BaseActivity() {
         if (deviceReachable == true) {
             startActivity(Intent(this, RemoteToolboxActivity::class.java))
         } else {
-            needConnect()
+            showPicker()
         }
     }
 
-    private fun needConnect() {
-        Toast.makeText(this, R.string.entry_need_connect_toast, Toast.LENGTH_SHORT).show()
-        startActivity(Intent(this, RemoteConnectActivity::class.java))
+    private fun showPicker() {
+        picker.launch(Intent(this, RemoteConnectActivity::class.java))
     }
 
     private fun showLabRemoteDialog() {
@@ -371,7 +378,6 @@ class MainActivity : BaseActivity() {
                     showLabRemoteDialog()
                 }
             }
-            "connect" -> startActivity(Intent(this, RemoteConnectActivity::class.java))
             "remote" -> openPad()
             "toolbox" -> openToolbox()
             else -> Toast.makeText(this, R.string.wip, Toast.LENGTH_SHORT).show()
