@@ -4,6 +4,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.StatFs
+import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivitySettingsSimpleBinding
 import com.gujiangjiang.jmgocontrol.holatek.HolatekApi

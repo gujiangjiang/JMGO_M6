@@ -2,6 +2,7 @@ package com.gujiangjiang.jmgocontrol.settings.system.clean
 
 import android.os.Bundle
 import android.widget.Toast
+import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivitySettingsSimpleBinding
 import com.gujiangjiang.jmgocontrol.systemapi.SettingBinder

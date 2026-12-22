@@ -2,6 +2,7 @@ package com.gujiangjiang.jmgocontrol.settings.system
 
 import android.content.Intent
 import android.os.Bundle
+import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivityLocalSettingsBinding
 import com.gujiangjiang.jmgocontrol.settings.system.bluetooth.BluetoothSettingsActivity

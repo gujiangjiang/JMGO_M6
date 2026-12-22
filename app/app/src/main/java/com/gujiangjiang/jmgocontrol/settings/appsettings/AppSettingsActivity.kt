@@ -11,6 +11,8 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import com.gujiangjiang.jmgocontrol.BuildConfig
+import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.App
 import com.gujiangjiang.jmgocontrol.agent.AgentService
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
