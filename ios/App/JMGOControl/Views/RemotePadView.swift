@@ -11,22 +11,40 @@ struct RemotePadView: View {
     @State private var focusSupported = true
     @State private var showTextInput = false
 
-    // 触控板手势状态
-    @GestureState private var dragOffset = CGSize.zero
-    @State private var dragStart: CGPoint?
+    @AppStorage("padMode") private var mode = 0
+    @State private var lastDelta = CGSize.zero
+    @State private var moved = false
+    @State private var lastMove = Date.distantPast
+    @Environment(\.verticalSizeClass) private var verticalSize
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        VStack(spacing: Design.pad) {
-            header
-            touchpad
-            keypadGrid
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: 12) {
+                    header
+                    if verticalSize == .compact {
+                        HStack(alignment: .top) { controls; keypadGrid }
+                    } else {
+                        Spacer(minLength: 0)
+                        controls
+                        keypadGrid
+                    }
+                }
+                .frame(maxWidth: 720, minHeight: max(0, geometry.size.height - 24))
+                .padding(12).frame(maxWidth: .infinity)
+            }
         }
-        .padding(Design.pad)
         .background(BackgroundMaterial())
         .navigationTitle("遥控面板")
-        .toolbar(.hidden, for: .tabBar)
-        .onAppear(perform: connect)
-        .onDisappear { client?.disconnect() }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { Button("重连", systemImage: "arrow.clockwise", action: connect) }
+        .onAppear { if client == nil { connect() } }
+        .onDisappear { if !showTextInput { client?.disconnect(); client = nil } }
+        .onChange(of: phase) { _, next in
+            if next == .background { client?.disconnect(); client = nil }
+            if next == .active && client == nil { connect() }
+        }
         .sheet(isPresented: $showTextInput) { TextInputSheet(onSend: sendText) }
     }
 
@@ -39,7 +57,32 @@ struct RemotePadView: View {
         .padding(.vertical, 8)
     }
 
-    // MARK: 触控板（滑动=方向键，点击=确定）
+    private var controls: some View {
+        VStack(spacing: 10) {
+            Picker("操作方式", selection: $mode) {
+                Text("方向键").tag(0)
+                Text("触控板").tag(1)
+                Text("鼠标").tag(2)
+            }.pickerStyle(.segmented)
+            if mode == 0 {
+                Grid(horizontalSpacing: 10, verticalSpacing: 6) {
+                    GridRow { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]); arrow("chevron.up", "上", Keycode.dpadUp) }
+                    GridRow {
+                        arrow("chevron.left", "左", Keycode.dpadLeft)
+                        arrow("checkmark", "确定", Keycode.dpadCenter)
+                        arrow("chevron.right", "右", Keycode.dpadRight)
+                    }
+                    GridRow { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]); arrow("chevron.down", "下", Keycode.dpadDown) }
+                }.frame(maxWidth: .infinity, minHeight: 182)
+            } else { touchpad }
+        }
+    }
+
+    private func arrow(_ icon: String, _ label: String, _ key: Int) -> some View {
+        Button { sendKey(key) } label: {
+            Image(systemName: icon).font(.title3).frame(width: 58, height: 46)
+        }.buttonStyle(.glass).accessibilityLabel(label)
+    }
 
     private var touchpad: some View {
         RoundedRectangle(cornerRadius: Design.corner, style: .continuous)
@@ -49,21 +92,34 @@ struct RemotePadView: View {
                 .strokeBorder(Color.white.opacity(0.25), lineWidth: 0.6))
             .overlay(
                 VStack(spacing: 4) {
-                    Image(systemName: "hand.draw").font(.title3)
-                    Text("滑动方向 · 轻点确定").font(Design.caption).foregroundStyle(.secondary)
+                    Image(systemName: mode == 2 ? "cursorarrow" : "hand.draw").font(.title3)
+                    Text(mode == 2 ? "滑动移动指针 · 轻点左键" : "滑动方向 · 轻点确定").font(Design.caption).foregroundStyle(.secondary)
                 }
             )
             .contentShape(RoundedRectangle(cornerRadius: Design.corner, style: .continuous))
-            .simultaneousGesture(
+            .highPriorityGesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .local)
                     .onChanged { value in
-                        if dragStart == nil { dragStart = value.startLocation }
+                        if max(abs(value.translation.width), abs(value.translation.height)) > 6 { moved = true }
+                        if mode == 2 && moved && value.time.timeIntervalSince(lastMove) >= 0.032 { move(value) }
                     }
                     .onEnded { value in
-                        handleSwipe(from: dragStart, to: value.location)
-                        dragStart = nil
+                        if mode == 2 {
+                            if moved { move(value) } else { sendKey(Anymote.mouseButton) }
+                        } else { handleSwipe(from: value.startLocation, to: value.location) }
+                        moved = false
+                        lastDelta = .zero
                     }
             )
+    }
+
+    private func move(_ drag: DragGesture.Value) {
+        let x = Int32((drag.translation.width - lastDelta.width) * 2)
+        let y = Int32((drag.translation.height - lastDelta.height) * 2)
+        guard x != 0 || y != 0 else { return }
+        client?.send(Anymote.mouseMessage(dx: x, dy: y))
+        lastDelta = drag.translation
+        lastMove = drag.time
     }
 
     private func handleSwipe(from start: CGPoint?, to end: CGPoint) {
@@ -85,12 +141,6 @@ struct RemotePadView: View {
     private var keypadGrid: some View {
         // 三行：导航 / 音量 / 功能
         VStack(spacing: Design.padSmall) {
-            row([KeyDef(icon: "arrow.uturn.backward", title: "返回", keycode: Keycode.back),
-                 KeyDef(icon: "house", title: "主页", keycode: Keycode.home),
-                 KeyDef(icon: "line.3.horizontal", title: "菜单", keycode: Keycode.menu)])
-            row([KeyDef(icon: "speaker.wave.1", title: "音量-", keycode: Keycode.volumeDown),
-                 KeyDef(icon: "speaker.slash", title: "静音", keycode: Keycode.volumeMute),
-                 KeyDef(icon: "speaker.wave.3", title: "音量+", keycode: Keycode.volumeUp)])
             row([KeyDef(icon: "keyboard", title: "输入", keycode: nil) { showTextInput = true },
                  KeyDef(icon: "display", title: "坚果键", keycode: Keycode.jianguo),
                  KeyDef(icon: "cube", title: "一键3D", keycode: Keycode.onekey3d)])
@@ -98,6 +148,12 @@ struct RemotePadView: View {
                  KeyDef(icon: "plus.magnifyingglass", title: "对焦+", keycode: Keycode.focusRight, focusKey: true),
                  KeyDef(icon: "gearshape", title: "设置", keycode: Keycode.settings),
                  KeyDef(icon: "power", title: "电源", keycode: Keycode.power)])
+            row([KeyDef(icon: "arrow.uturn.backward", title: "返回", keycode: Keycode.back),
+                 KeyDef(icon: "house", title: "主页", keycode: Keycode.home),
+                 KeyDef(icon: "line.3.horizontal", title: "菜单", keycode: Keycode.menu)])
+            row([KeyDef(icon: "speaker.wave.1", title: "音量-", keycode: Keycode.volumeDown),
+                 KeyDef(icon: "speaker.slash", title: "静音", keycode: Keycode.volumeMute),
+                 KeyDef(icon: "speaker.wave.3", title: "音量+", keycode: Keycode.volumeUp)])
         }
     }
 
@@ -120,13 +176,13 @@ struct RemotePadView: View {
     private func row(_ defs: [KeyDef]) -> some View {
         HStack(spacing: Design.padSmall) {
             ForEach(defs.indices, id: \.self) { i in
-                keyButton(defs[i])
+                if !defs[i].focusKey || focusSupported { keyButton(defs[i]) }
             }
         }
     }
 
     private func keyButton(_ def: KeyDef) -> some View {
-        let enabled = def.focusKey ? focusSupported : true
+        let volume = def.keycode == Keycode.volumeUp || def.keycode == Keycode.volumeDown
         return Button {
             if let action = def.action { action() }
             else if let code = def.keycode { sendKey(code) }
@@ -136,12 +192,10 @@ struct RemotePadView: View {
                 Text(def.title).font(Design.caption)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 64)
-            .glassCard(cornerRadius: Design.buttonCorner)
-            .opacity(enabled ? 1 : 0.32)
+            .frame(minHeight: 50)
         }
-        .disabled(!enabled)
-        .buttonStyle(.plain)
+        .buttonStyle(.glass)
+        .buttonRepeatBehavior(volume ? .enabled : .disabled)
     }
 
     // MARK: 连接与发送
@@ -150,10 +204,12 @@ struct RemotePadView: View {
         client?.disconnect()
         guard device.hasDevice else { connState = "未指定设备"; return }
         connState = "连接中…"
+        focusSupported = RemoteCapabilities.isFocusSupported(model: device.name, device: nil)
         let c = AnymoteClient()
-        c.onReady = { Task { @MainActor in self.connState = "已连接" } }
-        c.onData = { type, data in
+        c.onReady = { [weak c] in Task { @MainActor in if let c, client === c { connState = "已连接" } } }
+        c.onData = { [weak c] type, data in
             Task { @MainActor in
+                guard let c, client === c else { return }
                 if type == "volume" {
                     self.connState = "音量 \(data)"
                 } else if type == "sysconfig" {
@@ -161,8 +217,8 @@ struct RemotePadView: View {
                 }
             }
         }
-        c.onClosed = { reason in
-            Task { @MainActor in self.connState = reason }
+        c.onClosed = { [weak c] reason in
+            Task { @MainActor in if let c, client === c { connState = reason } }
         }
         client = c
         c.connect(ip: device.ip)
@@ -172,38 +228,46 @@ struct RemotePadView: View {
         guard let dict = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { return }
         let model = dict["product_model"] as? String
         let dev = dict["device"] as? String
-        let supported = RemoteCapabilities.isFocusSupported(model: model, device: dev)
+        let supported = RemoteCapabilities.isFocusSupported(model: model ?? device.name, device: dev)
         if supported != focusSupported { focusSupported = supported }
     }
 
     private func sendKey(_ keycode: Int) {
+        guard client?.connected == true, phase == .active else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         client?.sendKey(keycode)
     }
 
-    private func sendText(_ text: String) {
-        client?.sendText(text)
+    private func sendText(_ text: String) -> Bool {
+        client?.sendText(text) == true
     }
 }
 
 /// 文本输入弹窗（commitText）。
 struct TextInputSheet: View {
-    let onSend: (String) -> Void
+    let onSend: (String) -> Bool
+    @FocusState private var focused: Bool
+    @State private var failed = false
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
 
     var body: some View {
         NavigationStack {
             VStack {
+                Text("请先选中投影仪上的输入框，再发送文字。")
+                if failed { Text("连接已断开，文字未发送。请重连后重试。").foregroundStyle(.red) }
                 TextEditor(text: $text)
+                    .focused($focused)
                     .frame(minHeight: 120)
                     .glassCard(cornerRadius: Design.corner)
                     .padding(Design.pad)
                 Spacer()
             }
             .navigationTitle("文本输入")
+            .onAppear { focused = true }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("发送") { onSend(text); dismiss() }
+                    Button("发送") { if onSend(text) { dismiss() } else { failed = true } }.disabled(text.isEmpty)
                 }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
