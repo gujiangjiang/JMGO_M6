@@ -1,6 +1,5 @@
 package com.gujiangjiang.jmgocontrol.remote.connect
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -13,7 +12,6 @@ import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivityRemoteConnectBinding
 import com.gujiangjiang.jmgocontrol.databinding.ItemRemoteDeviceBinding
 import com.gujiangjiang.jmgocontrol.remote.protocol.AnymoteClient
-import com.gujiangjiang.jmgocontrol.ui.Ui
 
 class RemoteConnectActivity : BaseActivity() {
 
@@ -23,54 +21,60 @@ class RemoteConnectActivity : BaseActivity() {
     private val devices = ArrayList<RemoteDiscovery.RemoteDevice>()
     private lateinit var adapter: DeviceAdapter
     private var checking = false
-    private var pulse: android.animation.ObjectAnimator? = null
+    private var generation = 0
+    private val scanTimeout = Runnable {
+        stopDiscovery()
+        refreshStatus()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         b = ActivityRemoteConnectBinding.inflate(layoutInflater)
         setContentView(b.root)
+        val metrics = resources.displayMetrics
+        window.setLayout(minOf((metrics.widthPixels * 0.92f).toInt(), (480 * metrics.density).toInt()),
+            ViewGroup.LayoutParams.WRAP_CONTENT)
+        setFinishOnTouchOutside(true)
         prefs = AppPrefs(this)
 
-        adapter = DeviceAdapter(devices) { openPad(it) }
-        b.deviceList.layoutManager = GridLayoutManager(
-            this,
-            Ui.span(this)
-        )
+        adapter = DeviceAdapter(devices) { connect(it) }
+        b.deviceList.layoutManager = GridLayoutManager(this, 1)
         b.deviceList.adapter = adapter
-        refreshStatus()
-
-        b.btnScan.setOnClickListener {
-            devices.clear()
-            adapter.notifyDataSetChanged()
-            refreshStatus()
-            restartDiscovery()
-        }
+        b.btnScan.setOnClickListener { restartDiscovery() }
+        b.btnCancel.setOnClickListener { finish() }
         b.btnReconnect.setOnClickListener { manualConnect() }
         b.btnLast.setOnClickListener { lastConnect() }
 
-        if (prefs.lastRemoteIp.isNotEmpty()) {
-            b.ipInput.setText(prefs.lastRemoteIp)
-        }
+        b.btnLast.visibility = if (prefs.lastRemoteIp.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+        b.btnLast.text = getString(R.string.connect_last) + " · " + prefs.lastRemoteIp
     }
 
     override fun onResume() {
         super.onResume()
         restartDiscovery()
-        refreshStatus()
     }
 
     override fun onPause() {
         super.onPause()
+        stopDiscovery()
+        setChecking(false)
+    }
+
+    private fun stopDiscovery() {
+        generation++
+        b.root.removeCallbacks(scanTimeout)
         discovery?.stop()
         discovery = null
-        stopPulse()
     }
 
     private fun restartDiscovery() {
-        discovery?.stop()
+        stopDiscovery()
+        val current = generation
+        devices.clear()
+        adapter.notifyDataSetChanged()
         discovery = RemoteDiscovery(this) { dev ->
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed || current != generation) return@runOnUiThread
                 if (devices.none { it.ip == dev.ip }) {
                     devices.add(dev)
                     adapter.notifyItemInserted(devices.size - 1)
@@ -79,34 +83,26 @@ class RemoteConnectActivity : BaseActivity() {
             }
         }
         discovery?.start()
+        b.root.postDelayed(scanTimeout, 9000)
+        refreshStatus()
     }
 
     private fun refreshStatus() {
-        if (devices.isEmpty()) {
-            b.scanStatus.text = getString(R.string.connect_scanning)
-            b.scanProgress.visibility = android.view.View.VISIBLE
-            startPulse()
-        } else {
-            b.scanStatus.text = getString(R.string.connect_found, devices.size)
-            b.scanProgress.visibility = android.view.View.GONE
-            stopPulse()
+        b.scanStatus.text = when {
+            devices.isNotEmpty() -> getString(R.string.connect_found, devices.size)
+            discovery != null -> getString(R.string.connect_scanning)
+            else -> getString(R.string.connect_none)
         }
+        b.scanProgress.visibility = if (discovery != null) android.view.View.VISIBLE else android.view.View.INVISIBLE
     }
 
-    private fun startPulse() {
-        if (pulse != null) return
-        val a = android.animation.ObjectAnimator.ofFloat(b.heroIcon, "alpha", 0.55f, 1f)
-        a.duration = 900
-        a.repeatMode = android.animation.ObjectAnimator.REVERSE
-        a.repeatCount = android.animation.ObjectAnimator.INFINITE
-        a.start()
-        pulse = a
-    }
-
-    private fun stopPulse() {
-        pulse?.cancel()
-        pulse = null
-        b.heroIcon.alpha = 1f
+    private fun setChecking(value: Boolean) {
+        checking = value
+        b.btnScan.isEnabled = !value
+        b.btnLast.isEnabled = !value
+        b.btnReconnect.isEnabled = !value
+        b.ipInput.isEnabled = !value
+        b.scanProgress.visibility = if (value) android.view.View.VISIBLE else android.view.View.INVISIBLE
     }
 
     private fun manualConnect() {
@@ -115,7 +111,7 @@ class RemoteConnectActivity : BaseActivity() {
             Toast.makeText(this, R.string.connect_bad_ip, Toast.LENGTH_SHORT).show()
             return
         }
-        openPad(RemoteDiscovery.RemoteDevice(ip = ip, model = ip, mac = "", sn = ""))
+        connect(RemoteDiscovery.RemoteDevice(ip = ip, model = ip, mac = "", sn = ""))
     }
 
     private fun lastConnect() {
@@ -125,35 +121,32 @@ class RemoteConnectActivity : BaseActivity() {
             return
         }
         val name = if (prefs.lastRemoteName.isNotEmpty()) prefs.lastRemoteName else ip
-        openPad(RemoteDiscovery.RemoteDevice(ip = ip, model = name, mac = "", sn = ""))
+        connect(RemoteDiscovery.RemoteDevice(ip = ip, model = name, mac = "", sn = ""))
     }
 
     /**
      * 连接设备（前置条件流程）：连通性测试通过后保存设备并返回主菜单，
      * 由主菜单展示设备名与 IP，用户再选择「遥控面板 / 工具箱」。
      */
-    private fun openPad(dev: RemoteDiscovery.RemoteDevice) {
+    private fun connect(dev: RemoteDiscovery.RemoteDevice) {
+        if (checking) return
+        stopDiscovery()
+        val current = generation
+        setChecking(true)
         val name = if (dev.model.isNotEmpty()) dev.model else dev.ip
         b.scanStatus.text = getString(R.string.connect_testing, name)
-        if (checking) return
-        checking = true
         Thread {
             val ok = AnymoteClient.test(dev.ip)
             runOnUiThread {
-                checking = false
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed || generation != current) return@runOnUiThread
+                setChecking(false)
                 if (ok) {
                     prefs.lastRemoteIp = dev.ip
                     prefs.lastRemoteName = name
-                    Toast.makeText(
-                        this,
-                        getString(R.string.connect_ok, name, dev.ip),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    setResult(RESULT_OK)
                     finish()
                 } else {
                     b.scanStatus.text = getString(R.string.connect_test_fail)
-                    Toast.makeText(this, R.string.connect_test_fail, Toast.LENGTH_LONG).show()
                 }
             }
         }.apply { isDaemon = true }.start()

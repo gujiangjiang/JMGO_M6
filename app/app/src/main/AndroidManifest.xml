@@ -107,7 +107,8 @@
 
         <activity
             android:name=".remote.connect.RemoteConnectActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/Theme.JmgoControl.DevicePicker"
+            android:windowSoftInputMode="adjustResize"
             android:exported="false" />
 
         <activity
