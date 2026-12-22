@@ -54,7 +54,7 @@ class StatusActivity : BaseActivity() {
         row("dlp", getString(R.string.about_dlp))
         row("mcu", getString(R.string.about_mcu))
         row("dmdType", getString(R.string.remote_dmd))
-        row("dmdVersion", "DMD · Version")
+        row("dmdVersion", getString(R.string.dmd_version))
         render(JSONObject(), getString(R.string.status_checking))
     }
 

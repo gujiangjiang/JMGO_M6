@@ -3,6 +3,7 @@ package com.gujiangjiang.jmgocontrol.remote.pad
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.MotionEvent
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -15,6 +16,7 @@ import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivityRemotePadBinding
 import com.gujiangjiang.jmgocontrol.databinding.ItemKeyBinding
 import com.gujiangjiang.jmgocontrol.remote.protocol.AnymoteClient
+import com.gujiangjiang.jmgocontrol.remote.protocol.Anymote
 import org.json.JSONObject
 import kotlin.math.abs
 
@@ -33,6 +35,28 @@ class RemotePadActivity : BaseActivity() {
     private var downX = 0f
     private var downY = 0f
     private var moved = false
+    private var mouse = false
+    private var lastMove = 0L
+    private var generation = 0
+    private var repeatAction: (() -> Unit)? = null
+    private val repeatTick = object : Runnable {
+        override fun run() {
+            val action = repeatAction ?: return
+            if (client?.connected != true) return stopRepeat()
+            action()
+            b.root.postDelayed(this, 145)
+        }
+    }
+
+    private fun stopRepeat() {
+        repeatAction = null
+        b.root.removeCallbacks(repeatTick)
+    }
+
+    override fun onPause() {
+        stopRepeat()
+        super.onPause()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,6 +74,17 @@ class RemotePadActivity : BaseActivity() {
 
         focusSupported = RemoteCapabilities.isFocusSupported(name, null)
         bindDpad()
+        val modes = b.modes.root
+        val store = getPreferences(MODE_PRIVATE)
+        modes.setOnCheckedChangeListener { _, id ->
+            mouse = id == R.id.mouse
+            val arrows = id == R.id.directions
+            b.dpad.visibility = if (arrows) View.VISIBLE else View.GONE
+            b.touchpad.visibility = if (arrows) View.GONE else View.VISIBLE
+            b.gestureHint.setText(if (mouse) R.string.pad_mouse_hint else R.string.pad_touchpad_hint)
+            store.edit().putInt("mode", if (mouse) 2 else if (arrows) 0 else 1).apply()
+        }
+        modes.check(when (store.getInt("mode", 0)) { 1 -> R.id.swipe; 2 -> R.id.mouse; else -> R.id.directions })
         bindTouchpad()
         buildKeyRows()
         updateFocusButtons()
@@ -57,12 +92,15 @@ class RemotePadActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        generation++
         super.onDestroy()
         client?.disconnect()
         client = null
     }
 
     private fun connect() {
+        val current = ++generation
+        stopRepeat()
         if (ip.isEmpty()) {
             b.connState.text = getString(R.string.pad_closed, "未指定设备")
             return
@@ -72,23 +110,26 @@ class RemotePadActivity : BaseActivity() {
         client = AnymoteClient(
             onReady = {
                 runOnUiThread {
-                    if (!isFinishing) b.connState.text = getString(R.string.pad_ready)
+                    if (current == generation) b.connState.text = getString(R.string.pad_ready)
                 }
             },
             onData = { type, data ->
                 if (type == "volume") {
                     runOnUiThread {
-                        if (!isFinishing) b.connState.text = getString(R.string.pad_volume, data)
+                        if (current == generation) b.connState.text = getString(R.string.pad_volume, data)
                     }
                 } else if (type == "sysconfig") {
                     runOnUiThread {
-                        if (!isFinishing) applySysConfig(data)
+                        if (current == generation) applySysConfig(data)
                     }
                 }
             },
             onClosed = { reason ->
                 runOnUiThread {
-                    if (!isFinishing) b.connState.text = getString(R.string.pad_closed, reason)
+                    if (current == generation) {
+                        stopRepeat()
+                        b.connState.text = getString(R.string.pad_closed, reason)
+                    }
                 }
             }
         ).also { it.connect(ip) }
@@ -99,7 +140,8 @@ class RemotePadActivity : BaseActivity() {
             val o = JSONObject(json)
             val model = o.optString("product_model", "")
             val device = o.optString("device", "")
-            val supported = RemoteCapabilities.isFocusSupported(model, device)
+            if (model.isNotBlank()) b.deviceName.text = model
+            val supported = RemoteCapabilities.isFocusSupported(model.ifBlank { name }, device)
             if (supported != focusSupported) {
                 focusSupported = supported
                 updateFocusButtons()
@@ -110,9 +152,8 @@ class RemotePadActivity : BaseActivity() {
     }
 
     private fun updateFocusButtons() {
-        val alpha = if (focusSupported) 1f else 0.32f
         for (v in focusKeyViews) {
-            v.root.alpha = alpha
+            v.root.visibility = if (focusSupported) View.VISIBLE else View.GONE
         }
     }
 
@@ -121,7 +162,10 @@ class RemotePadActivity : BaseActivity() {
             Toast.makeText(this, R.string.focus_unsupported, Toast.LENGTH_SHORT).show()
             return
         }
-        client?.sendKey(keycode)
+        if (client?.connected == true) {
+            b.root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            client?.sendKey(keycode)
+        }
     }
 
     private fun bindDpad() {
@@ -133,25 +177,33 @@ class RemotePadActivity : BaseActivity() {
     }
 
     private fun bindTouchpad() {
-        val threshold = 30 * resources.displayMetrics.density
-        b.touchpad.setOnTouchListener { _, ev ->
+        val density = resources.displayMetrics.density
+        val threshold = android.view.ViewConfiguration.get(this).scaledTouchSlop
+        b.touchpad.setOnClickListener { sendKey(if (mouse) Anymote.BTN_MOUSE else KEYCODE_DPAD_CENTER) }
+        b.touchpad.setOnTouchListener { view, ev ->
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    view.parent.requestDisallowInterceptTouchEvent(true)
+                    lastMove = 0L
                     downX = ev.x
                     downY = ev.y
                     moved = false
                 }
-                MotionEvent.ACTION_MOVE -> {
-                    if (abs(ev.x - downX) > threshold || abs(ev.y - downY) > threshold) {
-                        moved = true
-                    }
-                }
-                MotionEvent.ACTION_UP -> {
+                MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> {
+                    val end = ev.actionMasked == MotionEvent.ACTION_UP
                     val dx = ev.x - downX
                     val dy = ev.y - downY
-                    if (!moved) {
-                        sendKey(KEYCODE_DPAD_CENTER)
-                    } else if (abs(dx) > abs(dy)) {
+                    moved = moved || abs(dx) > threshold || abs(dy) > threshold
+                    if (mouse && moved && (end || ev.eventTime - lastMove >= 32)) {
+                        val x = (dx * 2 / density).toInt()
+                        val y = (dy * 2 / density).toInt()
+                        if (x != 0 || y != 0) client?.send(Anymote.mouseMessage(x, y))
+                        downX = ev.x; downY = ev.y; lastMove = ev.eventTime
+                    }
+                    if (!end) return@setOnTouchListener true
+                    if (!moved) view.performClick()
+                    else if (mouse) return@setOnTouchListener true
+                    else if (abs(dx) > abs(dy)) {
                         sendKey(if (dx > 0) KEYCODE_DPAD_RIGHT else KEYCODE_DPAD_LEFT)
                     } else {
                         sendKey(if (dy > 0) KEYCODE_DPAD_DOWN else KEYCODE_DPAD_UP)
@@ -199,7 +251,7 @@ class RemotePadActivity : BaseActivity() {
             )
         )
         val margin = (3 * resources.displayMetrics.density).toInt()
-        for (rowDef in rows) {
+        for (rowDef in listOf(rows[2], rows[3], rows[0], rows[1])) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(
@@ -216,21 +268,29 @@ class RemotePadActivity : BaseActivity() {
                 lp.marginStart = margin
                 lp.marginEnd = margin
                 item.root.layoutParams = lp
-                if (def.isFocusKey) {
-                    focusKeyViews.add(item)
-                    item.root.setOnClickListener {
-                        if (focusSupported) {
-                            def.action()
-                        } else {
-                            Toast.makeText(
-                                this@RemotePadActivity,
-                                R.string.focus_unsupported,
-                                Toast.LENGTH_SHORT
-                            ).show()
+                if (def.isFocusKey) focusKeyViews.add(item)
+                item.root.setOnClickListener { def.action() }
+                if (def.icon == R.drawable.ic_vol_up || def.icon == R.drawable.ic_vol_down) {
+                    item.root.setOnTouchListener { view, event ->
+                        when (event.actionMasked) {
+                            MotionEvent.ACTION_DOWN -> {
+                                stopRepeat()
+                                view.isPressed = true
+                                view.performClick()
+                                repeatAction = def.action
+                                b.root.postDelayed(repeatTick, 400)
+                            }
+                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                view.isPressed = false
+                                stopRepeat()
+                            }
+                            MotionEvent.ACTION_MOVE -> if (event.x !in 0f..view.width.toFloat() || event.y !in 0f..view.height.toFloat()) {
+                                view.isPressed = false
+                                stopRepeat()
+                            }
                         }
+                        true
                     }
-                } else {
-                    item.root.setOnClickListener { def.action() }
                 }
                 row.addView(item.root)
             }
@@ -248,22 +308,23 @@ class RemotePadActivity : BaseActivity() {
             maxLines = 3
         }
         wrapper.addView(et)
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.pad_text_title)
+            .setMessage(R.string.pad_focus_hint)
             .setView(wrapper)
-            .setPositiveButton(R.string.dialog_ok) { _, _ ->
-                val text = et.text.toString()
-                if (text.isNotEmpty()) {
-                    val ok = client?.sendText(text) ?: false
-                    Toast.makeText(
-                        this,
-                        if (ok) R.string.pad_text_sent else R.string.pad_text_fail,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
+            .setPositiveButton(R.string.dialog_ok, null)
             .setNegativeButton(R.string.dialog_cancel, null)
             .show()
+        et.requestFocus()
+        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val text = et.text.toString()
+            if (text.isEmpty()) return@setOnClickListener
+            if (client?.sendText(text) == true) {
+                Toast.makeText(this, R.string.pad_queued, Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            } else et.error = getString(R.string.pad_text_fail)
+        }
     }
 
     companion object {

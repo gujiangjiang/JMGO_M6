@@ -1,4 +1,11 @@
 <resources>
+    <string name="pad_directions">D-pad</string>
+    <string name="pad_touch">Swipe</string>
+    <string name="pad_mouse">Mouse</string>
+    <string name="pad_mouse_hint">Slide to move · tap to click</string>
+    <string name="pad_queued">Queued. Check the projector input field.</string>
+    <string name="pad_focus_hint">Focus a text field on the projector first</string>
+    <string name="dmd_version">DMD version</string>
     <string name="remote_status">Device status</string>
     <string name="remote_usage">CPU, memory, storage and device info</string>
     <string name="remote_updated">Every 2 seconds · %1$s</string>

@@ -54,6 +54,7 @@
             android:textSize="12sp" />
     </LinearLayout>
 
+    <include android:id="@+id/modes" layout="@layout/pad_modes" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -78,6 +79,7 @@
                 android:focusable="true">
 
                 <TextView
+                    android:id="@+id/gestureHint"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
@@ -87,6 +89,7 @@
             </FrameLayout>
 
             <LinearLayout
+                android:id="@+id/dpad"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
