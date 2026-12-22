@@ -144,8 +144,11 @@ message Fling { optional string uri = 1; }
   （M6 sysconfig.device=`JmGO_mt5863_64_n` 含 `mt5863` → false），不支持时对焦键置灰、拦截点击并 Toast 提示。
 
   **不存在的枚举值**（`Key.Code.valueOf` 返回 null → keycode 保持默认 `UNKNOWN`）：
-  `224`(WAKEUP)、`226`、`227`、`235`、`238`、`164`(Android VOLUME_MUTE 语义) 等，
-  发送它们不会报错，但设备端**静默忽略**。
+  `224`(WAKEUP)、`226`、`227`、`235`、`238`、`164`(Android VOLUME_MUTE 语义) 等。
+  实测发这些值会让**服务端该连接的读取线程异常终止**（后续心跳 Fling 收不到 FlingResult，
+  TCP 连接表面还在但所有按键失效 ="假连接"），因此 App 在发送前用
+  `Anymote.SUPPORTED_KEYCODES` 白名单拦截；同理**空文本 data** 会让服务端 `onData` 的
+  `codePointAt(0)` 抛异常终止读取线程，`sendText("")` 直接拒绝。
 - 坚果控实际只用到 `key_event_message`（遥控按键）、`data_message`（文本输入）、
   `mouse_event_message` / `mouse_wheel_message`（空鼠/触摸板）、`fling_message`
   （投屏消息，空 uri 兼作心跳），**不发 Connect 握手**。
@@ -249,6 +252,7 @@ time.sleep(2)
 - 帧格式是 **varint 长度前缀 + protobuf**（兼容 Google 官方 Anymote 的
   `writeDelimitedTo`），不能直接 `send(protobuf_bytes)`。
 - 连接后设备会立刻推 `volume`、`sysconfig` 两条 Data；收到它们说明链路正常。
+  长连接保活建议每 30s 发一条空 Fling 并检查是否有 `fling_result` 回包（无回包说明服务端读取线程已退出，应重连）。
 - 长按 = 只发 `DOWN`，松开再发 `UP`；单击通常成对发送。
 - 常用键码：HOME=3、BACK=4、DPAD_UP=19、DPAD_DOWN=20、DPAD_LEFT=21、
   DPAD_RIGHT=22、DPAD_CENTER=23、MENU=82、VOLUME_UP=24、VOLUME_DOWN=25、

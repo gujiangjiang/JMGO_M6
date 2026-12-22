@@ -254,10 +254,7 @@ class RemotePadActivity : BaseActivity() {
             .setPositiveButton(R.string.dialog_ok) { _, _ ->
                 val text = et.text.toString()
                 if (text.isNotEmpty()) {
-                    val ok = client?.let {
-                        it.sendText(text)
-                        true
-                    } ?: false
+                    val ok = client?.sendText(text) ?: false
                     Toast.makeText(
                         this,
                         if (ok) R.string.pad_text_sent else R.string.pad_text_fail,

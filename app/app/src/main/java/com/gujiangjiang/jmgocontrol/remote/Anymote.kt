@@ -38,6 +38,21 @@ object Anymote {
     private fun frame(payload: ByteArray): ByteArray = varint(payload.size) + payload
 
     /**
+     * 设备端 Key.Code 枚举中本 App 会用到的有效值。
+     * 注意：发送枚举里不存在的 keycode（如 Android 的 164/176/224/226/227/235/238）会被服务端忽略，
+     * 实测还会导致该连接的服务端读取线程异常终止（之后心跳 Fling 收不到 FlingResult，表现为假连接）。
+     */
+    val SUPPORTED_KEYCODES = setOf(
+        3, 4,                          // HOME, BACK
+        19, 20, 21, 22, 23,            // DPAD_UP/DOWN/LEFT/RIGHT/CENTER
+        24, 25, 26,                    // VOLUME_UP, VOLUME_DOWN, POWER
+        82, 91, 145,                   // MENU, MUTE, SETTINGS(Anymote 枚举值)
+        601, 602, 605, 606, 2008, 2009 // FOCUS_LEFT/RIGHT, JIANGUO, ONEKEY3D, EARLY_POWER, VOLUME_MUTE
+    )
+
+    fun isSupportedKeycode(keycode: Int): Boolean = keycode in SUPPORTED_KEYCODES
+
+    /**
      * KeyEvent：字段 1 = keycode（Key.Code 枚举值），字段 2 = action（Key.Action：0=UP / 1=DOWN）。
      * 注意不要写反：字段号是设备端 Messages$KeyEvent 的 wire 定义
      * （mergeFrom: tag 0x08 -> keycode, tag 0x10 -> action），写反会被设备端丢弃或断链。
