@@ -45,6 +45,7 @@ class AgentService : Service() {
     private var serverSocket: ServerSocket? = null
     private var udpSocket: DatagramSocket? = null
     private var api: HolatekApi? = null
+    private val stats by lazy { ProjectorStats(this, api) }
 
     @Volatile
     private var running = false
@@ -168,6 +169,7 @@ class AgentService : Service() {
         }
         return when (req.path) {
             "/info" -> json(buildInfo(prefs))
+            "/status" -> json(stats.snapshot())
             "/settings/get" -> {
                 val svc = req.query["service"]?.toIntOrNull() ?: 0
                 val cmd = req.query["cmd"]?.toIntOrNull() ?: 0
@@ -191,7 +193,7 @@ class AgentService : Service() {
                 }
                 json(JSONObject().put("result", api?.set(svc, cmd, v) ?: JSONObject.NULL))
             }
-            "/screenshot" -> screenshot()
+            "/screenshot" -> screenshot(req.query["preview"] == "1")
             "/install" -> install(req)
             "/pkgreset" -> pkgReset()
             "/files" -> files(req)
@@ -223,7 +225,8 @@ class AgentService : Service() {
         }
     }
 
-    private fun screenshot(): HttpResponse {
+    @Synchronized
+    private fun screenshot(preview: Boolean): HttpResponse {
         val r = HttpResponse()
         try {
             val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -235,16 +238,19 @@ class AgentService : Service() {
                 Int::class.javaPrimitiveType,
                 Int::class.javaPrimitiveType
             )
-            val bmp = m.invoke(null, dm.widthPixels, dm.heightPixels) as? Bitmap
+            val width = if (preview) minOf(800, dm.widthPixels) else dm.widthPixels
+            val height = width * dm.heightPixels / dm.widthPixels
+            val bmp = m.invoke(null, width, height) as? Bitmap
             if (bmp == null) {
                 r.code = 500
                 r.json(JSONObject().put("error", "screenshot_null").toString())
                 return r
             }
             val bos = ByteArrayOutputStream()
-            bmp.compress(Bitmap.CompressFormat.PNG, 90, bos)
-            bmp.recycle()
-            r.contentType = "image/png"
+            try {
+                check(bmp.compress(if (preview) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG, 76, bos))
+            } finally { bmp.recycle() }
+            r.contentType = if (preview) "image/jpeg" else "image/png"
             r.bytes = bos.toByteArray()
             return r
         } catch (t: Throwable) {
