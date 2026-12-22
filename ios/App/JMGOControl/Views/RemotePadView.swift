@@ -5,6 +5,8 @@ import UIKit
 /// 遥控面板：触控板（滑动方向 + 点击确定）+ 玻璃功能键组。
 /// 对应 Android 端 `remote/pad/RemotePadActivity.kt`。
 struct RemotePadView: View {
+    var startPreview = false
+    @State private var expanded = false
     @EnvironmentObject private var device: RemoteDeviceModel
     @State private var client: AnymoteClient?
     @State private var connState = "连接中…"
@@ -22,7 +24,9 @@ struct RemotePadView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(spacing: 12) {
-                    header
+                    if !expanded { header }
+                    ScreenPreview(startPreview: startPreview, expanded: $expanded)
+                    if !expanded {
                     if verticalSize == .compact {
                         HStack(alignment: .top) { controls; keypadGrid }
                     } else {
@@ -30,15 +34,20 @@ struct RemotePadView: View {
                         controls
                         keypadGrid
                     }
+                    }
                 }
-                .frame(maxWidth: 720, minHeight: max(0, geometry.size.height - 24))
-                .padding(12).frame(maxWidth: .infinity)
+                .frame(maxWidth: expanded ? .infinity : 720, minHeight: max(0, geometry.size.height - (expanded ? 0 : 24)))
+                .padding(expanded ? 0 : 12).frame(maxWidth: .infinity)
             }
         }
         .background(BackgroundMaterial())
         .navigationTitle("遥控面板")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { Button("重连", systemImage: "arrow.clockwise", action: connect) }
+        .toolbar {
+            NavigationLink { StatusView() } label: { Label("设备状态", systemImage: "chart.bar") }
+            Button("重连", systemImage: "arrow.clockwise", action: connect)
+        }
+        .toolbar(expanded ? .hidden : .visible, for: .navigationBar)
         .onAppear { if client == nil { connect() } }
         .onDisappear { if !showTextInput { client?.disconnect(); client = nil } }
         .onChange(of: phase) { _, next in
