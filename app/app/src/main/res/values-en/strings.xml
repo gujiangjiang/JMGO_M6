@@ -19,6 +19,8 @@
     <string name="entry_general_sub">Brightness, picture, sound, input source and more</string>
     <string name="entry_advanced">Advanced settings</string>
     <string name="entry_advanced_sub">Keystone, digital zoom, color tuning, etc.</string>
+    <string name="entry_system">System settings</string>
+    <string name="entry_system_sub">Wi-Fi, Bluetooth, system update, one-key clean, fan, etc.</string>
     <string name="entry_lab">Lab settings</string>
     <string name="entry_lab_sub_unlocked">Caution: factory-level parameters, each action needs double confirmation</string>
     <string name="entry_lab_sub_remote">Local mode only — tap for details</string>
@@ -38,6 +40,7 @@
     <string name="nav_section_more">More</string>
     <string name="nav_general_short">General</string>
     <string name="nav_advanced_short">Advanced</string>
+    <string name="nav_system_short">System</string>
     <string name="nav_pad_short">Remote</string>
     <string name="nav_toolbox_short">Toolbox</string>
     <string name="nav_settings_short">Settings</string>
@@ -71,6 +74,98 @@
     <string name="no_browser">No browser available</string>
     <string name="bri_floor_title">Minimum brightness floor</string>
     <string name="bri_floor_hint">Enter an integer 0–50</string>
+    <!-- System settings (mirrors official launcher, see docs/settings-inventory.md) -->
+    <string name="sys_wifi">Wi-Fi</string>
+    <string name="sys_wifi_sub">Toggle, scan and connect Wi-Fi, add network</string>
+    <string name="sys_bluetooth">Bluetooth</string>
+    <string name="sys_bluetooth_sub">Enable, scan and pair devices</string>
+    <string name="sys_update">System update</string>
+    <string name="sys_update_sub">Check update, online/local upgrade, factory reset</string>
+    <string name="sys_clean">One-key clean</string>
+    <string name="sys_clean_sub">Clean system memory, app caches and unused packages</string>
+    <string name="sys_fan">Fan management</string>
+    <string name="sys_fan_sub">Auto / level 1 / 2 / 3</string>
+    <string name="sys_lang">Language &amp; input</string>
+    <string name="sys_lang_sub">Set system language and default input method</string>
+    <string name="sys_power">Power management</string>
+    <string name="sys_power_sub">Light source off, restart, shutdown</string>
+    <string name="sys_about">About device</string>
+    <string name="sys_about_sub">Model, SN, version, memory, storage, DLP info</string>
+
+    <!-- WiFi -->
+    <string name="wifi_on">Wi-Fi on</string>
+    <string name="wifi_current">Current Wi-Fi: %1$s</string>
+    <string name="wifi_none">Not connected</string>
+    <string name="wifi_scan">Scan for Wi-Fi</string>
+    <string name="wifi_scanning">Scanning…</string>
+    <string name="wifi_no_net">No networks found</string>
+    <string name="wifi_add">Add network</string>
+    <string name="wifi_add_hint">Enter network name (SSID)</string>
+    <string name="wifi_connecting">Connecting to %1$s…</string>
+    <string name="wifi_fail">Connection failed: %1$s</string>
+    <string name="wifi_disabled_hint">Enable Wi-Fi first</string>
+
+    <string name="wifi_connect_pwd">Enter Wi-Fi password</string>
+    <string name="wifi_fail_hint">Cannot connect to this network</string>
+    <string name="wifi_open">Open</string>
+    <!-- Bluetooth -->
+    <string name="bt_enable">Enable Bluetooth</string>
+    <string name="bt_paired">Paired devices</string>
+    <string name="bt_discover">Scan for devices</string>
+    <string name="bt_searching">Searching…</string>
+    <string name="bt_no_devices">No devices found</string>
+    <string name="bt_pair">Pair</string>
+    <string name="bt_paired_already">Paired</string>
+    <string name="bt_pairing">Pairing with %1$s…</string>
+    <string name="bt_disabled_hint">Bluetooth is not enabled on this device</string>
+
+    <!-- System update -->
+    <string name="up_check">Check for updates</string>
+    <string name="up_checking">Checking…</string>
+    <string name="up_current">You are up to date</string>
+    <string name="up_new">New version available: %1$s</string>
+    <string name="up_check_fail">Check failed: %1$s</string>
+    <string name="up_open_official">Open official system update</string>
+    <string name="up_open_official_sub">Online upgrade (download ROM) and local upgrade (USB)</string>
+    <string name="up_restore">Factory reset</string>
+    <string name="up_restore_msg">This clears all data and resets the device. Continue?</string>
+
+    <!-- One-key clean -->
+    <string name="clean_run">Clean now</string>
+    <string name="clean_working">Cleaning: %1$s</string>
+    <string name="clean_done">Cleaning done</string>
+    <string name="clean_mem">System memory</string>
+    <string name="clean_cache">App cache</string>
+    <string name="clean_pkg">Unused packages</string>
+    <string name="clean_need">%1$s app(s) to clean</string>
+
+    <!-- Fan -->
+    <string name="fan_auto">Auto</string>
+    <string name="fan_level">Level %1$d</string>
+
+    <!-- Language / input -->
+    <string name="lang_set">Language</string>
+    <string name="lang_set_done">Language set</string>
+    <string name="ime_set">Default input method</string>
+
+    <!-- Power -->
+    <string name="pwr_off_light">Turn off light source</string>
+    <string name="pwr_off_light_msg">The device stays running while the light is off. Continue?</string>
+    <string name="pwr_restart">Restart</string>
+    <string name="pwr_restart_msg">Restart the device?</string>
+    <string name="pwr_shutdown">Power off</string>
+    <string name="pwr_shutdown_msg">Power off the device?</string>
+
+    <!-- About device -->
+    <string name="about_model">Model</string>
+    <string name="about_fw">System version</string>
+    <string name="about_dlp">DLP version</string>
+    <string name="about_mcu">MCU version</string>
+    <string name="about_sn">Serial number</string>
+    <string name="about_ram">RAM (avail / total)</string>
+    <string name="about_storage">Storage (avail / total)</string>
+    <string name="about_mac">MAC address</string>
+
     <string name="holatek_unavailable">JMGO system service (HolatekOSManager) not found. Local settings are unavailable: make sure this is the system variant installed on a JMGO projector. This is normal on phones/emulators.</string>
     <string name="cd_title">Confirm "%1$s" change</string>
     <string name="cd_msg">Reverting automatically in %1$d s unless confirmed</string>
