@@ -11,8 +11,8 @@ android {
         applicationId "com.gujiangjiang.jmgocontrol"
         minSdk 23
         targetSdk 33
-        versionCode 8
-        versionName "0.2.6"
+        versionCode 9
+        versionName "0.2.7"
         resourceConfigurations.addAll(["zh", "en"])
     }
 
