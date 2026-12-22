@@ -106,7 +106,7 @@ python3 tools/verify_ota.py update_jmgo_mod.zip artifacts/certs/testkey.x509.pem
 - [自制 DLM 救砖包指南](docs/pkg-build.md)（密钥机制/改装/装配/上机验证）
 - [设置项 API 逆向（自开发设置 App 指南）](docs/settings-api.md)
 - [局域网遥控协议逆向（Anymote 发现/控制/最小客户端）](docs/remote-control.md)
-- [手机遥控：鼠标、文字、画面同步、ADB 中转和设备状态](docs/remote-preview.md)
+- [手机遥控：鼠标、文字、ADB 直连画面同步和设备状态](docs/remote-preview.md)
 - [自研 App「坚果控制台」](docs/app.md)（本机设置 + 遥控 + 工具箱，CI 构建）
 
 ## 免责声明
