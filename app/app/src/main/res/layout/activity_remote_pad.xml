@@ -62,9 +62,9 @@
         <FrameLayout
             android:id="@+id/touchpad"
             android:layout_width="match_parent"
-            android:layout_height="130dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_entry"
+            android:layout_height="140dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_touchpad"
             android:clickable="true"
             android:focusable="true">
 

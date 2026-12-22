@@ -34,8 +34,15 @@ class RowBuilder(
             isClickable = onClick != null && enabled
             isFocusable = onClick != null && enabled
             isEnabled = enabled
-            setBackgroundResource(if (onClick != null && enabled) R.drawable.bg_entry else R.drawable.bg_entry)
-            if (onClick != null && enabled) setOnClickListener { onClick() }
+            setBackgroundResource(R.drawable.bg_entry)
+            if (onClick != null && enabled) {
+                val tv = android.util.TypedValue()
+                context.theme.resolveAttribute(
+                    android.R.attr.selectableItemBackground, tv, true
+                )
+                foreground = context.getDrawable(tv.resourceId)
+                setOnClickListener { onClick() }
+            }
             if (!enabled) alpha = 0.45f
         }
         val texts = LinearLayout(context).apply {
