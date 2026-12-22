@@ -84,14 +84,15 @@ class BluetoothSettingsActivity : BaseActivity() {
         val enabled = bt.isEnabled
         rows.addRow(
             R.drawable.ic_bluetooth, getString(R.string.bt_enable), null,
-            if (enabled) getString(R.string.on) else getString(R.string.off)
-        ) {
-            if (enabled) {
-                bt.disable()
-            } else {
-                bt.enable()
+            if (enabled) getString(R.string.on) else getString(R.string.off),
+            onClick = {
+                if (enabled) {
+                    bt.disable()
+                } else {
+                    bt.enable()
+                }
             }
-        }
+        )
 
         if (!enabled) {
             rows.addRow(R.drawable.ic_info_settings, getString(R.string.bt_disabled_hint), null, null, null, false)
@@ -107,19 +108,19 @@ class BluetoothSettingsActivity : BaseActivity() {
             }
         }
 
-        rows.addRow(R.drawable.ic_sync, getString(R.string.bt_discover), null, null) {
+        rows.addRow(R.drawable.ic_sync, getString(R.string.bt_discover), null, null, onClick = {
             startDiscovery()
-        }
+        })
 
         if (discovered.isNotEmpty()) {
             for (d in discovered) {
                 val already = d.bondState == BluetoothDevice.BOND_BONDED
-                rows.addRow(R.drawable.ic_bluetooth, deviceName(d), null, null) {
+                rows.addRow(R.drawable.ic_bluetooth, deviceName(d), null, null, onClick = {
                     if (!already) {
                         Toast.makeText(this, getString(R.string.bt_pairing, deviceName(d)), Toast.LENGTH_SHORT).show()
                         runCatching { d.createBond() }
                     }
-                }
+                })
             }
         } else if (adapter?.isDiscovering == false) {
             rows.addRow(R.drawable.ic_info_settings, getString(R.string.bt_no_devices), null, null, null, false)

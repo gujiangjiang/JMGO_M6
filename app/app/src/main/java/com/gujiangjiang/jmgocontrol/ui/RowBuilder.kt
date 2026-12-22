@@ -2,11 +2,11 @@ package com.gujiangjiang.jmgocontrol.ui
 
 import android.content.Context
 import android.graphics.Typeface
-import android.graphics.drawable.Drawable
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.gujiangjiang.jmgocontrol.R
 
 /**
  * 在 ScrollView 的 LinearLayout 容器内构建设置行（标题 + 副标题 + 右侧值 + 点击）。

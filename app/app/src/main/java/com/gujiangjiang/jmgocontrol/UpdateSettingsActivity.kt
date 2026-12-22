@@ -28,16 +28,16 @@ class UpdateSettingsActivity : BaseActivity() {
         b.title.text = getString(R.string.sys_update)
 
         val rows = RowBuilder(this, b.container)
-        rows.addRow(R.drawable.ic_sync, getString(R.string.up_check), null, null) {
+        rows.addRow(R.drawable.ic_sync, getString(R.string.up_check), null, null, onClick = {
             checkUpdate()
-        }
+        })
         rows.addRow(R.drawable.ic_info_settings, getString(R.string.up_current), null, null, null, false)
-        rows.addRow(R.drawable.ic_sync, getString(R.string.up_open_official), getString(R.string.up_open_official_sub), null) {
+        rows.addRow(R.drawable.ic_sync, getString(R.string.up_open_official), getString(R.string.up_open_official_sub), null, onClick = {
             openOfficialUpdate()
-        }
-        rows.addRow(R.drawable.ic_power_settings, getString(R.string.up_restore), null, null) {
+        })
+        rows.addRow(R.drawable.ic_power_settings, getString(R.string.up_restore), null, null, onClick = {
             confirmRestore()
-        }
+        })
     }
 
     private fun withSetting(onReady: (SettingApi?) -> Unit) {

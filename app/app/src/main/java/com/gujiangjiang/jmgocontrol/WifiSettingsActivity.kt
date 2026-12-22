@@ -71,18 +71,19 @@ class WifiSettingsActivity : BaseActivity() {
         val enabled = wm.isWifiEnabled
         rows.addRow(
             R.drawable.ic_wifi_settings, getString(R.string.wifi_on), null,
-            if (enabled) getString(R.string.on) else getString(R.string.off)
-        ) {
-            wm.setWifiEnabled(!enabled)
-        }
-        rows.addRow(R.drawable.ic_sync, getString(R.string.wifi_scan), null, null) {
+            if (enabled) getString(R.string.on) else getString(R.string.off),
+            onClick = {
+                wm.setWifiEnabled(!enabled)
+            }
+        )
+        rows.addRow(R.drawable.ic_sync, getString(R.string.wifi_scan), null, null, onClick = {
             if (!wm.isWifiEnabled) {
                 Toast.makeText(this, R.string.wifi_disabled_hint, Toast.LENGTH_SHORT).show()
             } else {
                 wm.startScan()
                 Toast.makeText(this, R.string.wifi_scanning, Toast.LENGTH_SHORT).show()
             }
-        }
+        })
 
         val info = wm.connectionInfo
         val current = if (enabled && info?.ssid != null && info.ssid.isNotBlank() && info.ssid != "<unknown ssid>") {
@@ -99,20 +100,22 @@ class WifiSettingsActivity : BaseActivity() {
                 rows.addRow(R.drawable.ic_info_settings, getString(R.string.wifi_no_net), null, null, null, false)
             } else {
                 for (r in results) {
-                    val label = r.ssid.ifBlank { getString(R.string.wifi_none) }
-                    val value = securityLabel(r.capabilities)
-                    rows.addRow(R.drawable.ic_wifi, label, null, value) {
-                        connectTo(r.ssid, r.capabilities)
-                    }
+                    val ssid = r.ssid
+                    val caps = r.capabilities
+                    val label = ssid.ifBlank { getString(R.string.wifi_none) }
+                    val value = securityLabel(caps)
+                    rows.addRow(R.drawable.ic_wifi, label, null, value, onClick = {
+                        connectTo(ssid, caps)
+                    })
                 }
             }
         } else {
             rows.addRow(R.drawable.ic_info_settings, getString(R.string.wifi_disabled_hint), null, null, null, false)
         }
 
-        rows.addRow(R.drawable.ic_chevron, getString(R.string.wifi_add), null, null) {
+        rows.addRow(R.drawable.ic_chevron, getString(R.string.wifi_add), null, null, onClick = {
             showAddDialog()
-        }
+        })
     }
 
     private fun securityLabel(caps: String): String = when {
@@ -141,7 +144,7 @@ class WifiSettingsActivity : BaseActivity() {
         }
         val conf = WifiConfiguration().apply {
             this.SSID = "\"$ssid\""
-            allKeyManagement.set(WifiConfiguration.KeyMgmt.NONE)
+            allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE)
         }
         addAndConnect(conf, ssid)
     }

@@ -36,9 +36,9 @@ class SystemSettingsActivity : BaseActivity() {
     }
 
     private fun addEntry(id: String, icon: Int, title: Int, sub: Int) {
-        rows.addRow(icon, getString(title), getString(sub)) {
+        rows.addRow(icon, getString(title), getString(sub), onClick = {
             open(id)
-        }
+        })
     }
 
     private fun open(id: String) {

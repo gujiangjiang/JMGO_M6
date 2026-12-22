@@ -52,7 +52,7 @@ object About {
             )
             setTextColor(activity.getColor(R.color.text_secondary))
             textSize = 13f
-            lineSpacingExtra = (4 * dp).toFloat()
+            setLineSpacing((4 * dp).toFloat(), 1.0f)
             gravity = android.view.Gravity.CENTER
             setPadding(0, (8 * dp).toInt(), 0, 0)
         })

@@ -29,23 +29,23 @@ class PowerSettingsActivity : BaseActivity() {
         api = HolatekApi.create(this)
 
         val rows = RowBuilder(this, b.container)
-        rows.addRow(R.drawable.ic_power_settings, getString(R.string.pwr_off_light), null, null) {
+        rows.addRow(R.drawable.ic_power_settings, getString(R.string.pwr_off_light), null, null, onClick = {
             confirm(getString(R.string.pwr_off_light), R.string.pwr_off_light_msg) {
                 api?.set(HolatekCmd.SVC_DLP, HolatekCmd.POWER_CTRL_DLP, 0)
                 api?.set(HolatekCmd.SVC_DLP, HolatekCmd.POWER_ON_DLP, 0)
                 Toast.makeText(this, R.string.action_done, Toast.LENGTH_SHORT).show()
             }
-        }
-        rows.addRow(R.drawable.ic_sync, getString(R.string.pwr_restart), null, null) {
+        })
+        rows.addRow(R.drawable.ic_sync, getString(R.string.pwr_restart), null, null, onClick = {
             confirm(getString(R.string.pwr_restart), R.string.pwr_restart_msg) {
                 withSetting { api2 -> api2?.reStart() }
             }
-        }
-        rows.addRow(R.drawable.ic_power, getString(R.string.pwr_shutdown), null, null) {
+        })
+        rows.addRow(R.drawable.ic_power, getString(R.string.pwr_shutdown), null, null, onClick = {
             confirm(getString(R.string.pwr_shutdown), R.string.pwr_shutdown_msg) {
                 withSetting { api2 -> api2?.shutdonw() }
             }
-        }
+        })
     }
 
     private fun withSetting(onReady: (SettingApi?) -> Unit) {

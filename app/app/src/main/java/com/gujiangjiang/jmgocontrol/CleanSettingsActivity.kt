@@ -24,9 +24,9 @@ class CleanSettingsActivity : BaseActivity() {
         b.title.text = getString(R.string.sys_clean)
 
         val rows = RowBuilder(this, b.container)
-        rows.addRow(R.drawable.ic_clean, getString(R.string.clean_run), null, null) {
+        rows.addRow(R.drawable.ic_clean, getString(R.string.clean_run), null, null, onClick = {
             runClean()
-        }
+        })
         rows.addRow(R.drawable.ic_info_settings, getString(R.string.clean_mem), null, null, null, false)
         rows.addRow(R.drawable.ic_info_settings, getString(R.string.clean_cache), null, null, null, false)
         rows.addRow(R.drawable.ic_info_settings, getString(R.string.clean_pkg), null, null, null, false)

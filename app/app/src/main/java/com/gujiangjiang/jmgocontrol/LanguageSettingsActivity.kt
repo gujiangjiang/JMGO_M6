@@ -27,12 +27,12 @@ class LanguageSettingsActivity : BaseActivity() {
         b.title.text = getString(R.string.sys_lang)
 
         val rows = RowBuilder(this, b.container)
-        rows.addRow(R.drawable.ic_speaker, getString(R.string.lang_set), null, null) {
+        rows.addRow(R.drawable.ic_speaker, getString(R.string.lang_set), null, null, onClick = {
             showLangDialog()
-        }
-        rows.addRow(R.drawable.ic_keyboard, getString(R.string.ime_set), null, null) {
+        })
+        rows.addRow(R.drawable.ic_keyboard, getString(R.string.ime_set), null, null, onClick = {
             showImeDialog()
-        }
+        })
     }
 
     private fun withSetting(onReady: (SettingApi?) -> Unit) {

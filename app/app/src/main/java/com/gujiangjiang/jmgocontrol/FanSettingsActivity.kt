@@ -44,11 +44,11 @@ class FanSettingsActivity : BaseActivity() {
         )
         for ((v, label) in levels) {
             val value = if (current == v) getString(R.string.on) else null
-            rows.addRow(R.drawable.ic_fan, label, null, value) {
+            rows.addRow(R.drawable.ic_fan, label, null, value, onClick = {
                 api?.set(HolatekCmd.SVC_DLP, HolatekCmd.FAN_SPEED, v)
                 Toast.makeText(this, label, Toast.LENGTH_SHORT).show()
                 render()
-            }
+            })
         }
     }
 }
