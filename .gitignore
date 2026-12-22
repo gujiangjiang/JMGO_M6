@@ -27,3 +27,7 @@ __pycache__/
 *.tmp
 *.unsigned
 *.stage/
+
+# Swift Package Manager 构建产物
+ios/.build/
+ios/.swiftpm/

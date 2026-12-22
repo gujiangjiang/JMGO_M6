@@ -1,0 +1,71 @@
+import XCTest
+@testable import JmgoRemoteCore
+
+final class JmgoRemoteCoreTests: XCTestCase {
+
+    // MARK: Anymote 编解码
+
+    func testVarint() {
+        XCTAssertEqual(Anymote.varint(0), [0])
+        XCTAssertEqual(Anymote.varint(1), [1])
+        XCTAssertEqual(Anymote.varint(127), [0x7f])
+        XCTAssertEqual(Anymote.varint(128), [0x80, 0x01])
+        XCTAssertEqual(Anymote.varint(300), [0xac, 0x02])
+    }
+
+    func testKeyMessageRoundTrip() {
+        // HOME=3, down
+        let msg = Anymote.keyMessage(keycode: 3, down: true)
+        // 反推字段：payload 应含 key=3(0x08 varint) + action=1
+        let fields = Anymote.fields(Array(msg.dropFirst())) // 去掉长度前缀
+        // fields[2] 是 request_message -> key_event_message -> 再展开
+        guard let req = Anymote.bytesField(fields, 2),
+              let kev = Anymote.bytesField(Anymote.fields(req), 1) else {
+            XCTFail("无法解析 key message")
+            return
+        }
+        let kf = Anymote.fields(kev)
+        XCTAssertEqual(Anymote.stringField(kf, 1).flatMap { nil }, nil) // 字段1是 keycode 值
+        XCTAssertEqual(kf[1] as? UInt64, 3)   // keycode=3
+        XCTAssertEqual(kf[2] as? UInt64, 1)   // action=DOWN=1
+    }
+
+    func testIsSupportedKeycode() {
+        XCTAssertTrue(Anymote.isSupportedKeycode(3))   // HOME
+        XCTAssertTrue(Anymote.isSupportedKeycode(145)) // SETTINGS
+        XCTAssertFalse(Anymote.isSupportedKeycode(164)) // Android VOLUME_MUTE，Anymote 不支持
+    }
+
+    // MARK: CommandCodes（共享 JSON 规格）
+
+    func testCommandCodesLoadFromSharedSpec() throws {
+        // 读取仓库根 shared/spec/commands.json（从 #file 上溯到仓库根）
+        let specURL = URL(fileURLWithPath: #file)
+            .deletingLastPathComponent() // JmgoRemoteCoreTests/
+            .deletingLastPathComponent() // Tests/
+            .deletingLastPathComponent() // ios/
+            .deletingLastPathComponent() // JMGO_M6/
+            .appendingPathComponent("shared/spec/commands.json")
+
+        let data = try Data(contentsOf: specURL)
+        let codes = CommandCodes()
+        try codes.load(jsonData: data)
+
+        // 校验关键命令码与 Android 常量一致
+        XCTAssertEqual(codes.commands["LUMINANCE"]?.service, 0)
+        XCTAssertEqual(codes.commands["LUMINANCE"]?.code, 100)
+        XCTAssertEqual(codes.commands["BATTERY"]?.code, 116)
+        XCTAssertEqual(codes.commands["AC_DC_STATE"]?.code, 115)
+        XCTAssertEqual(codes.commands["SN"]?.code, 147)
+        XCTAssertEqual(codes.serviceID(named: "SVC_DLP"), 0)
+        XCTAssertEqual(codes.serviceID(named: "SVC_TV"), 1)
+    }
+
+    // MARK: RemoteCapabilities
+
+    func testFocusSupportM6() {
+        XCTAssertFalse(RemoteCapabilities.isFocusSupported(model: "JmGO_M6", device: nil))
+        XCTAssertFalse(RemoteCapabilities.isFocusSupported(model: nil, device: "JmGO_mt5863_64_n"))
+        XCTAssertTrue(RemoteCapabilities.isFocusSupported(model: "OtherModel", device: nil))
+    }
+}
