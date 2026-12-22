@@ -39,7 +39,7 @@ def main() -> int:
         (JAVA / 'remote/adb/DirectAdb.kt', JAVA / 'remote/pad/ScreenPreview.kt'),
         (ROOT / 'ios/Sources/JmgoRemoteCore/ADB/DirectADB.swift', ROOT / 'ios/App/JMGOControl/Views/ScreenPreview.swift')
     ]:
-        for path, keys in [(transport, ('port', 'capture', 'status', 'maxFrameBytes')),
+        for path, keys in [(transport, ('port', 'capture', 'video', 'videoHD', 'status', 'maxFrameBytes')),
                            (view, ('standardWidth', 'intervalMs'))]:
             source = path.read_text(encoding='utf-8')
             for key in keys:

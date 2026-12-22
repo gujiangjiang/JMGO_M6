@@ -62,7 +62,11 @@ internal class DirectAdb(private val ip: String) : Closeable {
         if (reply.name != "CNXN") throw Authorization()
     }
 
-    private fun request(service: String): ByteArray {
+    fun video(hd: Boolean, consume: (ByteArray) -> Unit) {
+        request(if (hd) VIDEO_HD else VIDEO, consume)
+    }
+
+    private fun request(service: String, consume: ((ByteArray) -> Unit)? = null): ByteArray {
         if (!socket.isConnected) connect()
         deadline = System.nanoTime() + 10_000_000_000L
         stream++
@@ -76,12 +80,15 @@ internal class DirectAdb(private val ip: String) : Closeable {
             check(packet.a == open.a && packet.b == stream)
             if (packet.name == "CLSE") {
                 send("CLSE", stream, open.a)
-                check(output.size() > 0)
+                check(consume != null || output.size() > 0)
                 return output.toByteArray()
             }
             check(packet.name == "WRTE" && output.size() + packet.body.size <= limit)
-            output.write(packet.body)
             send("OKAY", stream, open.a)
+            if (consume != null) {
+                deadline = System.nanoTime() + 10_000_000_000L
+                consume(packet.body)
+            } else output.write(packet.body)
         }
     }
 
@@ -109,6 +116,8 @@ internal class DirectAdb(private val ip: String) : Closeable {
 
     companion object {
         private const val CAPTURE = "exec:screencap -p"
+        private const val VIDEO = "exec:screenrecord --output-format=h264 --size 960x540 --bit-rate 2000000 --time-limit 120 -"
+        private const val VIDEO_HD = "exec:screenrecord --output-format=h264 --size 1280x720 --bit-rate 4000000 --time-limit 120 -"
         private const val STATUS = "exec:getprop ro.product.model; getprop ro.build.version.release; getprop ro.build.display.id; getprop ro.serialno; head -1 /proc/stat; cat /proc/meminfo; df -k /data"
         private const val ALIAS = "jmgo.adb.v1"
 

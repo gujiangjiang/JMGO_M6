@@ -13,6 +13,8 @@ extension Data {
 /// One cancellable, sequential session per visible screen. No user-supplied shell commands.
 public final class DirectADB: @unchecked Sendable {
     static let capture = "exec:screencap -p"
+    static let video = "exec:screenrecord --output-format=h264 --size 960x540 --bit-rate 2000000 --time-limit 120 -"
+    static let videoHD = "exec:screenrecord --output-format=h264 --size 1280x720 --bit-rate 4000000 --time-limit 120 -"
     static let status = "exec:getprop ro.product.model; getprop ro.build.version.release; getprop ro.build.display.id; getprop ro.serialno; head -1 /proc/stat; cat /proc/meminfo; df -k /data"
     private let ip: String
     private let queue = DispatchQueue(label: "jmgo.adb")
@@ -32,13 +34,16 @@ public final class DirectADB: @unchecked Sendable {
 
     public func screenshot() async throws -> Data { try await request(Self.capture) }
     public func statistics() async throws -> String { String(decoding: try await request(Self.status), as: UTF8.self) }
-    private func request(_ name: String) async throws -> Data {
+    public func streamVideo(hd: Bool, consume: @escaping (Data) throws -> Void) async throws {
+        _ = try await request(hd ? Self.videoHD : Self.video, consume: consume)
+    }
+    private func request(_ name: String, consume: ((Data) throws -> Void)? = nil) async throws -> Data {
         try await withTaskCancellationHandler(operation: {
             try await withCheckedThrowingContinuation { continuation in
                 queue.async {
                     do {
                         if self.fd < 0 { try self.connect() }
-                        continuation.resume(returning: try self.readStream(name))
+                        continuation.resume(returning: try self.readStream(name, consume: consume))
                     } catch { self.cancel(); continuation.resume(throwing: error) }
                 }
             }
@@ -86,7 +91,7 @@ public final class DirectADB: @unchecked Sendable {
         guard reply.name == "CNXN" else { throw ADBError.authorization }
     }
 
-    private func readStream(_ name: String) throws -> Data {
+    private func readStream(_ name: String, consume: ((Data) throws -> Void)?) throws -> Data {
         deadline = .now() + 10
         stream &+= 1
         try sendPacket("OPEN", stream, 0, Data((name + "\0").utf8))
@@ -98,14 +103,18 @@ public final class DirectADB: @unchecked Sendable {
             guard packet.a == open.a, packet.b == stream else { throw ADBError.response }
             if packet.name == "CLSE" {
                 try sendPacket("CLSE", stream, open.a)
+                if consume != nil { return Data() }
                 guard !bytes.isEmpty, name != Self.capture || bytes.starts(with: [137,80,78,71,13,10,26,10])
                 else { throw ADBError.response }
                 return bytes
             }
             guard packet.name == "WRTE", bytes.count + packet.body.count <= (name == Self.capture ? 16777216 : 65536)
             else { throw ADBError.response }
-            bytes.append(packet.body)
             try sendPacket("OKAY", stream, open.a)
+            if let consume {
+                deadline = .now() + 10
+                try consume(packet.body)
+            } else { bytes.append(packet.body) }
         }
     }
 
