@@ -284,11 +284,12 @@ class RemotePadActivity : BaseActivity() {
         private const val KEYCODE_VOLUME_DOWN = 25
         private const val KEYCODE_POWER = 26
         private const val KEYCODE_MENU = 82
-        private const val KEYCODE_SETTINGS = 176
 
         // 以下为设备端 Anymote Key.Code 枚举值（与 Android KeyEvent 的常量并不完全一致：
-        // Android 的 VOLUME_MUTE=164 在 Anymote 枚举里是 KEYCODE_F6，不生效）。
+        // Android 的 VOLUME_MUTE=164 在 Anymote 枚举里是 KEYCODE_F6，不生效；
+        // 设置键在 Anymote 枚举里是 145（KEYCODE_SETTINGS），发 Android 的 176 会被解析成 KEYCODE_NUMPAD_4）。
         // 见 docs/remote-control.md「Key.Code 枚举值」表。
+        private const val KEYCODE_SETTINGS = 145     // Anymote KEYCODE_SETTINGS（服务端映射到 Android 176）
         private const val KEYCODE_VOLUME_MUTE = 2009 // Anymote KEYCODE_VOLUME_MUTE
         private const val KEYCODE_JIANGUO = 605      // Anymote KEYCODE_JIANGUO（坚果键）
         private const val KEYCODE_ONEKEY3D = 606     // Anymote KEYCODE_ONEKEY3D（一键3D/投屏）
