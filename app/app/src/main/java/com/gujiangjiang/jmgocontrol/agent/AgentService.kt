@@ -15,6 +15,9 @@ import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import com.gujiangjiang.jmgocontrol.BuildConfig
 import com.gujiangjiang.jmgocontrol.R
+import com.gujiangjiang.jmgocontrol.agent.http.AgentHttp
+import com.gujiangjiang.jmgocontrol.agent.http.HttpRequest
+import com.gujiangjiang.jmgocontrol.agent.http.HttpResponse
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.holatek.HolatekApi
 import com.gujiangjiang.jmgocontrol.holatek.HolatekCmd
