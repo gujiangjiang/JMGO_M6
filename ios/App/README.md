@@ -24,7 +24,7 @@ ios/
 ├── Tests/                        # XCTest 用例（需完整 Xcode 环境运行）
 └── App/JMGOControl/
     ├── JMGOControlApp.swift      # App 入口 + 环境注入
-    ├── ContentView.swift         # 根 Tab 导航
+    ├── ContentView.swift         # NavigationStack，首页提供设备选择与设置弹窗
     ├── Models/                   # RemoteDeviceModel / AppSettings（UserDefaults）
     ├── Theme/                    # Glass.swift（iOS 26 液态玻璃）、Theme.swift
     └── Views/                    # Home / Connect / RemotePad / Toolbox / Settings
@@ -36,8 +36,11 @@ ios/
 2. 把 `App/JMGOControl/` 下源文件拖入工程（保持目录结构）。
 3. 添加本地 Swift Package：`File → Add Package Dependencies → Add Local…`，选 `ios/`（即 `JmgoRemoteCore`）。
 4. 把 `shared/spec/commands.json` 拖进工程并勾选 **Copy Bundle Resources**（若工具框需要按命令名枚举参数）。
-5. Deployment Target 设 **iOS 26.0**（启用液态玻璃），或设低版本自动降级为磨砂玻璃。
+5. SwiftUI App 的 Deployment Target 设 **iOS 26.0**（Xcode 26+）；核心包保留独立的最低版本。
 6. 用仓库内 `Info.plist`（已含局域网/相册权限）。
+7. 真机 UDP 广播发现需要 Apple 批准的 Multicast Networking 权限，并在签名配置中启用 `com.apple.developer.networking.multicast`。没有此权限时，可在允许本地网络访问后输入投影仪 IP 直连。
+
+`Views/HomeView.swift` 只在收到 `sysconfig` 后显示功能菜单；点右上角设备名可重新选择。`Views/ConnectView.swift` 搜索 9 秒后停止，保留上次设备和手动连接。交互参考 [Apple TV 遥控器的设备选择流程](https://support.apple.com/zh-cn/108778)。`.github/workflows/ios.yml` 使用 iPhoneOS SDK 对 App 做类型检查，未签名或生成 IPA。
 
 ## iOS 26 液态玻璃
 

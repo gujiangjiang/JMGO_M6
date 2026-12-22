@@ -34,6 +34,16 @@ jobs:
         working-directory: ios
         run: swift test
 
+      - name: Type-check SwiftUI app (iOS 26)
+        working-directory: ios
+        run: |
+          sdk=$(xcrun --sdk iphoneos --show-sdk-path)
+          flags=(-sdk "$sdk" -target arm64-apple-ios26.0 -swift-version 5 -parse-as-library)
+          xcrun swiftc "${flags[@]}" -emit-module -module-name JmgoRemoteCore \
+            -emit-module-path "$RUNNER_TEMP/JmgoRemoteCore.swiftmodule" Sources/JmgoRemoteCore/*/*.swift
+          xcrun swiftc "${flags[@]}" -typecheck -I "$RUNNER_TEMP" \
+            App/JMGOControl/*.swift App/JMGOControl/*/*.swift
+
       # 共享 JSON 规格与 Android 常量一致性校验
       - name: Verify shared spec vs Android
         run: python3 tools/verify_shared_spec.py
