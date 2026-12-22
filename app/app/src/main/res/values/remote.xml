@@ -1,18 +1,21 @@
 <resources>
     <string name="live_close">关闭画面</string>
     <string name="live_title">画面同步</string>
-    <string name="live_sub">边看边操作 · 远程助手或 ADB 中转</string>
+    <string name="live_sub">边看边操作 · 手机直连或远程助手</string>
     <string name="live_agent">远程助手</string>
-    <string name="live_adb">ADB 中转</string>
-    <string name="live_host">电脑局域网 IPv4</string>
-    <string name="live_code">16 位临时码</string>
-    <string name="live_tip">在已授权电脑上运行 tools/adb_preview.py。请确认画面和遥控对应同一台投影仪，仅在可信局域网使用。</string>
+    <string name="live_adb">ADB 直连</string>
+    <string name="live_original">原图预览（默认标准清晰度）</string>
+    <string name="live_tip">仅在可信网络使用。首次连接请在投影仪上允许此手机进行调试。调试授权范围包括设备控制。</string>
+    <string name="live_wait">正在连接，请在投影仪上确认调试授权…</string>
+    <string name="live_connect_error">请检查网络调试和授权，点继续重试或切换远程助手</string>
+    <string name="live_identity">无法使用手机调试密钥，请解锁后重试</string>
+    <string name="live_denied">未获得授权，请点继续后在投影仪上确认</string>
     <string name="live_pause">暂停</string>
     <string name="live_resume">继续</string>
     <string name="live_shot">截图</string>
     <string name="live_full">全屏</string>
     <string name="live_error">读取失败，请检查连接和截屏权限</string>
-    <string name="live_auth">请检查 PIN 或中转临时码和手机 IP</string>
+    <string name="live_auth">请检查远程助手 PIN</string>
     <string name="live_saved">原图已保存</string>
     <string name="live_failed">保存失败</string>
     <string name="pad_directions">方向键</string>

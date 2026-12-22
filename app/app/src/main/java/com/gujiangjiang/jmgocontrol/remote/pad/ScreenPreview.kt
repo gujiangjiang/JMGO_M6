@@ -14,12 +14,14 @@ import androidx.lifecycle.ViewModelProvider
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.remote.agent.AgentClient
+import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
 import com.gujiangjiang.jmgocontrol.remote.status.StatusActivity
 import java.util.concurrent.Executors
 
 class PreviewState : ViewModel() {
     var source: AgentClient? = null
-    var relay = false
+    var direct = false
+    var original = false
     var playing = false
     var png: ByteArray? = null
 }
@@ -37,7 +39,8 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     private var dialog: Dialog? = null
     private val state = ViewModelProvider(host)[PreviewState::class.java]
     private var source by state::source
-    private var relay by state::relay
+    private var direct by state::direct
+    private var adb: DirectAdb? = null
     private var active = false
     private var playing by state::playing
     @Volatile private var revision = 0
@@ -80,16 +83,16 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         shot = buttons.key(R.string.live_shot) { fetch(true) }
         buttons.key(R.string.live_full) { expand() }
         addView(buttons)
-        if (source == null) select(null, false) else play(playing)
+        if (source == null && !direct) select(null, false) else play(playing)
         host.lifecycle.addObserver(this)
     }
 
     fun choose() {
         AlertDialog.Builder(host).setTitle(R.string.live_title)
-            .setItems(arrayOf(host.getString(R.string.live_agent), host.getString(R.string.live_adb), host.getString(R.string.live_close))) { _, index ->
+            .setItems(arrayOf(host.getString(R.string.live_adb), host.getString(R.string.live_agent), host.getString(R.string.live_close))) { _, index ->
                 when (index) {
-                    0 -> configure(false)
-                    1 -> configure(true)
+                    0 -> configure(true)
+                    1 -> configure(false)
                     else -> select(null, false)
                 }
             }.show()
@@ -97,78 +100,108 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
 
     private fun configure(adb: Boolean) {
         val fields = LinearLayout(host).apply { orientation = VERTICAL }
-        val address = EditText(host).apply { setHint(R.string.live_host) }
-        if (adb) fields.addView(address)
+        val quality = CheckBox(host).apply { setText(R.string.live_original); isChecked = state.original }
+        fields.addView(quality)
         val code = EditText(host).apply {
-            setHint(if (adb) R.string.live_code else R.string.tb_pin_hint)
+            setHint(R.string.tb_pin_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             if (!adb) setText(prefs.agentClientPin)
         }
-        fields.addView(code)
+        if (!adb) fields.addView(code)
         val prompt = AlertDialog.Builder(host).setTitle(R.string.live_title)
             .setMessage(if (adb) R.string.live_tip else R.string.tb_pin_msg).setView(fields)
             .setPositiveButton(R.string.dialog_ok, null).setNegativeButton(R.string.dialog_cancel, null).show()
         prompt.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val token = code.text.toString().trim()
-            val addr = address.text.toString().trim()
-            val octets = addr.split('.').map { it.toIntOrNull() ?: -1 }
-            if (adb && (octets.size != 4 || octets.any { it !in 0..255 } || octets.joinToString(".") != addr ||
-                !(octets[0] == 10 || octets[0] == 172 && octets[1] in 16..31 || octets[0] == 192 && octets[1] == 168))) {
-                address.error = address.hint
-            } else if (adb && !token.matches(Regex("[a-f0-9]{16}"))) code.error = code.hint
+            if (!adb && token.isEmpty()) code.error = code.hint
             else {
+                state.original = quality.isChecked
                 if (!adb) prefs.agentClientPin = token
-                select(if (adb) AgentClient(addr, 9400, token) else AgentClient(ip, pin = token), adb)
+                select(if (adb) null else AgentClient(ip, pin = token), adb)
                 prompt.dismiss()
             }
         }
     }
 
     private fun select(client: AgentClient?, adb: Boolean) {
+        disconnect()
         source = client
         pause.isEnabled = true
         shot.isEnabled = true
-        relay = adb
+        direct = adb
         image.setImageDrawable(null)
-        for (v in listOf(image, note, buttons)) v.visibility = if (client == null) GONE else VISIBLE
-        play(client != null)
+        for (v in listOf(image, note, buttons)) v.visibility = if (client == null && !adb) GONE else VISIBLE
+        play(client != null || adb)
     }
+
+    private fun disconnect() { adb?.close(); adb = null }
 
     private fun play(start: Boolean) {
         playing = start
         revision++
         removeCallbacks(tick)
         pause.setText(if (start) R.string.live_pause else R.string.live_resume)
-        note.setText(if (relay) R.string.live_adb else R.string.live_agent)
+        if (!start) disconnect()
+        note.setText(if (direct) R.string.live_adb else R.string.live_agent)
         if (active && start) fetch(false)
     }
 
     private fun fetch(full: Boolean) {
-        val client = source ?: return
+        val client = source
+        if (client == null && !direct) return
+        if (direct && adb == null) {
+            note.setText(R.string.live_wait)
+            adb = DirectAdb(ip)
+        }
+        val connection = adb
+        val original = full || state.original
         removeCallbacks(tick)
         val id = ++revision
         if (full) { shot.isEnabled = false; pause.isEnabled = false }
         worker.execute {
             if (id != revision) return@execute
-            val r = client.get(if (full) "/screenshot" else "/screenshot?preview=1", 8000)
-            val bitmap = if (r.ok) BitmapFactory.decodeByteArray(r.body, 0, r.body.size) else null
+            var error = R.string.live_error
+            val bytes = try {
+                if (connection != null) connection.screenshot() else {
+                    val r = checkNotNull(client).get(if (original) "/screenshot" else "/screenshot?preview=1", 8000)
+                    if (r.code == 403) error = R.string.live_auth
+                    if (r.ok) r.body else null
+                }
+            } catch (e: Exception) {
+                error = when (e) {
+                    is DirectAdb.Authorization -> R.string.live_denied
+                    is DirectAdb.Identity -> R.string.live_identity
+                    else -> R.string.live_connect_error
+                }
+                null
+            }
+            val bitmap = bytes?.let {
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(it, 0, it.size, options)
+                if (options.outWidth !in 1..4096 || options.outHeight !in 1..4096) return@let null
+                options.inJustDecodeBounds = false
+                options.inSampleSize = 1
+                while (!original && options.outWidth / options.inSampleSize > 800) options.inSampleSize *= 2
+                BitmapFactory.decodeByteArray(it, 0, it.size, options)
+            }
             host.runOnUiThread {
                 if (id != revision) return@runOnUiThread
                 pause.isEnabled = true
                 shot.isEnabled = true
                 if (bitmap == null) {
                     play(false)
-                    note.setText(if (r.code == 403) R.string.live_auth else R.string.live_error)
+                    note.setText(error)
                     dialog?.dismiss()
                 } else {
+                    note.setText(if (direct) R.string.live_adb else R.string.live_agent)
                     image.setImageBitmap(bitmap)
                     expanded?.setImageBitmap(bitmap)
                     if (full) {
-                        png = r.body
+                        png = bytes
                         shot.isEnabled = false
                         save.launch("JMGO-${System.currentTimeMillis()}.png")
                     }
-                    if (playing) postDelayed(tick, if (relay) 450L else 200L)
+                    if (playing) postDelayed(tick, 200L) else disconnect()
                 }
             }
         }
@@ -193,6 +226,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     }
     override fun onStop(owner: LifecycleOwner) {
         active = false
+        disconnect()
         revision++
         removeCallbacks(tick)
         pause.isEnabled = true
