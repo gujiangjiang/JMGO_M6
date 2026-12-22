@@ -35,7 +35,7 @@ ios/
 1. 新建 Xcode iOS App 工程，语言选 Swift，界面选 SwiftUI。
 2. 把 `App/JMGOControl/` 下源文件拖入工程（保持目录结构）。
 3. 添加本地 Swift Package：`File → Add Package Dependencies → Add Local…`，选 `ios/`（即 `JmgoRemoteCore`）。
-4. 把 `shared/spec/commands.json` 拖进工程并勾选 **Copy Bundle Resources**（若工具框需要按命令名枚举参数）。
+4. 把 `shared/spec/commands.json` 加入 **Copy Bundle Resources**。`ToolboxView` 读取 `LUMINANCE` 的服务号与命令码；缺失时会提示并隐藏亮度滑块。
 5. SwiftUI App 的 Deployment Target 设 **iOS 26.0**（Xcode 26+）；核心包保留独立的最低版本。
 6. 用仓库内 `Info.plist`（已含局域网/相册权限）。
 7. 真机 UDP 广播发现需要 Apple 批准的 Multicast Networking 权限，并在签名配置中启用 `com.apple.developer.networking.multicast`。没有此权限时，可在允许本地网络访问后输入投影仪 IP 直连。
@@ -59,7 +59,7 @@ ios/
 | `remote/agent/AgentClient.kt` | `Sources/JmgoRemoteCore/Agent/AgentClient.swift` |
 | `remote/pad/RemoteCapabilities.kt` | `Sources/JmgoRemoteCore/Capability/RemoteCapabilities.swift` |
 | `remote/session/RemoteSession.kt` | `Sources/JmgoRemoteCore/Session/RemoteSession.swift` |
-| `holatek/HolatekCmd.kt`（命令码） | `Sources/JmgoRemoteCore/Spec/CommandCodes.swift` ← `shared/spec/commands.json` |
+| `holatek/HolatekApi.kt` 中的 `HolatekCmd`（命令码） | `Sources/JmgoRemoteCore/Spec/CommandCodes.swift` ← `shared/spec/commands.json` |
 | `ui/Dialogs.kt`、`threading/UiThread.kt` | SwiftUI `sheet`/`.task` 原生机制 |
 | `*Activity.kt`、`ui/*` | SwiftUI `Views/`（玻璃样式） |
 | `core/AppPrefs.kt` | Swift `AppSettings`（UserDefaults） |

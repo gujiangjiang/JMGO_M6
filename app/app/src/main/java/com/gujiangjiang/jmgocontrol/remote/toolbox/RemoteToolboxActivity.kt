@@ -14,6 +14,7 @@ import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivityRemoteToolboxBinding
+import com.gujiangjiang.jmgocontrol.holatek.HolatekCmd
 import com.gujiangjiang.jmgocontrol.remote.agent.AgentClient
 import com.gujiangjiang.jmgocontrol.remote.session.RemoteSession
 import com.gujiangjiang.jmgocontrol.ui.Dialogs
@@ -133,7 +134,7 @@ class RemoteToolboxActivity : BaseActivity() {
         b.tbBrightValue.text = v.toString()
         Thread {
             val r = client().get(
-                "/settings/set?service=0&cmd=100&value=" + v
+                "/settings/set?service=${HolatekCmd.SVC_DLP}&cmd=${HolatekCmd.LUMINANCE}&value=$v"
             )
             status(
                 if (r.ok) getString(R.string.tb_brightness_set, v)

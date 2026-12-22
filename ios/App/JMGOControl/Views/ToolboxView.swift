@@ -3,7 +3,7 @@ import JmgoRemoteCore
 import UniformTypeIdentifiers
 import UIKit
 
-/// 工具箱：光机亮度 / 截屏 / 推送安装 / 文件管理 / 重置安装限制。
+/// 工具箱：光机亮度 / 截屏 / 推送安装 / 重置安装限制。
 /// 对应 Android 端 `remote/toolbox/RemoteToolboxActivity.kt`（经远程 Agent HTTP 9399）。
 struct ToolboxView: View {
     @EnvironmentObject private var device: RemoteDeviceModel
@@ -15,6 +15,14 @@ struct ToolboxView: View {
     @State private var pinAsked = false
     @State private var showPinInput = false
     @State private var showFilePicker = false
+    @State private var showResetConfirmation = false
+    private static let luminance: CommandCode? = {
+        let codes = CommandCodes()
+        guard let url = Bundle.main.url(forResource: "commands", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              (try? codes.load(jsonData: data)) != nil else { return nil }
+        return codes.commands["LUMINANCE"]
+    }()
 
     private var client: AgentClient {
         device.session.client(pin: settings.agentClientPin)
@@ -24,7 +32,11 @@ struct ToolboxView: View {
         ScrollView {
             VStack(spacing: Design.pad) {
                 statusHeader
-                brightnessCard
+                if let command = Self.luminance {
+                    brightnessCard(command)
+                } else {
+                    Text("缺少亮度命令配置，请检查应用资源 commands.json。")
+                }
                 actionGrid
             }
             .padding(Design.pad)
@@ -33,6 +45,9 @@ struct ToolboxView: View {
         .navigationTitle("工具箱")
         .toolbar(.hidden, for: .tabBar)
         .onAppear(perform: refreshInfo)
+        .confirmationDialog("重置安装限制将清除投影仪的安装器数据。", isPresented: $showResetConfirmation, titleVisibility: .visible) {
+            Button("确认重置", role: .destructive) { confirmPkgReset() }
+        }
         .sheet(isPresented: $showPinInput) {
             PinInputSheet(initial: settings.agentClientPin) { pin in
                 settings.agentClientPin = pin
@@ -54,7 +69,7 @@ struct ToolboxView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var brightnessCard: some View {
+    private func brightnessCard(_ command: CommandCode) -> some View {
         VStack(spacing: Design.padSmall) {
             HStack {
                 Text("光机亮度").font(Design.headline)
@@ -62,7 +77,7 @@ struct ToolboxView: View {
                 Text("\(Int(brightness))").font(Design.headline).foregroundStyle(Design.accent)
             }
             Slider(value: $brightness, in: Double(floorBright)...Double(maxBright), step: 1) { editing in
-                if !editing { setBrightness(Int(brightness)) }
+                if !editing { setBrightness(Int(brightness), command: command) }
             }
             .tint(Design.accent)
         }
@@ -102,7 +117,7 @@ struct ToolboxView: View {
         switch action {
         case .screenshot: doScreenshot()
         case .install: showFilePicker = true
-        case .pkgReset: confirmPkgReset()
+        case .pkgReset: showResetConfirmation = true
         }
     }
 
@@ -127,8 +142,8 @@ struct ToolboxView: View {
         }
     }
 
-    private func setBrightness(_ v: Int) {
-        client.get("/settings/set?service=0&cmd=100&value=\(v)") { r in
+    private func setBrightness(_ v: Int, command: CommandCode) {
+        client.get("/settings/set?service=\(command.service)&cmd=\(command.code)&value=\(v)") { r in
             Task { @MainActor in
                 statusText = r.ok ? "亮度已设为 \(v)" : (r.error ?? "设置失败")
             }
