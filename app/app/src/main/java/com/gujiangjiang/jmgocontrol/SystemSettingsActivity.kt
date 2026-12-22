@@ -1,0 +1,58 @@
+package com.gujiangjiang.jmgocontrol
+
+import android.content.Intent
+import android.os.Bundle
+import com.gujiangjiang.jmgocontrol.core.BaseActivity
+import com.gujiangjiang.jmgocontrol.databinding.ActivityLocalSettingsBinding
+import com.gujiangjiang.jmgocontrol.ui.RowBuilder
+
+/**
+ * 「系统设置」总入口（对应官方桌面「设置」页的系统设置/通用设置分组）。
+ * 每个条目对应一个独立子页：
+ * 无线网络 / 蓝牙 / 系统升级 / 一键清理 / 风扇管理 / 语言和输入法 / 电源管理 / 关于设备
+ */
+class SystemSettingsActivity : BaseActivity() {
+
+    private lateinit var b: ActivityLocalSettingsBinding
+    private lateinit var rows: RowBuilder
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        b = ActivityLocalSettingsBinding.inflate(layoutInflater)
+        setContentView(b.root)
+        b.title.text = getString(R.string.entry_system)
+        b.banner.visibility = android.view.View.GONE
+
+        rows = RowBuilder(this, b.container)
+
+        addEntry("wifi", R.drawable.ic_wifi_settings, R.string.sys_wifi, R.string.sys_wifi_sub)
+        addEntry("bluetooth", R.drawable.ic_bluetooth, R.string.sys_bluetooth, R.string.sys_bluetooth_sub)
+        addEntry("update", R.drawable.ic_sync, R.string.sys_update, R.string.sys_update_sub)
+        addEntry("clean", R.drawable.ic_clean, R.string.sys_clean, R.string.sys_clean_sub)
+        addEntry("fan", R.drawable.ic_fan, R.string.sys_fan, R.string.sys_fan_sub)
+        addEntry("lang", R.drawable.ic_speaker, R.string.sys_lang, R.string.sys_lang_sub)
+        addEntry("power", R.drawable.ic_power_settings, R.string.sys_power, R.string.sys_power_sub)
+        addEntry("about", R.drawable.ic_info_settings, R.string.sys_about, R.string.sys_about_sub)
+    }
+
+    private fun addEntry(id: String, icon: Int, title: Int, sub: Int) {
+        rows.addRow(icon, getString(title), getString(sub)) {
+            open(id)
+        }
+    }
+
+    private fun open(id: String) {
+        val cls = when (id) {
+            "wifi" -> WifiSettingsActivity::class.java
+            "bluetooth" -> BluetoothSettingsActivity::class.java
+            "update" -> UpdateSettingsActivity::class.java
+            "clean" -> CleanSettingsActivity::class.java
+            "fan" -> FanSettingsActivity::class.java
+            "lang" -> LanguageSettingsActivity::class.java
+            "power" -> PowerSettingsActivity::class.java
+            "about" -> AboutDeviceActivity::class.java
+            else -> return
+        }
+        startActivity(Intent(this, cls))
+    }
+}

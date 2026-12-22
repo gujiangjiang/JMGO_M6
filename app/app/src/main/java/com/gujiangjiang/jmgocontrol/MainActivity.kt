@@ -221,6 +221,12 @@ class MainActivity : BaseActivity() {
                 getString(R.string.entry_advanced),
                 getString(R.string.entry_advanced_sub)
             )
+            entries += Entry(
+                "system",
+                R.drawable.ic_settings,
+                getString(R.string.entry_system),
+                getString(R.string.entry_system_sub)
+            )
             if (prefs.labUnlocked) {
                 entries += Entry(
                     "lab",
@@ -279,6 +285,7 @@ class MainActivity : BaseActivity() {
             R.id.drawer_connect -> startActivity(Intent(this, RemoteConnectActivity::class.java))
             R.id.drawer_general -> openLocalPage(LocalSettingsActivity.PAGE_GENERAL)
             R.id.drawer_advanced -> openLocalPage(LocalSettingsActivity.PAGE_ADVANCED)
+            R.id.drawer_system -> startActivity(Intent(this, SystemSettingsActivity::class.java))
             R.id.drawer_lab -> onEntry(Entry("lab", R.drawable.ic_lab, "", null))
             R.id.drawer_pad -> openPad()
             R.id.drawer_toolbox -> openToolbox()
@@ -292,6 +299,7 @@ class MainActivity : BaseActivity() {
             R.id.bottom_home -> return
             R.id.bottom_general -> openLocalPage(LocalSettingsActivity.PAGE_GENERAL)
             R.id.bottom_advanced -> openLocalPage(LocalSettingsActivity.PAGE_ADVANCED)
+            R.id.bottom_system -> startActivity(Intent(this, SystemSettingsActivity::class.java))
             R.id.bottom_pad -> openPad()
             R.id.bottom_toolbox -> openToolbox()
             R.id.bottom_settings -> startActivity(Intent(this, AppSettingsActivity::class.java))
@@ -350,6 +358,7 @@ class MainActivity : BaseActivity() {
             "appsettings" -> startActivity(Intent(this, AppSettingsActivity::class.java))
             "general" -> openLocalPage(LocalSettingsActivity.PAGE_GENERAL)
             "advanced" -> openLocalPage(LocalSettingsActivity.PAGE_ADVANCED)
+            "system" -> startActivity(Intent(this, SystemSettingsActivity::class.java))
             "lab" -> {
                 if (prefs.mode == AppPrefs.MODE_LOCAL) {
                     openLocalPage(LocalSettingsActivity.PAGE_LAB)

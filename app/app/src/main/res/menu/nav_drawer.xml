@@ -36,6 +36,10 @@
                     android:icon="@drawable/ic_wrench"
                     android:title="@string/entry_advanced" />
                 <item
+                    android:id="@+id/drawer_system"
+                    android:icon="@drawable/ic_settings"
+                    android:title="@string/entry_system" />
+                <item
                     android:id="@+id/drawer_lab"
                     android:icon="@drawable/ic_lab"
                     android:title="@string/entry_lab" />
