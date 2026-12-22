@@ -28,6 +28,9 @@ struct ScreenPreview: View {
     @State private var adb = true
     @State private var original = false
     @State private var draftOriginal = false
+    @State private var smooth = true
+    @State private var draftSmooth = true
+    @State private var fallback = false
     @State private var pin = ""
     @State private var direct = false
     @State private var client: AgentClient?
@@ -66,12 +69,16 @@ struct ScreenPreview: View {
                 if !expanded {
                     HStack {
                         Button(playing ? "暂停" : "继续", systemImage: playing ? "pause" : "play") {
-                            playing.toggle(); note = ""; revision += 1
+                            playing.toggle(); note = ""; fallback = false; revision += 1
                         }
                         Button("截图", systemImage: "camera") { shooting = true; revision += 1 }
                         Button("全屏", systemImage: "arrow.up.left.and.arrow.down.right") { expanded = true }.disabled(image == nil)
                     }.buttonStyle(.glass).disabled(shooting)
                     if !note.isEmpty { Text(note).font(.caption).foregroundStyle(.secondary) }
+                    if direct && playing && smooth && image != nil {
+                        Text(fallback ? "视频流不可用，已切换到兼容模式" : "流畅模式")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             }
         }
@@ -86,6 +93,25 @@ struct ScreenPreview: View {
         }
         .task(id: phase == .active && !configure && !exporting ? revision : -1) {
             guard phase == .active, !configure, !exporting, direct || client != nil else { return }
+            if direct && playing && smooth && !fallback && !shooting {
+                let live = DirectADB(ip: device.ip)
+                defer { live.cancel() }
+                do {
+                    for try await frame in live.frames(hd: original) {
+                        guard !Task.isCancelled else { return }
+                        image = UIImage(cgImage: frame)
+                    }
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    switch error {
+                    case ADBError.authorization, ADBError.identity:
+                        playing = false; expanded = false; note = "请检查手机调试密钥和投影仪授权，再点继续"
+                        return
+                    default: fallback = true
+                    }
+                }
+                guard !Task.isCancelled else { return }
+            }
             let connection = direct ? DirectADB(ip: device.ip) : nil
             defer { connection?.cancel() }
             while !Task.isCancelled && (playing || shooting) {
@@ -128,6 +154,7 @@ struct ScreenPreview: View {
         pin = settings.agentClientPin
         adb = client == nil
         draftOriginal = original
+        draftSmooth = smooth
         configure = true
     }
 
@@ -144,8 +171,16 @@ struct ScreenPreview: View {
             Form {
                 LabeledContent("投影仪", value: device.name)
                 Picker("来源", selection: $adb) { Text("ADB 直连").tag(true); Text("远程助手").tag(false) }.pickerStyle(.segmented)
-                Picker("预览清晰度", selection: $draftOriginal) { Text("标准").tag(false); Text("原图").tag(true) }
                 if adb {
+                    Picker("画面模式", selection: $draftSmooth) {
+                        Text("流畅").tag(true); Text("兼容").tag(false)
+                    }.pickerStyle(.segmented)
+                }
+                Picker("预览清晰度", selection: $draftOriginal) {
+                    Text("标准").tag(false); Text(adb && draftSmooth ? "高清" : "原图").tag(true)
+                }
+                if adb {
+                    if draftSmooth { Text("视频流不可用时自动切换到连续截图。保存截图始终获取原图。") }
                     Text("仅在可信网络使用。首次连接请在投影仪上允许此手机进行调试。调试授权范围包括设备控制。")
                 } else {
                     SecureField("远程助手 PIN", text: $pin).keyboardType(.numberPad)
@@ -160,6 +195,7 @@ struct ScreenPreview: View {
                         if !adb { settings.agentClientPin = pin }
                         client = adb ? nil : device.session.client(pin: pin)
                         original = draftOriginal
+                        smooth = draftSmooth; fallback = false
                         direct = adb; image = nil; note = ""; playing = true; revision += 1; configure = false
                     }.disabled(!adb && pin.isEmpty)
                 }
