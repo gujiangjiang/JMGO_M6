@@ -1,0 +1,8 @@
+{
+  "port": 5555,
+  "capture": "exec:screencap -p",
+  "status": "exec:getprop ro.product.model; getprop ro.build.version.release; getprop ro.build.display.id; getprop ro.serialno; head -1 /proc/stat; cat /proc/meminfo; df -k /data",
+  "maxFrameBytes": 16777216,
+  "standardWidth": 800,
+  "intervalMs": 200
+}
