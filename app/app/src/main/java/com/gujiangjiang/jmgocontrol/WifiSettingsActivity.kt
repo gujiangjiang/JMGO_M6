@@ -101,7 +101,7 @@ class WifiSettingsActivity : BaseActivity() {
                 rows.addRow(R.drawable.ic_info_settings, getString(R.string.wifi_no_net), null, null, null, false)
             } else {
                 for (r in results) {
-                    val ssid = r.ssid
+                    val ssid = r.SSID
                     val caps = r.capabilities
                     val label = ssid.ifBlank { getString(R.string.wifi_none) }
                     val value = securityLabel(caps)
