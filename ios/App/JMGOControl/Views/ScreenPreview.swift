@@ -2,6 +2,7 @@ import SwiftUI
 import JmgoRemoteCore
 import UniformTypeIdentifiers
 import UIKit
+import ImageIO
 
 private struct Capture: FileDocument {
     static var readableContentTypes: [UTType] { [.png] }
@@ -24,11 +25,11 @@ struct ScreenPreview: View {
     @Environment(\.scenePhase) private var phase
     @State private var opened = false
     @State private var configure = false
-    @State private var adb = false
-    @State private var address = ""
-    @State private var token = ""
+    @State private var adb = true
+    @State private var original = false
+    @State private var draftOriginal = false
     @State private var pin = ""
-    @State private var relay = false
+    @State private var direct = false
     @State private var client: AgentClient?
     @State private var playing = false
     @State private var image: UIImage?
@@ -42,15 +43,15 @@ struct ScreenPreview: View {
         VStack(spacing: 6) {
             if !expanded {
                 HStack {
-                    Button(client == nil ? "画面同步" : relay ? "ADB 中转" : "远程助手", systemImage: "rectangle.on.rectangle") { setup() }
-                    if client != nil {
+                    Button(direct ? "ADB 直连" : client == nil ? "画面同步" : "远程助手", systemImage: "rectangle.on.rectangle") { setup() }
+                    if direct || client != nil {
                         Button("关闭画面", systemImage: "xmark") {
-                            client = nil; image = nil; playing = false; note = ""; revision += 1
+                            direct = false; client = nil; image = nil; playing = false; note = ""; revision += 1
                         }.labelStyle(.iconOnly)
                     }
                 }.buttonStyle(.glass).disabled(shooting)
             }
-            if client != nil {
+            if direct || client != nil {
                 if let image {
                     Color.black
                         .containerRelativeFrame(.vertical) { length, _ in expanded ? length : min(172, length * 0.26) }
@@ -61,7 +62,7 @@ struct ScreenPreview: View {
                         .contentShape(Rectangle())
                         .onTapGesture { expanded.toggle() }
                         .accessibilityLabel("投影仪画面")
-                } else if playing { ProgressView("获取画面…") }
+                } else if playing { ProgressView(direct ? "正在连接，请在投影仪上确认调试授权…" : "获取画面…") }
                 if !expanded {
                     HStack {
                         Button(playing ? "暂停" : "继续", systemImage: playing ? "pause" : "play") {
@@ -84,45 +85,68 @@ struct ScreenPreview: View {
             capture = nil
         }
         .task(id: phase == .active && !configure && !exporting ? revision : -1) {
-            guard phase == .active, !configure, !exporting, let client else { return }
+            guard phase == .active, !configure, !exporting, direct || client != nil else { return }
+            let connection = direct ? DirectADB(ip: device.ip) : nil
+            defer { connection?.cancel() }
             while !Task.isCancelled && (playing || shooting) {
                 let full = shooting
-                let result = await client.read(full ? "/screenshot" : "/screenshot?preview=1")
+                let bytes: Data
+                do {
+                    if let connection { bytes = try await connection.screenshot() }
+                    else if let client {
+                        let result = await client.read(full || original ? "/screenshot" : "/screenshot?preview=1")
+                        if result.code == 403 { throw ADBError.authorization }
+                        guard result.ok else { throw ADBError.response }
+                        bytes = result.body
+                    } else { return }
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    playing = false; expanded = false; shooting = false
+                    switch error {
+                    case ADBError.authorization: note = direct ? "未获得授权，请点继续并在投影仪上确认" : "请检查远程助手 PIN"
+                    case ADBError.identity: note = "无法使用手机调试密钥，请解锁后重试"
+                    case ADBError.connection: note = "请检查网络调试，点继续重试或切换远程助手"
+                    default: note = "无法读取画面，请检查截屏权限"
+                    }
+                    return
+                }
                 guard !Task.isCancelled else { return }
                 shooting = false
-                guard result.ok, let frame = UIImage(data: result.body) else {
+                guard let frame = Self.decode(bytes, original: original) else {
                     playing = false; expanded = false
-                    note = result.code == 403 ? "请检查 PIN 或中转临时码和手机 IP" : "读取失败，请检查连接和截屏权限"
+                    note = "无法解析画面，请重试"
                     return
                 }
                 image = frame
-                if full { capture = Capture(result.body); exporting = true; return }
-                try? await Task.sleep(for: .milliseconds(relay ? 450 : 200))
+                if full { capture = Capture(bytes); exporting = true; return }
+                try? await Task.sleep(for: .milliseconds(200))
             }
         }
     }
 
     private func setup() {
         pin = settings.agentClientPin
-        adb = relay
+        adb = client == nil
+        draftOriginal = original
         configure = true
     }
 
-    private var validRelay: Bool {
-        let parts = address.split(separator: ".").compactMap { UInt8($0) }
-        guard parts.count == 4, parts.map({ String($0) }).joined(separator: ".") == address,
-              token.range(of: "^[a-f0-9]{16}$", options: .regularExpression) != nil else { return false }
-        return parts[0] == 10 || (parts[0] == 172 && (16...31).contains(parts[1])) || (parts[0] == 192 && parts[1] == 168)
+    private static func decode(_ data: Data, original: Bool) -> UIImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: original ? 4096 : 800]
+        guard let frame = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return UIImage(cgImage: frame)
     }
 
     private var setupForm: some View {
         NavigationStack {
             Form {
-                Picker("来源", selection: $adb) { Text("远程助手").tag(false); Text("ADB 中转").tag(true) }.pickerStyle(.segmented)
+                LabeledContent("投影仪", value: device.name)
+                Picker("来源", selection: $adb) { Text("ADB 直连").tag(true); Text("远程助手").tag(false) }.pickerStyle(.segmented)
+                Picker("预览清晰度", selection: $draftOriginal) { Text("标准").tag(false); Text("原图").tag(true) }
                 if adb {
-                    TextField("电脑局域网 IPv4", text: $address).keyboardType(.decimalPad)
-                    SecureField("16 位临时码", text: $token).textInputAutocapitalization(.never)
-                    Text("在已授权电脑运行 tools/adb_preview.py。请确认画面和遥控对应同一台投影仪，仅在可信局域网使用。")
+                    Text("仅在可信网络使用。首次连接请在投影仪上允许此手机进行调试。调试授权范围包括设备控制。")
                 } else {
                     SecureField("远程助手 PIN", text: $pin).keyboardType(.numberPad)
                     Text("请在投影仪应用设置中开启远程助手并查看 PIN。截屏需要系统权限。")
@@ -134,9 +158,10 @@ struct ScreenPreview: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("开始") {
                         if !adb { settings.agentClientPin = pin }
-                        client = adb ? AgentClient(ip: address, port: 9400, pin: token) : device.session.client(pin: pin)
-                        relay = adb; image = nil; note = ""; playing = true; revision += 1; configure = false
-                    }.disabled(adb ? !validRelay : pin.isEmpty)
+                        client = adb ? nil : device.session.client(pin: pin)
+                        original = draftOriginal
+                        direct = adb; image = nil; note = ""; playing = true; revision += 1; configure = false
+                    }.disabled(!adb && pin.isEmpty)
                 }
             }
         }
