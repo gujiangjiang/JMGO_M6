@@ -271,6 +271,7 @@ class MainActivity : BaseActivity() {
                     getString(R.string.entry_toolbox),
                     getString(R.string.entry_toolbox_sub)
                 )
+                entries += Entry("preview", R.drawable.ic_cast, getString(R.string.live_title), getString(R.string.live_sub))
                 entries += Entry("status", R.drawable.ic_info, getString(R.string.remote_status), getString(R.string.remote_usage))
                 if (prefs.labUnlocked) {
                     entries += Entry(
@@ -381,6 +382,7 @@ class MainActivity : BaseActivity() {
                 }
             }
             "remote" -> openPad()
+            "preview" -> startActivity(Intent(this, RemotePadActivity::class.java).putExtra("preview", true))
             "status" -> startActivity(Intent(this, StatusActivity::class.java))
             "toolbox" -> openToolbox()
             else -> Toast.makeText(this, R.string.wip, Toast.LENGTH_SHORT).show()

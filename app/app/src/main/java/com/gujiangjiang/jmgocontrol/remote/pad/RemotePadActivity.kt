@@ -71,6 +71,12 @@ class RemotePadActivity : BaseActivity() {
         b.deviceName.text = name
         b.connState.text = getString(R.string.pad_connecting, ip)
         b.btnReconnect.setOnClickListener { connect() }
+        val preview = ScreenPreview(this, ip, prefs)
+        val column = b.modes.root.parent as LinearLayout
+        if (column.parent is android.widget.ScrollView) {
+            column.addView(preview, column.indexOfChild(b.modes.root))
+        } else b.keyRows.addView(preview)
+        if (savedInstanceState == null && intent.getBooleanExtra("preview", false)) preview.choose()
 
         focusSupported = RemoteCapabilities.isFocusSupported(name, null)
         bindDpad()

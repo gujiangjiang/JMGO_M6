@@ -1,4 +1,20 @@
 <resources>
+    <string name="live_close">关闭画面</string>
+    <string name="live_title">画面同步</string>
+    <string name="live_sub">边看边操作 · 远程助手或 ADB 中转</string>
+    <string name="live_agent">远程助手</string>
+    <string name="live_adb">ADB 中转</string>
+    <string name="live_host">电脑局域网 IPv4</string>
+    <string name="live_code">16 位临时码</string>
+    <string name="live_tip">在已授权电脑上运行 tools/adb_preview.py。请确认画面和遥控对应同一台投影仪，仅在可信局域网使用。</string>
+    <string name="live_pause">暂停</string>
+    <string name="live_resume">继续</string>
+    <string name="live_shot">截图</string>
+    <string name="live_full">全屏</string>
+    <string name="live_error">读取失败，请检查连接和截屏权限</string>
+    <string name="live_auth">请检查 PIN 或中转临时码和手机 IP</string>
+    <string name="live_saved">原图已保存</string>
+    <string name="live_failed">保存失败</string>
     <string name="pad_directions">方向键</string>
     <string name="pad_touch">触控板</string>
     <string name="pad_mouse">鼠标</string>

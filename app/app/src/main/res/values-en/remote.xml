@@ -1,4 +1,20 @@
 <resources>
+    <string name="live_close">Close preview</string>
+    <string name="live_title">Screen preview</string>
+    <string name="live_sub">Control with live view via assistant or ADB relay</string>
+    <string name="live_agent">Assistant</string>
+    <string name="live_adb">ADB relay</string>
+    <string name="live_host">Computer LAN IPv4</string>
+    <string name="live_code">16-character access code</string>
+    <string name="live_tip">Run tools/adb_preview.py on an authorized computer. Check that both sources target the same projector. Trusted LAN only.</string>
+    <string name="live_pause">Pause</string>
+    <string name="live_resume">Resume</string>
+    <string name="live_shot">Capture</string>
+    <string name="live_full">Expand</string>
+    <string name="live_error">Check connection and screen capture permission</string>
+    <string name="live_auth">Check PIN or relay access code and phone IP</string>
+    <string name="live_saved">Original saved</string>
+    <string name="live_failed">Save failed</string>
     <string name="pad_directions">D-pad</string>
     <string name="pad_touch">Swipe</string>
     <string name="pad_mouse">Mouse</string>

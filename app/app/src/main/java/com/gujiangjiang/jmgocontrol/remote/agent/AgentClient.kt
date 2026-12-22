@@ -38,6 +38,8 @@ class AgentClient(
             val url = URL("http://" + ip + ":" + port + path)
             conn = url.openConnection() as HttpURLConnection
             conn.requestMethod = method
+            conn.instanceFollowRedirects = false
+            conn.useCaches = false
             conn.connectTimeout = 5000
             conn.readTimeout = timeoutMs
             conn.setRequestProperty("X-Pin", pin)
