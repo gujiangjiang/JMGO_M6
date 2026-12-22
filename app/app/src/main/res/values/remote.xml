@@ -5,6 +5,10 @@
     <string name="live_agent">远程助手</string>
     <string name="live_adb">ADB 直连</string>
     <string name="live_original">原图预览（默认标准清晰度）</string>
+    <string name="live_smooth">流畅模式（不可用时自动切换到兼容模式）</string>
+    <string name="live_hd">高清预览（默认标准清晰度）</string>
+    <string name="live_streaming">ADB 直连 · 流畅模式</string>
+    <string name="live_fallback">视频流不可用，已切换到兼容模式</string>
     <string name="live_tip">仅在可信网络使用。首次连接请在投影仪上允许此手机进行调试。调试授权范围包括设备控制。</string>
     <string name="live_wait">正在连接，请在投影仪上确认调试授权…</string>
     <string name="live_connect_error">请检查网络调试和授权，点继续重试或切换远程助手</string>
