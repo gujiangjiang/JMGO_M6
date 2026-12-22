@@ -25,7 +25,7 @@ final class JmgoRemoteCoreTests: XCTestCase {
             return
         }
         let kf = Anymote.fields(kev)
-        XCTAssertEqual(Anymote.stringField(kf, 1).flatMap { nil }, nil) // 字段1是 keycode 值
+        XCTAssertNil(Anymote.stringField(kf, 1)) // 字段 1 是数值 keycode，不能按字符串读取
         XCTAssertEqual(kf[1] as? UInt64, 3)   // keycode=3
         XCTAssertEqual(kf[2] as? UInt64, 1)   // action=DOWN=1
     }
