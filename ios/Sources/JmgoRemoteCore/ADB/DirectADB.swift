@@ -69,6 +69,8 @@ public final class DirectADB: @unchecked Sendable {
         var one: Int32 = 1
         guard fd >= 0, fcntl(fd, F_SETFL, O_NONBLOCK) == 0,
               setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, 4) == 0 else { throw ADBError.connection }
+        // 旧版 adbd 每个 WRTE 都等待 OKAY；避免小包合并延迟。
+        _ = setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, 4)
         deadline = .now() + 5
         let result = withUnsafePointer(to: &addr) { ptr in
             ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) {
