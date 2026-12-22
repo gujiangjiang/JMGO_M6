@@ -1,0 +1,42 @@
+{
+  "$schema": "JMGO-Control 跨端共享设置项清单（Android SettingsPages ↔ iOS 定义可用参数集）",
+  "note": "kind 枚举：SLIDER/LIST/SWITCH/ACTION/INFO/RGB。risky=应用后 15 秒倒计时回退；doubleConfirm=点击前二次确认。isAudio 项走 AudioManager 而非 Holatek 命令码。",
+  "pages": {
+    "general": [
+      { "id": "luminance", "title": "光机亮度", "subtitle": "受最低亮度阈值保护（阈值可在应用设置中调整）", "cmd": 100, "kind": "SLIDER", "min": 0, "max": 100 },
+      { "id": "contrast", "title": "对比度", "cmd": 101, "kind": "SLIDER", "min": 0, "max": 100 },
+      { "id": "video_mode", "title": "图像模式", "cmd": 102, "kind": "LIST", "options": [["亮度", 0], ["游戏", 1], ["电影", 2], ["PC", 3], ["用户", 4]] },
+      { "id": "trap_auto", "title": "自动梯形校正", "subtitle": "关闭后需手动校正（风险：画面可能变化）", "cmd": 105, "kind": "SWITCH", "options": [["关", 0], ["开", 1]], "risky": true },
+      { "id": "proj_mode", "title": "投影方式", "subtitle": "错误设置会导致画面倒置（自动回退保护）", "cmd": 108, "kind": "LIST", "options": [["正投", 0], ["吊装正投", 1], ["背投", 2], ["吊装背投", 3]], "risky": true },
+      { "id": "focus_auto", "title": "开机自动对焦", "cmd": 150, "kind": "SWITCH", "options": [["关", 0], ["开", 1]] },
+      { "id": "sound_mode", "title": "声音模式", "service": 1, "cmd": 404, "kind": "LIST", "options": [["标准", 0], ["电影", 1], ["音乐", 2], ["新闻", 3], ["用户", 4]] },
+      { "id": "volume", "title": "媒体音量", "subtitle": "系统媒体音量（AudioManager）", "kind": "SLIDER", "isAudioVolume": true, "min": 0, "max": 15 },
+      { "id": "mute", "title": "静音", "kind": "SWITCH", "isAudioMute": true, "options": [["关", 0], ["开", 1]] },
+      { "id": "input_source", "title": "信号源", "subtitle": "切换输入源；无信号时可能黑屏（自动回退保护）", "service": 1, "cmd": 403, "kind": "LIST", "options": [["无", 0], ["ATV", 1], ["DTV", 2], ["AV", 3], ["HDMI1", 4], ["HDMI2", 5]], "risky": true },
+      { "id": "timer_shutdown", "title": "定时关机", "subtitle": "数值按分钟直写（视固件行为而定）", "cmd": 129, "kind": "LIST", "options": [["关闭", 0], ["30 分钟", 30], ["60 分钟", 60], ["90 分钟", 90], ["120 分钟", 120]] },
+      { "id": "auto_adjust", "title": "一键自动校正/对焦", "subtitle": "等价于遥控器上的自动校正按钮", "kind": "ACTION", "broadcastAction": "android.intent.action.auto_adjust" }
+    ],
+    "advanced": [
+      { "id": "digital_zoom", "title": "数码变焦", "subtitle": "修改画面缩放（自动回退保护）", "cmd": 104, "kind": "SLIDER", "min": 0, "max": 100, "risky": true },
+      { "id": "trap_hand", "title": "手动梯形校正", "subtitle": "范围由固件上下限决定（自动回退保护）", "cmd": 106, "kind": "SLIDER", "risky": true },
+      { "id": "aspect", "title": "画面比例", "subtitle": "选项值为枚举序（自动回退保护）", "cmd": 103, "kind": "LIST", "options": [["16:10", 0], ["16:9", 1], ["4:3", 2]], "risky": true },
+      { "id": "boot_source", "title": "开机默认信号源", "subtitle": "仅影响开机自启时的信号源", "service": 1, "cmd": 424, "kind": "LIST", "options": [["无", 0], ["ATV", 1], ["DTV", 2], ["AV", 3], ["HDMI1", 4], ["HDMI2", 5]] },
+      { "id": "spdif", "title": "SPDIF 输出", "service": 1, "cmd": 408, "kind": "LIST", "options": [["PCM", 0], ["RAW", 1], ["SPDIF", 2], ["HDMI", 3]] },
+      { "id": "sound_out", "title": "声音输出通道", "service": 1, "cmd": 421, "kind": "LIST", "options": [["单声道", 0], ["双声道", 1]] },
+      { "id": "low_power", "title": "低功耗模式", "subtitle": "降低光机功率与风扇转速（自动回退保护）", "cmd": 132, "kind": "SWITCH", "options": [["正常", 0], ["低功耗", 1]], "risky": true },
+      { "id": "bt_mode", "title": "蓝牙工作模式（只读）", "subtitle": "2 = 走 BT 专用栈；其它值 = 系统蓝牙", "service": 1, "cmd": 427, "kind": "INFO" }
+    ],
+    "lab": [
+      { "id": "rgb", "title": "RGB 增益", "subtitle": "三色 LED 电流参数（cmd 109 数组）", "cmd": 109, "kind": "RGB", "doubleConfirm": true },
+      { "id": "factory", "title": "进入工厂模式", "subtitle": "写入工厂模式标志，可能影响系统稳定性", "cmd": 162, "kind": "ACTION", "writeValue": 1, "doubleConfirm": true },
+      { "id": "restore", "title": "恢复默认设置", "subtitle": "清除 DLP 侧自定义参数（恢复默认状态）", "cmd": 124, "kind": "ACTION", "writeValue": 0, "doubleConfirm": true },
+      { "id": "calibration", "title": "陀螺仪校准", "subtitle": "写 1 触发校准；建议将投影仪水平静置后执行", "cmd": 160, "kind": "ACTION", "writeValue": 1, "doubleConfirm": true },
+      { "id": "shutdown", "title": "立即关机", "subtitle": "整机关机（写 0 触发，操作后设备关机）", "cmd": 122, "kind": "ACTION", "writeValue": 0, "doubleConfirm": true },
+      { "id": "info_dlp", "title": "DLP 版本", "cmd": 126, "kind": "INFO", "isStringInfo": true },
+      { "id": "info_mcu", "title": "MCU 版本", "cmd": 127, "kind": "INFO", "isStringInfo": true },
+      { "id": "info_sn", "title": "序列号 SN", "cmd": 147, "kind": "INFO", "isStringInfo": true },
+      { "id": "info_battery", "title": "电池电量", "cmd": 116, "kind": "INFO" },
+      { "id": "info_acdc", "title": "供电状态", "subtitle": "0 = 直流（电池）/ 1 = 交流", "cmd": 115, "kind": "INFO" }
+    ]
+  }
+}

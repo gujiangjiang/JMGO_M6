@@ -1,0 +1,31 @@
+{
+  "$schema": "JMGO-Control 跨端共享事务码规格（com.jmgo.systemapi.ISettings，见 docs/settings-inventory.md §4）",
+  "interface": "com.jmgo.systemapi.ISettings",
+  "txcodes": [
+    { "name": "TX_SET_LANGUAGE", "code": 1 },
+    { "name": "TX_RESTORE_FACTORY", "code": 2 },
+    { "name": "TX_GET_MAC_ADDRESS", "code": 3 },
+    { "name": "TX_CLEAR_APP_MEMORY", "code": 6 },
+    { "name": "TX_HAS_UPDATE", "code": 7 },
+    { "name": "TX_UPDATE_OTA", "code": 8 },
+    { "name": "TX_SET_INPUT_METHOD", "code": 9 },
+    { "name": "TX_SHUTDOWN", "code": 12 },
+    { "name": "TX_RE_START", "code": 20 },
+    { "name": "TX_SET_TIME_ZONE", "code": 21 },
+    { "name": "TX_KILL_BACKGROUND_PROCESSES", "code": 22 },
+    { "name": "TX_ENABLE_ADB", "code": 23 },
+    { "name": "TX_FORMAT_SDCARD", "code": 24 },
+    { "name": "TX_SET_ETH_ENABLE", "code": 25 },
+    { "name": "TX_SET_COMPONENT_ENABLE", "code": 29 },
+    { "name": "TX_CLEAR_ALL_APP_CACHE", "code": 33 },
+    { "name": "TX_QUERY_TOTAL_CACHE", "code": 34 },
+    { "name": "TX_COUNT_NEED_CLEAR", "code": 35 },
+    { "name": "TX_SET_WIFI_AP_ENABLED", "code": 37 },
+    { "name": "TX_SET_STATIC_IP", "code": 38 },
+    { "name": "TX_CLEAN_ALL_TASK", "code": 42 },
+    { "name": "TX_SET_LAUNCHER", "code": 46 },
+    { "name": "TX_GET_LAUNCHER", "code": 47 },
+    { "name": "TX_SET_DATA_ENABLE", "code": 52 },
+    { "name": "TX_SET_WIFI_AP_ENABLE", "code": 55 }
+  ]
+}

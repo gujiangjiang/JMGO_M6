@@ -1,0 +1,53 @@
+{
+  "$schema": "JMGO-Control 跨端共享命令码规格（Android Kotlin 常量 ↔ iOS Swift 的数据真相）",
+  "services": [
+    { "name": "SVC_DLP", "id": 0, "desc": "DLP 光机/投影设置" },
+    { "name": "SVC_TV", "id": 1, "desc": "TV 输入/声音设置" },
+    { "name": "SVC_UPDATE", "id": 2, "desc": "系统升级" }
+  ],
+  "commands": [
+    { "name": "LUMINANCE", "service": 0, "code": 100, "kind": "range", "min": 0, "max": 100, "desc": "光机亮度" },
+    { "name": "CONTRAST", "service": 0, "code": 101, "kind": "range", "min": 0, "max": 100, "desc": "对比度" },
+    { "name": "VIDEO_MODE", "service": 0, "code": 102, "kind": "enum", "desc": "图像模式" },
+    { "name": "ASPECT_RATIO", "service": 0, "code": 103, "kind": "enum", "desc": "画面比例" },
+    { "name": "DIGITAL_ZOOM", "service": 0, "code": 104, "kind": "range", "min": 0, "max": 100, "desc": "数码变焦" },
+    { "name": "TRAPEZOID_AUTO", "service": 0, "code": 105, "kind": "switch", "desc": "自动梯形校正" },
+    { "name": "TRAPEZOID_HAND", "service": 0, "code": 106, "kind": "range", "desc": "手动梯形校正" },
+    { "name": "PROJECTION_MODEL", "service": 0, "code": 108, "kind": "enum", "desc": "投影方式" },
+    { "name": "COLOR_RGB", "service": 0, "code": 109, "kind": "array3", "desc": "RGB 增益（数组）" },
+    { "name": "COLOR_G", "service": 0, "code": 110, "desc": "G 分量" },
+    { "name": "COLOR_B", "service": 0, "code": 111, "desc": "B 分量" },
+    { "name": "FAN_SPEED", "service": 0, "code": 112, "kind": "enum", "desc": "风扇档位" },
+    { "name": "AC_DC_STATE", "service": 0, "code": 115, "kind": "enum", "desc": "供电状态（0=直流/1=交流）" },
+    { "name": "BATTERY", "service": 0, "code": 116, "desc": "电池电量" },
+    { "name": "POWER_ON_DLP", "service": 0, "code": 120, "kind": "switch", "desc": "DLP 开机" },
+    { "name": "POWER_CTRL_DLP", "service": 0, "code": 121, "kind": "switch", "desc": "DLP 电源控制" },
+    { "name": "SHUTDOWN", "service": 0, "code": 122, "kind": "action", "desc": "关机（写 0 触发）" },
+    { "name": "RESTORE_DEFAULT", "service": 0, "code": 124, "kind": "action", "desc": "恢复默认设置" },
+    { "name": "VERSION_DLP", "service": 0, "code": 126, "kind": "string", "desc": "DLP 版本" },
+    { "name": "VERSION_MCU", "service": 0, "code": 127, "kind": "string", "desc": "MCU 版本" },
+    { "name": "TIMER_SHUTDOWN", "service": 0, "code": 129, "kind": "enum", "desc": "定时关机（分钟）" },
+    { "name": "LOW_POWER_MODE", "service": 0, "code": 132, "kind": "switch", "desc": "低功耗模式" },
+    { "name": "VIDEO_MODEL", "service": 0, "code": 140, "kind": "enum", "desc": "视频模型" },
+    { "name": "DISPLAY_ZOOM_IN", "service": 0, "code": 142, "desc": "显示放大" },
+    { "name": "SN", "service": 0, "code": 147, "kind": "string", "desc": "序列号 SN" },
+    { "name": "FOCUS_AUTO_ON_BOOT", "service": 0, "code": 150, "kind": "switch", "desc": "开机自动对焦" },
+    { "name": "CALIBRATION", "service": 0, "code": 160, "kind": "action", "desc": "陀螺仪校准" },
+    { "name": "FACTORY_MODE", "service": 0, "code": 162, "kind": "action", "desc": "进入工厂模式" },
+    { "name": "TV_3D_MODE", "service": 1, "code": 400, "kind": "enum", "desc": "3D 模式" },
+    { "name": "TV_3D_TO_2D", "service": 1, "code": 401, "kind": "switch", "desc": "3D 转 2D" },
+    { "name": "TV_INPUTSOURCE", "service": 1, "code": 403, "kind": "enum", "desc": "信号源" },
+    { "name": "TV_SOUND_MODE", "service": 1, "code": 404, "kind": "enum", "desc": "声音模式" },
+    { "name": "TV_SPDIF", "service": 1, "code": 408, "kind": "enum", "desc": "SPDIF 输出" },
+    { "name": "TV_SOUND_OUTPUT", "service": 1, "code": 421, "kind": "enum", "desc": "声音输出通道" },
+    { "name": "TV_MUTE_ON", "service": 1, "code": 422, "kind": "action", "desc": "静音开" },
+    { "name": "TV_MUTE_OFF", "service": 1, "code": 423, "kind": "action", "desc": "静音关" },
+    { "name": "TV_INPUTSOURCE_BOOT", "service": 1, "code": 424, "kind": "enum", "desc": "开机默认信号源" },
+    { "name": "TV_BT_MODE", "service": 1, "code": 427, "kind": "enum", "desc": "蓝牙工作模式" }
+  ],
+  "actions": [
+    { "name": "ACTION_AUTO_ADJUST", "value": "android.intent.action.auto_adjust" },
+    { "name": "ACTION_DLP_POWER_ON", "value": "android.intent.action.HOLATEK_DLP_POWER_ON" },
+    { "name": "ACTION_ONE_KEY_3D", "value": "android.intent.action.HOLATEK_ONE_KEY_THREED" }
+  ]
+}
