@@ -1,0 +1,9 @@
+{
+  "button": 272,
+  "requestField": 2,
+  "coordinates": "relative int32",
+  "vectors": [
+    {"dx": 1, "dy": 2, "hex": "081206120408011002"},
+    {"dx": -1, "dy": 0, "hex": "11120f120d08ffffffffffffffffff011000"}
+  ]
+}

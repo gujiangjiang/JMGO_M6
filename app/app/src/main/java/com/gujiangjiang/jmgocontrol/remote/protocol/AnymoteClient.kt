@@ -85,7 +85,7 @@ class AnymoteClient(
                 Thread {
                     while (running && connected) {
                         val frame = try {
-                            sendQueue.take()
+                            sendQueue.poll(1, java.util.concurrent.TimeUnit.SECONDS) ?: continue
                         } catch (t: InterruptedException) {
                             break
                         }
@@ -118,6 +118,7 @@ class AnymoteClient(
                 reason = "连接失败：" + (t.message ?: t.javaClass.simpleName)
             } finally {
                 connected = false
+                runCatching { socket?.close() }
                 onClosed(closeReason ?: reason)
             }
         }.apply { isDaemon = true }.start()
@@ -126,8 +127,7 @@ class AnymoteClient(
     /** 入队发送（主线程安全）；未连接时返回 false */
     fun send(frame: ByteArray): Boolean {
         if (!connected) return false
-        sendQueue.offer(frame)
-        return true
+        return sendQueue.offer(frame)
     }
 
     /** 单击：DOWN + UP（由写线程按 22ms 间隔发出） */

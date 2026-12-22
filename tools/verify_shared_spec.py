@@ -34,6 +34,9 @@ def read_kotlin_constants(path: Path) -> dict:
 
 def main() -> int:
     errors = []
+    mouse = json.loads((SPEC / 'mouse.json').read_text(encoding='utf-8'))
+    if read_kotlin_constants(JAVA / 'remote/protocol/Anymote.kt').get('BTN_MOUSE') != str(mouse['button']):
+        errors.append('mouse.json 与 Android BTN_MOUSE 不一致')
 
     # ---- commands.json vs HolatekCmd ----
     cmd_path = JAVA / "holatek" / "HolatekApi.kt"

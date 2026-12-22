@@ -5,6 +5,21 @@ import Foundation
 /// 帧格式：varint 长度前缀 + RemoteMessage。
 /// 字段号来源见仓库 docs/remote-control.md。
 public enum Anymote {
+    public static let mouseButton = 272
+
+    public static func mouseMessage(dx: Int32, dy: Int32) -> [UInt8] {
+        func delta(_ value: Int32) -> [UInt8] {
+            var n = UInt64(bitPattern: Int64(value))
+            var bytes = [UInt8]()
+            while n >= 128 {
+                bytes.append(UInt8(n & 127) | 128)
+                n >>= 7
+            }
+            return bytes + [UInt8(n)]
+        }
+        let message: [UInt8] = [8] + delta(dx) + [16] + delta(dy)
+        return frame(ld(2, ld(2, message)))
+    }
 
     // MARK: - 编码
 
@@ -56,7 +71,7 @@ public enum Anymote {
     ]
 
     public static func isSupportedKeycode(_ keycode: Int) -> Bool {
-        supportedKeycodes.contains(keycode)
+        keycode == mouseButton || supportedKeycodes.contains(keycode)
     }
 
     /// KeyEvent：字段 1 = keycode（Key.Code 枚举值），字段 2 = action（0=UP / 1=DOWN）。

@@ -5,6 +5,19 @@ final class JmgoRemoteCoreTests: XCTestCase {
 
     // MARK: Anymote 编解码
 
+    func testMouseVectors() throws {
+        struct Vector: Decodable { let dx, dy: Int32; let hex: String }
+        struct Spec: Decodable { let button: Int; let vectors: [Vector] }
+        let url = URL(fileURLWithPath: #file).deletingLastPathComponent()
+            .appendingPathComponent("../../../shared/spec/mouse.json").standardizedFileURL
+        let spec = try JSONDecoder().decode(Spec.self, from: Data(contentsOf: url))
+        XCTAssertEqual(Anymote.mouseButton, spec.button)
+        for vector in spec.vectors {
+            let frame = Anymote.mouseMessage(dx: vector.dx, dy: vector.dy)
+            XCTAssertEqual(frame.map { String(format: "%02x", $0) }.joined(), vector.hex)
+        }
+    }
+
     func testStreamFrames() {
         var decoder = Anymote.FrameDecoder()
         let payload = [UInt8](repeating: 7, count: 128)

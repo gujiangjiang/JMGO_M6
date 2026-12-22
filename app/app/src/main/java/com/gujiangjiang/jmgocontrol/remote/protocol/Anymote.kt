@@ -42,7 +42,9 @@ object Anymote {
      * 注意：发送枚举里不存在的 keycode（如 Android 的 164/176/224/226/227/235/238）会被服务端忽略，
      * 实测还会导致该连接的服务端读取线程异常终止（之后心跳 Fling 收不到 FlingResult，表现为假连接）。
      */
+    const val BTN_MOUSE = 272
     val SUPPORTED_KEYCODES = setOf(
+        BTN_MOUSE,
         3, 4,                          // HOME, BACK
         19, 20, 21, 22, 23,            // DPAD_UP/DOWN/LEFT/RIGHT/CENTER
         24, 25, 26,                    // VOLUME_UP, VOLUME_DOWN, POWER
@@ -68,6 +70,20 @@ object Anymote {
         val d = ld(1, type) + ld(2, data)
         val request = ld(4, d)                     // RequestMessage.data_message
         return frame(ld(2, request))
+    }
+
+    /** MouseEvent 使用 int32，负位移按 protobuf 规范做 64 位符号扩展。 */
+    fun mouseMessage(dx: Int, dy: Int): ByteArray {
+        fun delta(n: Int): ByteArray {
+            if (n >= 0) return varint(n)
+            var v = n.toLong()
+            return ByteArray(10) { i ->
+                val b = if (i == 9) 1 else (v.toInt() and 127) or 128
+                v = v ushr 7
+                b.toByte()
+            }
+        }
+        return frame(ld(2, ld(2, byteArrayOf(8) + delta(dx) + byteArrayOf(16) + delta(dy))))
     }
 
     /** 空 Fling：官方 App 用作心跳 */
