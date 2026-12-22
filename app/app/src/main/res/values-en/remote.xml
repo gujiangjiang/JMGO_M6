@@ -1,0 +1,12 @@
+<resources>
+    <string name="remote_status">Device status</string>
+    <string name="remote_usage">CPU, memory, storage and device info</string>
+    <string name="remote_updated">Every 2 seconds · %1$s</string>
+    <string name="remote_agent_error">Check the remote assistant and network</string>
+    <string name="remote_old_agent">Update the projector assistant to 0.6.0 or later</string>
+    <string name="remote_pin_error">Check the assistant PIN in app settings</string>
+    <string name="remote_dmd">DMD type</string>
+    <string name="remote_fw">Firmware</string>
+    <string name="remote_memory">RAM · Used / total</string>
+    <string name="remote_storage">Storage · Used / total</string>
+</resources>

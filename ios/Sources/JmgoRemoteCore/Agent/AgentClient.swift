@@ -64,6 +64,12 @@ public final class AgentClient {
         request(method: "GET", path: path, body: nil, timeout: timeout, completion: completion)
     }
 
+    public func read(_ path: String) async -> Result {
+        await withCheckedContinuation { continuation in
+            get(path, timeout: 5) { continuation.resume(returning: $0) }
+        }
+    }
+
     public func post(_ path: String, body: Data, timeout: TimeInterval = 300,
                      completion: @escaping (Result) -> Void) {
         request(method: "POST", path: path, body: body, timeout: timeout, completion: completion)

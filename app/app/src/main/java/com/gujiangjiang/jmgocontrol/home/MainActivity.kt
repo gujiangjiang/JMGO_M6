@@ -20,6 +20,7 @@ import com.gujiangjiang.jmgocontrol.core.LabUnlockTracker
 import com.gujiangjiang.jmgocontrol.databinding.ActivityMainBinding
 import com.gujiangjiang.jmgocontrol.remote.connect.RemoteConnectActivity
 import com.gujiangjiang.jmgocontrol.remote.pad.RemotePadActivity
+import com.gujiangjiang.jmgocontrol.remote.status.StatusActivity
 import com.gujiangjiang.jmgocontrol.remote.protocol.AnymoteClient
 import com.gujiangjiang.jmgocontrol.remote.toolbox.RemoteToolboxActivity
 import com.gujiangjiang.jmgocontrol.settings.LocalSettingsActivity
@@ -270,6 +271,7 @@ class MainActivity : BaseActivity() {
                     getString(R.string.entry_toolbox),
                     getString(R.string.entry_toolbox_sub)
                 )
+                entries += Entry("status", R.drawable.ic_info, getString(R.string.remote_status), getString(R.string.remote_usage))
                 if (prefs.labUnlocked) {
                     entries += Entry(
                         "lab",
@@ -379,6 +381,7 @@ class MainActivity : BaseActivity() {
                 }
             }
             "remote" -> openPad()
+            "status" -> startActivity(Intent(this, StatusActivity::class.java))
             "toolbox" -> openToolbox()
             else -> Toast.makeText(this, R.string.wip, Toast.LENGTH_SHORT).show()
         }

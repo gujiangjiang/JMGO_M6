@@ -20,7 +20,10 @@ struct HomeView: View {
                         NavigationLink { ToolboxView() } label: {
                             feature("工具箱", "亮度、截屏与应用推送", "wrench.and.screwdriver")
                         }
-                        Text("使用工具箱前，请在投影仪上开启远程助手。")
+                        NavigationLink { StatusView() } label: {
+                            feature("设备状态", "CPU、内存、存储与设备信息", "chart.bar.fill")
+                        }
+                        Text("使用工具箱或查看实时状态前，请在投影仪上开启远程助手。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)

@@ -111,9 +111,9 @@
             android:windowSoftInputMode="adjustResize"
             android:exported="false" />
 
+        <activity android:name=".remote.status.StatusActivity" android:exported="false" />
         <activity
             android:name=".remote.pad.RemotePadActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <activity

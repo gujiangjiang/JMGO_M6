@@ -1,0 +1,12 @@
+<resources>
+    <string name="remote_status">设备状态</string>
+    <string name="remote_usage">CPU、内存、存储与设备信息</string>
+    <string name="remote_updated">每 2 秒刷新 · %1$s</string>
+    <string name="remote_agent_error">无法读取，请检查远程助手和网络</string>
+    <string name="remote_old_agent">请升级投影仪端远程助手至 0.6.0 或更高版本</string>
+    <string name="remote_pin_error">请在应用设置中检查远程助手 PIN</string>
+    <string name="remote_dmd">DMD 类型</string>
+    <string name="remote_fw">固件版本</string>
+    <string name="remote_memory">内存 RAM · 已用 / 总量</string>
+    <string name="remote_storage">存储 ROM · 已用 / 总量</string>
+</resources>
