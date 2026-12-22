@@ -46,10 +46,10 @@
   - 一键重置安装数量限制（清除系统安装器数据，详见 [install-limit.md](install-limit.md)）；
   - 远程文件管理（浏览投影仪目录、下载文件到手机、从手机上传文件）。
 
-- **界面（Material Design 3 暗色 + iOS HIG 排版规范）**：
+- **界面（Android 原生 Material Design 3 暗色）**：
   - **启动画面**：AndroidX SplashScreen（core-splashscreen），图标 + 深色底，随后无缝进入主页；
   - **侧边栏（NavigationView）**：模式切换（本机/遥控，单选高亮）、页面导航、实验室入口解锁后显示；
-  - **底栏（BottomNavigationView）**：随模式自动切换菜单（本机：主页/一般/高级/系统/设置；遥控：主页/遥控/工具箱/设置）；
+  - **底栏（BottomNavigationView）**：仅本机模式显示主页/一般/高级/系统/设置。遥控模式通过首页功能卡片进入各页；
   - **设计系统**：M3 暗色 tonal 色板（琥珀金主色 + 柔青点缀）、16/18dp 圆角卡片、分区标题
     （label-large 全大写灰字）、按压涟漪反馈、图标圆底（46dp 浅色圆）承载矢量图标；
   - **响应式**：竖屏（手机）单栏列表；横屏/宽屏（投影仪/平板/TV）双栏卡片，遥控面板双窗格（左触控板+D-pad、右功能键）。
@@ -72,7 +72,7 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 1. 从 Releases 或 Actions 构件下载 APK；
 2. 投影仪：U 盘拷贝后用文件管理器安装（或 `adb install -r JMGOControl-x.y.z-system.apk`）；
 3. 手机：直接安装 `standard` 变体；
-4. 首次启动选择模式；投影仪选「本机模式」，手机选「遥控模式」（可随时在应用设置中切换）；
+4. 首次启动时，触屏手机默认进入遥控模式。电视、无触摸屏设备和识别出的 M6 会显示模式选择，可选择「本机模式」。已有模式偏好会保留，也可在侧栏或应用设置中切换（见 `home/MainActivity.onCreate`）；
 5. 投影仪端进入 应用设置 → 开启「远程助手服务」，记下 PIN；
 6. 手机端首次打开工具箱时输入 PIN（一次保存）。
 
@@ -150,7 +150,7 @@ v0.2.5 修复了另一个真正导致“能发现、能收 sysconfig、但所有
 `Anymote.keyMessage()` 把 `KeyEvent` 的字段号写反了（应为 字段1=keycode、字段2=action，
 原实现是 字段1=action、字段2=keycode），设备端把按键全部忽略；同时修正了静音/坚果键/
 一键3D/对焦± 的枚举值（不能直接用 Android keycode，见 remote-control.md §4）。
-若仍无反应：确认状态卡显示「已连接」，且投影仪已开机并与手机处于同一局域网。
+若仍无反应：确认右上角显示目标设备，且投影仪已开机并与手机处于同一局域网。
 
 **Q2：工具箱提示连不上远程助手？**
 遥控面板**不需要**在投影仪安装任何应用（直接使用官方预装遥控服务，与坚果官方
@@ -159,9 +159,9 @@ v0.2.5 修复了另一个真正导致“能发现、能收 sysconfig、但所有
 「远程助手服务」后才能使用。投影仪端的 PIN 可以在 应用设置 → 远程助手服务 中查看。
 
 **Q3：连接流程是什么样的？**
-遥控模式主界面顶部显示设备状态卡（设备名 + IP + 连通状态）。点击卡片进入
-「连接设备」：自动发现或手动输入 IP，连接测试通过后自动返回主界面并更新状态卡；
-之后从主界面进入遥控面板 / 工具箱。未连接时点击这两个入口会自动引导去连接。
+遥控模式首次打开时，点击屏幕中央「连接设备」。弹窗自动搜索 9 秒，可选中发现的投影仪、重连上次设备或输入 IPv4 地址。未发现设备时可以重新扫描。收到投影仪的 `sysconfig` 消息后弹窗关闭，首页显示遥控面板、工具箱与应用设置。点击右上角设备名可重新选择，连接失败或取消不会覆盖上次成功的设备。下次打开时会自动检测上次设备。
+
+实现见 `home/MainActivity.render`、`remote/connect/RemoteConnectActivity` 和 `remote/protocol/AnymoteClient.test`。两端沿用 [Apple TV 遥控器的设备选择流程](https://support.apple.com/zh-cn/108778)，iOS 26 的原生弹窗和本地网络权限见 [iOS 说明](../ios/App/README.md)。工具箱亮度指令取自 `shared/spec/commands.json` 的 `LUMINANCE`，Android 端使用 `HolatekCmd`，可用 `python3 tools/verify_shared_spec.py` 校验。
 
 **Q4：界面语言？**
 应用设置 → 通用 → 语言，可选 跟随系统 / 简体中文 / English。
