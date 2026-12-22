@@ -69,7 +69,7 @@ boolean canInstallApp(...) {
 | 事实 | 说明 |
 |---|---|
 | 阈值 | **10 个**（`const/16 v9, 10`）|
-| 计数来源 | 安装器自己的 SharedPreferences：`/data/data/com.android.packageinstaller/shared_prefs/apps.xml`，键 `list`（逗号分隔包名） |
+| 计数来源 | 安装器自己的 SharedPreferences：实机（Android 7.0，1.0.53）读取的是 **`/data/user_de/0/com.android.packageinstaller/shared_prefs/apps.xml`**（设备加密 de 存储），键 `list`（逗号分隔包名）。等价路径 `/data/data/com.android.packageinstaller/shared_prefs/apps.xml` 写了**不生效**（安装器不读） |
 | 更新不受限 | 包名已在列表中（`alreadyListed`）时直接放行 |
 | 计数会自清理 | 每次检查会把已卸载的包名从列表剔除 |
 | 为什么 adb 能突破 | 限制只写在 **系统安装器 UI** 的代码里；`adb install` 走 `pm`/PackageManagerService，不经过此 Activity |
@@ -96,8 +96,8 @@ adb 可用（userdebug 出厂即授权）时，清空安装器数据即可将计
 ```bash
 adb root
 adb shell pm clear com.android.packageinstaller        # 方式 A：整数据清除
-# 或只删计数文件（root）：
-adb shell rm -f /data/data/com.android.packageinstaller/shared_prefs/apps.xml
+# 或只删计数文件（root，注意实际是 de 存储路径）：
+adb shell rm -f /data/user_de/0/com.android.packageinstaller/shared_prefs/apps.xml
 ```
 
 之后可继续装 10 个；再满时重复。注意：`pm clear` 会强制停止安装器（无副作用，安装器本身无持久状态）。
@@ -141,6 +141,13 @@ python3 tools/verify_ota.py update_jmgo_mod.zip artifacts/certs/testkey.x509.pem
 - 刷后测试：UI 安装第 11、12 个应用应正常进入安装确认界面；`logcat` 里可见
   `PackageInstaller: canInstallApp false`（限制逻辑仍会打印）但**不再拦截**。
 - 回滚：重刷官方 `update_jmgo.zip` 即恢复原状。
+- 实机验证（2026-12-22，IP 10.0.0.135，在 `/system` 原位替换 odex，未重刷整包）：
+  先向 `/data/user_de/0/com.android.packageinstaller/shared_prefs/apps.xml` 写入 10 个已安装包名，
+  用 `am start -a android.intent.action.VIEW -d file:///sdcard/test_install.apk -t application/vnd.android.package-archive`
+  触发系统安装器：
+  - 原始 odex（sha256 `21cf269a…`）：日志 `canInstallApp false`，界面显示「安装失败,应用过多，请先卸载其他应用！」；
+  - 补丁 odex（sha256 `7b08f3db…`）：日志 `canInstallApp true`，正常进入安装确认界面（「要安装此应用吗？」+ 安装/取消）。
+  验证后已恢复原 `apps.xml` 并删除测试 APK；原始 odex 备份在设备 `/data/local/tmp/installfix_backup/PackageInstaller.odex.orig`。
 
 ## 5. 备注
 
