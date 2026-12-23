@@ -87,7 +87,9 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 
 - 本机无 Android 环境也可构建：推送到 `main`（改动 `app/**`）自动触发
   [Build APK](../.github/workflows/android.yml) 工作流；
-- 打 tag（形如 `app-v0.2.0`）会自动创建 GitHub Release 并附上两个 APK；
+- **双端发布**：确认两端版本号后，从已推送的提交创建新标签并推送（例如 `git tag app-v0.11.0`，再执行 `git push origin app-v0.11.0`）。无需提前在网页创建 Release；
+- [Build APK](../.github/workflows/android.yml) 的 `ios` 任务调用 [iOS Core](../.github/workflows/ios.yml)，与 Android 并行构建同一标签。两端成功后，`release` 任务校验产物并创建 GitHub Release，附上 `standard.apk`、`system.apk`、按 iOS 实际版本命名的 `unsigned.ipa` 和 `SHA256SUMS.txt`。IPA 安装前需自行签名；
+- **发布演练**：在 Actions → Build APK → Run workflow 勾选 `preview_release`，或执行 `gh workflow run android.yml --ref main -f preview_release=true`。成功后可下载 `release-preview` 核对四个附件，不会创建标签或发布版本；
 - 工作流会拉取 AOSP 公开 testkey 并与仓库内 `artifacts/certs/testkey.x509.pem`
   做公钥比对，确保与官方 ROM 平台证书一致后才签名；
 - 手动本地构建：`cd app && gradle assembleStandardRelease assembleSystemRelease`
