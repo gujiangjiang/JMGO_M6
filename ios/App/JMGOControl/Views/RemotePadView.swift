@@ -73,8 +73,14 @@ struct RemotePadView: View {
                 Text("触控板").tag(1)
                 Text("鼠标").tag(2)
             }.pickerStyle(.segmented)
-            if mode == 0 {
-                Grid(horizontalSpacing: 10, verticalSpacing: 6) {
+            Color.clear.frame(height: 180).overlay {
+                if mode == 0 { directions } else { touchpad }
+            }
+        }.frame(maxWidth: .infinity)
+    }
+
+    private var directions: some View {
+                Grid(horizontalSpacing: 8, verticalSpacing: 6) {
                     GridRow { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]); arrow("chevron.up", "上", Keycode.dpadUp) }
                     GridRow {
                         arrow("chevron.left", "左", Keycode.dpadLeft)
@@ -82,21 +88,21 @@ struct RemotePadView: View {
                         arrow("chevron.right", "右", Keycode.dpadRight)
                     }
                     GridRow { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]); arrow("chevron.down", "下", Keycode.dpadDown) }
-                }.frame(maxWidth: .infinity, minHeight: 182)
-            } else { touchpad }
-        }
+                }
     }
 
     private func arrow(_ icon: String, _ label: String, _ key: Int) -> some View {
         Button { sendKey(key) } label: {
-            Image(systemName: icon).font(.title3).frame(width: 58, height: 46)
-        }.buttonStyle(.glass).accessibilityLabel(label)
+            Image(systemName: icon).font(.system(size: 20, weight: .medium))
+                .frame(width: 68, height: 54)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .contentShape(Capsule())
+        }.buttonStyle(.plain).accessibilityLabel(label)
     }
 
     private var touchpad: some View {
         RoundedRectangle(cornerRadius: Design.corner, style: .continuous)
             .fill(.ultraThinMaterial)
-            .frame(height: 180)
             .overlay(RoundedRectangle(cornerRadius: Design.corner, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.25), lineWidth: 0.6))
             .overlay(
@@ -262,17 +268,39 @@ struct TextInputSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack {
+            VStack(alignment: .leading, spacing: 12) {
                 Text("请先选中投影仪上的输入框，再发送文字。")
+                    .font(.subheadline).foregroundStyle(.secondary)
                 if failed { Text("连接已断开，文字未发送。请重连后重试。").foregroundStyle(.red) }
-                TextEditor(text: $text)
-                    .focused($focused)
-                    .frame(minHeight: 120)
-                    .glassCard(cornerRadius: Design.corner)
-                    .padding(Design.pad)
-                Spacer()
+                VStack(spacing: 8) {
+                    TextEditor(text: $text)
+                        .scrollContentBackground(.hidden)
+                        .focused($focused)
+                        .accessibilityLabel("发送到投影仪的文字")
+                        .overlay(alignment: .topLeading) {
+                            if text.isEmpty {
+                                Text("输入文字…").foregroundStyle(.tertiary)
+                                    .padding(.horizontal, 5).padding(.top, 8).allowsHitTesting(false)
+                            }
+                        }
+                    Divider()
+                    HStack {
+                        Button("清空", systemImage: "xmark.circle") { text = ""; focused = true }
+                            .disabled(text.isEmpty)
+                        Spacer()
+                        Text("\(text.count) 字").monospacedDigit().foregroundStyle(.secondary)
+                    }.font(.subheadline).padding(.horizontal, 4)
+                }
+                .padding(12)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Design.corner))
+                .clipShape(RoundedRectangle(cornerRadius: Design.corner))
+                .frame(maxHeight: 300)
+                Spacer(minLength: 0)
             }
+            .padding(Design.pad)
+            .background(BackgroundMaterial())
             .navigationTitle("文本输入")
+            .navigationBarTitleDisplayMode(.inline)
             .onAppear { focused = true }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
