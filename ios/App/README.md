@@ -32,17 +32,17 @@ ios/
     └── Views/                    # Home / Connect / RemotePad / Toolbox / Settings
 ```
 
+## 下载 IPA
+
+打开 [Actions → iOS Core](https://github.com/gujiangjiang/JMGO_M6/actions/workflows/ios.yml)，选择更新工作流后成功的运行记录，在 **Artifacts** 下载 `JMGOControl-unsigned`，解压外层 ZIP 得到 `JMGOControl-unsigned.ipa`。也可以点击 **Run workflow** 手动构建。该包面向 iOS 26 及以上真机，安装前需要使用自己的证书和描述文件签名。
+
 ## 在 Xcode 中构建
 
-1. 新建 Xcode iOS App 工程，语言选 Swift，界面选 SwiftUI。
-2. 把 `App/JMGOControl/` 下源文件拖入工程（保持目录结构）。
-3. 添加本地 Swift Package：`File → Add Package Dependencies → Add Local…`，选 `ios/`（即 `JmgoRemoteCore`）。
-4. 把 `shared/spec/commands.json` 加入 **Copy Bundle Resources**。`ToolboxView` 读取 `LUMINANCE` 的服务号与命令码；缺失时会提示并隐藏亮度滑块。
-5. SwiftUI App 的 Deployment Target 设 **iOS 26.0**（Xcode 26+）；核心包保留独立的最低版本。
-6. 用仓库内 `Info.plist`（已含局域网/相册权限）。
-7. 真机 UDP 广播发现需要 Apple 批准的 Multicast Networking 权限，并在签名配置中启用 `com.apple.developer.networking.multicast`。没有此权限时，可在允许本地网络访问后输入投影仪 IP 直连。
+1. 安装 Xcode 26+ 和 XcodeGen，在 `ios/` 下运行 `xcodegen generate`，打开生成的 `JMGOControl.xcodeproj`。
+2. `project.yml` 已配置本地 `JmgoRemoteCore` 包、`Info.plist` 和亮度控制所需的 `shared/spec/commands.json`。在 Signing & Capabilities 中选择开发团队并按需修改 Bundle ID。
+3. 真机 UDP 广播发现需要 Apple 批准的 Multicast Networking 权限，并在签名配置中启用 `com.apple.developer.networking.multicast`。没有此权限时，可在允许本地网络访问后输入投影仪 IP 直连。
 
-`Views/HomeView.swift` 只在收到 `sysconfig` 后显示功能菜单；点右上角设备名可重新选择。`Views/ConnectView.swift` 搜索 9 秒后停止，保留上次设备和手动连接。交互参考 [Apple TV 遥控器的设备选择流程](https://support.apple.com/zh-cn/108778)。`.github/workflows/ios.yml` 使用 iPhoneOS SDK 对 App 做类型检查，未签名或生成 IPA。
+`Views/HomeView.swift` 只在收到 `sysconfig` 后显示功能菜单；点右上角设备名可重新选择。`Views/ConnectView.swift` 搜索 9 秒后停止，保留上次设备和手动连接。交互参考 [Apple TV 遥控器的设备选择流程](https://support.apple.com/zh-cn/108778)。
 
 ## iOS 26 液态玻璃
 
