@@ -111,6 +111,10 @@
     "en": "Settings & remote tool for JMGO M6",
     "zh": "JMGO M6 设置与遥控工具"
   },
+  "appearance": {
+    "en": "Appearance",
+    "zh": "外观"
+  },
   "arrow_down": {
     "en": "Down",
     "zh": "下"
@@ -1338,6 +1342,14 @@
   "text_send": {
     "en": "Send",
     "zh": "发送"
+  },
+  "theme_dark": {
+    "en": "Dark",
+    "zh": "深色"
+  },
+  "theme_light": {
+    "en": "Light",
+    "zh": "浅色"
   },
   "timeout": {
     "en": "Connection timed out",

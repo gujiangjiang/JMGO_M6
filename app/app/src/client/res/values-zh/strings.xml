@@ -7,6 +7,7 @@
     <string name="about_title">关于坚果遥控</string>
     <string name="agent_pin_title">远程助手 PIN</string>
     <string name="app_name">坚果遥控</string>
+    <string name="appearance">外观</string>
     <string name="arrow_down">下</string>
     <string name="arrow_left">左</string>
     <string name="arrow_right">右</string>
@@ -153,6 +154,8 @@
     <string name="tb_shot_preview">投影仪屏幕截图</string>
     <string name="tb_shot_working">正在截屏…</string>
     <string name="tb_working">处理中…</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_light">浅色</string>
     <string name="timeout">连接无响应</string>
     <string name="unreachable">无法连接到设备</string>
 </resources>

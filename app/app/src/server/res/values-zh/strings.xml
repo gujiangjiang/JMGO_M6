@@ -21,6 +21,7 @@
     <string name="agent_regen">重新生成</string>
     <string name="agent_sub_on">PIN %1$s · 端口 9399 · 长按可管理 PIN</string>
     <string name="app_name">坚果投影管家</string>
+    <string name="appearance">外观</string>
     <string name="as_about_section">关于</string>
     <string name="as_about_title">关于</string>
     <string name="as_agent">远程助手服务</string>
@@ -112,6 +113,8 @@
     <string name="sys_update_sub">检测更新、在线/本地升级、还原出厂</string>
     <string name="sys_wifi">无线网络</string>
     <string name="sys_wifi_sub">开关、扫描并连接附近 Wi-Fi、添加网络</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_light">浅色</string>
     <string name="up_check">检查更新</string>
     <string name="up_check_fail">检查更新失败：%1$s</string>
     <string name="up_checking">正在检查更新…</string>

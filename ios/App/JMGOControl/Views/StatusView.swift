@@ -90,7 +90,7 @@ struct StatusView: View {
     private func meter(_ title: String, _ percent: Int?, _ detail: String?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             LabeledContent(title, value: percent.map { "\($0)%" } ?? "—")
-            if let percent { ProgressView(value: Double(percent), total: 100).tint(.teal) }
+            if let percent { ProgressView(value: Double(percent), total: 100).tint(Design.accentSecondary) }
             if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
         }.padding(.vertical, 6)
     }

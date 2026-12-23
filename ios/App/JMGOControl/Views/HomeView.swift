@@ -27,7 +27,7 @@ struct HomeView: View {
                                 Label(L("entry_connect"), systemImage: "wifi").font(.headline)
                                     .padding(.horizontal, 24).padding(.vertical, 6)
                             }
-                            .buttonStyle(.glassProminent).tint(Design.accent).foregroundStyle(.black)
+                            .buttonStyle(.glassProminent).tint(Design.accent).foregroundStyle(Design.onAccent)
                             Text(device.hasDevice ? L("offline_name", device.name) : L("entry_connect_sub"))
                                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         }
@@ -55,7 +55,7 @@ struct HomeView: View {
 
 struct BackgroundMaterial: View {
     var body: some View {
-        LinearGradient(colors: [Design.accent.opacity(0.20), .clear, Design.accentSecondary.opacity(0.22)],
+        LinearGradient(colors: [Design.accent.opacity(0.10), .clear, Design.accentSecondary.opacity(0.12)],
                        startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
     }
 }

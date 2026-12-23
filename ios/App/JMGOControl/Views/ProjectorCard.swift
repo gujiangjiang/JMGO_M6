@@ -46,7 +46,7 @@ struct ProjectorCard: View {
                         Text(state).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }.multilineTextAlignment(.center).frame(maxHeight: .infinity)
                     Button(L("live_title"), action: start).buttonStyle(.glassProminent).tint(Design.accent)
-                        .foregroundStyle(.black).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(Design.onAccent).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.7)
                         .frame(height: g.size.height / 3)
                 }.frame(width: g.size.width / 3)
             }

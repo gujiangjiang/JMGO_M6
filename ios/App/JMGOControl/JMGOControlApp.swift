@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct JMGOControlApp: App {
     @AppStorage("language") private var language = "system"
+    @AppStorage("appearance") private var appearance = "system"
     @StateObject private var device = RemoteDeviceModel()
     @StateObject private var settings = SettingsStore(AppSettings())
 
@@ -10,6 +11,7 @@ struct JMGOControlApp: App {
         WindowGroup {
             ContentView()
                 .id(language)
+                .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
                 .environment(\.locale, Locale(identifier: Language.current == "zh" ? "zh-Hans" : "en"))
                 .environmentObject(device)
                 .environmentObject(settings)

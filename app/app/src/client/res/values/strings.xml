@@ -7,6 +7,7 @@
     <string name="about_title">About JMGO Remote</string>
     <string name="agent_pin_title">Remote assistant PIN</string>
     <string name="app_name">JMGO Remote</string>
+    <string name="appearance">Appearance</string>
     <string name="arrow_down">Down</string>
     <string name="arrow_left">Left</string>
     <string name="arrow_right">Right</string>
@@ -153,6 +154,8 @@
     <string name="tb_shot_preview">Projector screenshot</string>
     <string name="tb_shot_working">Capturing…</string>
     <string name="tb_working">Working…</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
     <string name="timeout">Connection timed out</string>
     <string name="unreachable">Cannot connect to the device</string>
 </resources>

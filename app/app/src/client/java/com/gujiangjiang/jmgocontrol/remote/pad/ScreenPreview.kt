@@ -133,6 +133,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         fun button(row: LinearLayout, code: Int, icon: Int, label: Int, angle: Float = 0f) {
             val view = ImageButton(host).apply {
                 setImageResource(icon)
+                setColorFilter(android.graphics.Color.WHITE)
                 rotation = angle
                 contentDescription = host.getString(label)
                 background = android.graphics.drawable.GradientDrawable().apply {

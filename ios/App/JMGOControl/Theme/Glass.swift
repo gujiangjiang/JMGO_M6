@@ -20,7 +20,7 @@ struct GlassCardModifier: ViewModifier {
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(
-                        LinearGradient(colors: [Color.white.opacity(0.5), Color.white.opacity(0.05)],
+                        LinearGradient(colors: [Design.outline, Design.outline.opacity(0.4)],
                                        startPoint: .top, endPoint: .bottom),
                         lineWidth: 0.6
                     )
@@ -49,6 +49,6 @@ struct GlassIcon: View {
             .foregroundStyle(.primary)
             .frame(width: size, height: size)
             .background(.thinMaterial, in: Circle())
-            .overlay(Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.5))
+            .overlay(Circle().strokeBorder(Design.outline, lineWidth: 0.5))
     }
 }

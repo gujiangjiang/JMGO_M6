@@ -5,6 +5,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @AppStorage("language") private var language = "system"
+    @AppStorage("appearance") private var appearance = "system"
     @State private var showAbout = false
     @State private var editPin = false
 
@@ -12,6 +13,11 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section(L("as_general_section")) {
+                    Picker(L("appearance"), selection: $appearance) {
+                        Text(L("lang_system")).tag("system")
+                        Text(L("theme_light")).tag("light")
+                        Text(L("theme_dark")).tag("dark")
+                    }
                     Picker(L("as_lang"), selection: $language) {
                         Text(L("lang_system")).tag("system")
                         Text(L("lang_zh")).tag("zh")

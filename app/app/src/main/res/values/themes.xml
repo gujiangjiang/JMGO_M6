@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.JmgoControl" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.JmgoControl" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- M3 色彩 token -->
         <item name="colorPrimary">@color/accent</item>
         <item name="colorOnPrimary">@color/on_accent</item>
@@ -23,7 +23,8 @@
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:windowAnimationStyle">@style/JmgoWindowAnim</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_bars</item>
 
         <!-- 组件默认样式 -->
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.Jmgo.Alert</item>

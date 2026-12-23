@@ -21,6 +21,7 @@
     <string name="agent_regen">Regenerate</string>
     <string name="agent_sub_on">PIN %1$s · port 9399 · long-press to manage PIN</string>
     <string name="app_name">JMGO Projector Manager</string>
+    <string name="appearance">Appearance</string>
     <string name="as_about_section">About</string>
     <string name="as_about_title">About</string>
     <string name="as_agent">Remote assistant service</string>
@@ -112,6 +113,8 @@
     <string name="sys_update_sub">Check update, online/local upgrade, factory reset</string>
     <string name="sys_wifi">Wi-Fi</string>
     <string name="sys_wifi_sub">Toggle, scan and connect Wi-Fi, add network</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
     <string name="up_check">Check for updates</string>
     <string name="up_check_fail">Check failed: %1$s</string>
     <string name="up_checking">Checking…</string>

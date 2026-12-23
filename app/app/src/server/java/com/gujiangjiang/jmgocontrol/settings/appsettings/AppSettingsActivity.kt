@@ -47,6 +47,7 @@ class AppSettingsActivity : BaseActivity() {
         }
         b.rowRepo.setOnClickListener { About.openRepo(this) }
         b.rowAbout.setOnClickListener { About.show(this) }
+        com.gujiangjiang.jmgocontrol.ui.Appearance.bind(b.rowAppearance, b.appearanceValue)
         b.rowLang.setOnClickListener { chooseLanguage(prefs) }
         render()
     }

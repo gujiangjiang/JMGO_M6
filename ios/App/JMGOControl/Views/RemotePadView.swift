@@ -109,7 +109,7 @@ struct RemotePadView: View {
         RoundedRectangle(cornerRadius: Design.corner, style: .continuous)
             .fill(.ultraThinMaterial)
             .overlay(RoundedRectangle(cornerRadius: Design.corner, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.25), lineWidth: 0.6))
+                .strokeBorder(Design.outline, lineWidth: 0.6))
             .overlay(
                 VStack(spacing: 4) {
                     Image(mode == 2 ? "pad_mouse" : "pad_touch").resizable().frame(width: 28, height: 28)

@@ -13,6 +13,7 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.gujiangjiang.jmgocontrol.ui.Appearance.applyToApp(this)
         applyLang(AppPrefs(this).lang)
     }
 
