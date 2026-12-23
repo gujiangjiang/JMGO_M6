@@ -46,7 +46,7 @@ def main() -> int:
                 errors.append(f'{transport.name} 与 preview.json {key}={value} 不一致')
         panel = view.read_text(encoding='utf-8')
         if preview['streamOnly'] and ('AgentClient' in panel or 'fallback' in panel or
-                                      not re.search(r'\.(video|frames)\(', panel)):
+                                      not re.search(r'\.(video|frames|pixelBuffers)\(', panel)):
             errors.append(f'{view.name} 应直接使用 ADB 视频流')
     mouse = json.loads((SPEC / 'mouse.json').read_text(encoding='utf-8'))
     if read_kotlin_constants(JAVA / 'remote/protocol/Anymote.kt').get('BTN_MOUSE') != str(mouse['button']):

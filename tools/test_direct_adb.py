@@ -49,7 +49,7 @@ precondition(ProjectorDisplay("init=1280x720 cur=720x1280 app=720x1200")?.videoS
 precondition(ProjectorDisplay("cur=1024x768")?.videoSize(hd: false) == "720x540")
 precondition(ProjectorDisplay("cur=0x100") == nil)
 for hd in [false, true] {
-    let decoder = LiveDecoder { precondition($0.width == 96 && $0.height == 64) }
+    let decoder = LiveDecoder { precondition(CVPixelBufferGetWidth($0) == 96 && CVPixelBufferGetHeight($0) == 64) }
     try await client.streamVideo(hd: hd, consume: decoder.append)
     precondition(decoder.count > 0)
     try decoder.finish()
