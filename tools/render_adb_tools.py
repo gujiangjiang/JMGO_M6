@@ -20,11 +20,11 @@ printf OK''',
     'upload': '''set -C
 tmp=@temp@
 trap 'rm -f "$tmp"' EXIT
-head -c @size@ > "$tmp" && [ "$(stat -c %s "$tmp")" = @size@ ] && mv -n "$tmp" @path@ && [ ! -e "$tmp" ] && printf OK''',
+if [ -x /system/bin/busybox ]; then /system/bin/busybox head -c @size@; else head -c @size@; fi > "$tmp" && [ "$(stat -c %s "$tmp")" = @size@ ] && mv -n "$tmp" @path@ && [ ! -e "$tmp" ] && printf OK''',
     'install': '''set -C
 tmp=@temp@
 trap 'rm -f "$tmp"' EXIT
-head -c @size@ > "$tmp" && [ "$(stat -c %s "$tmp")" = @size@ ] && pm install -r "$tmp"''',
+if [ -x /system/bin/busybox ]; then /system/bin/busybox head -c @size@; else head -c @size@; fi > "$tmp" && [ "$(stat -c %s "$tmp")" = @size@ ] && pm install -r "$tmp"''',
     'resetInstaller': '''pm clear com.android.packageinstaller''',
     'packages': '''pm list packages -3 && echo :system && pm list packages -s && echo :disabled && pm list packages -d && echo :end''',
     'details': '''dumpsys package @package@ | grep -E '^[[:space:]]*(versionName|versionCode|firstInstallTime|lastUpdateTime)='
