@@ -29,19 +29,23 @@ jobs:
 
       # 跨端可复用逻辑层：swift build 验证编译
       - name: Build JmgoRemoteCore
+        id: core
         working-directory: ios
         run: swift build
 
       # 纯逻辑自测（Anymote 编解码 / 能力判定 / 命令码 JSON 加载）
       - name: Test JmgoRemoteCore
+        id: tests
         working-directory: ios
         run: swift test
 
       # 共享 JSON 规格与 Android 常量一致性校验
       - name: Verify shared spec vs Android
+        id: spec
         run: python3 tools/verify_shared_spec.py
 
       - name: Build unsigned iOS 26 app
+        id: app
         working-directory: ios
         run: |
           command -v xcodegen || brew install xcodegen
@@ -51,6 +55,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO build
 
       - name: Package unsigned IPA
+        id: package
         working-directory: ${{ runner.temp }}
         run: |
           mkdir Payload
@@ -62,8 +67,33 @@ jobs:
           zip -qry JMGOControl-unsigned.ipa Payload
 
       - name: Upload unsigned IPA
+        id: upload
         uses: actions/upload-artifact@v7
         with:
           name: JMGOControl-unsigned
           path: ${{ runner.temp }}/JMGOControl-unsigned.ipa
           if-no-files-found: error
+
+      - name: Write iOS build summary
+        if: always()
+        env:
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          {
+            echo '## JMGOControl · iOS 26 Release'
+            echo
+            echo '| 步骤 | 结果 |'
+            echo '| --- | --- |'
+            echo '| JmgoRemoteCore 编译 | ${{ steps.core.outcome }} |'
+            echo '| Swift 单元测试 | ${{ steps.tests.outcome }} |'
+            echo '| 共享规格与 Android 一致性校验 | ${{ steps.spec.outcome }} |'
+            echo '| iOS App 构建 | ${{ steps.app.outcome }} |'
+            echo '| IPA 打包 | ${{ steps.package.outcome }} |'
+            echo '| IPA 上传 | ${{ steps.upload.outcome }} |'
+            if [[ -n "$ARTIFACT_URL" ]]; then
+              echo
+              echo "[下载 JMGOControl-unsigned.ipa（ZIP 压缩包）]($ARTIFACT_URL)"
+              echo
+              echo 'IPA 未签名，安装前需自行签名。'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
