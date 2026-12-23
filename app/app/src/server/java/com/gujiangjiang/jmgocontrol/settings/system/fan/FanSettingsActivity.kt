@@ -46,8 +46,9 @@ class FanSettingsActivity : BaseActivity() {
         for ((v, label) in levels) {
             val value = if (current == v) getString(R.string.on) else null
             rows.addRow(R.drawable.ic_fan, label, null, value, onClick = {
-                api?.set(HolatekCmd.SVC_DLP, HolatekCmd.FAN_SPEED, v)
-                Toast.makeText(this, label, Toast.LENGTH_SHORT).show()
+                val ok = api?.set(HolatekCmd.SVC_DLP, HolatekCmd.FAN_SPEED, v) != null &&
+                    api?.get(HolatekCmd.SVC_DLP, HolatekCmd.FAN_SPEED) == v
+                Toast.makeText(this, if (ok) label else getString(R.string.m6_failed), Toast.LENGTH_SHORT).show()
                 render()
                 Unit
             })

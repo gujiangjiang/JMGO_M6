@@ -80,6 +80,12 @@ class LocalSettingsActivity : BaseActivity() {
             PAGE_ADVANCED -> SettingsPages.advanced()
             PAGE_LAB -> SettingsPages.lab()
             else -> SettingsPages.general()
+        }.map { spec ->
+            when {
+                spec.id != "luminance" || HolatekApi.supportsM6Modes -> spec
+                HolatekApi.isM6 -> spec.copy(kind = Kind.INFO, options = emptyList(), subtitle = null)
+                else -> spec.copy(kind = Kind.SLIDER, options = emptyList(), subtitle = null, risky = false)
+            }
         }
         val inflater = LayoutInflater.from(this)
         for (spec in specs) {
@@ -226,7 +232,12 @@ class LocalSettingsActivity : BaseActivity() {
     /** 风险设置：应用后弹倒计时确认，超时自动恢复原值 */
     private fun applyWithRevert(spec: SettingSpec, newValue: Int) {
         val old = api?.get(spec.service, spec.cmd)
-        api?.set(spec.service, spec.cmd, newValue)
+        val result = api?.set(spec.service, spec.cmd, newValue)
+        if (spec.id == "luminance" && (result == null || api?.get(spec.service, spec.cmd) != newValue)) {
+            refreshRow(spec)
+            Toast.makeText(this, R.string.m6_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
         var confirmed = false
         var remain = REVERT_SECONDS
 

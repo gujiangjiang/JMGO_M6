@@ -6,7 +6,7 @@
     { "name": "SVC_UPDATE", "id": 2, "desc": "系统升级" }
   ],
   "commands": [
-    { "name": "LUMINANCE", "service": 0, "code": 100, "kind": "range", "min": 0, "max": 100, "desc": "光机亮度" },
+    { "name": "LUMINANCE", "service": 0, "code": 100, "kind": "enum", "desc": "光机亮度模式：0 自动、1 低、2 中、3 高；4 用户模式仅识别" },
     { "name": "CONTRAST", "service": 0, "code": 101, "kind": "range", "min": 0, "max": 100, "desc": "对比度" },
     { "name": "VIDEO_MODE", "service": 0, "code": 102, "kind": "enum", "desc": "图像模式" },
     { "name": "ASPECT_RATIO", "service": 0, "code": 103, "kind": "enum", "desc": "画面比例" },

@@ -3,7 +3,7 @@
   "note": "kind 枚举：SLIDER/LIST/SWITCH/ACTION/INFO/RGB。risky=应用后 15 秒倒计时回退；doubleConfirm=点击前二次确认。isAudio 项走 AudioManager 而非 Holatek 命令码。",
   "pages": {
     "general": [
-      { "id": "luminance", "title": "光机亮度", "subtitle": "受最低亮度阈值保护（阈值可在应用设置中调整）", "cmd": 100, "kind": "SLIDER", "min": 0, "max": 100 },
+      { "id": "luminance", "title": "光机亮度", "subtitle": "自动模式根据供电和电量调节", "cmd": 100, "kind": "LIST", "options": [["自动", 0], ["低", 1], ["中", 2], ["高", 3]], "risky": true },
       { "id": "contrast", "title": "对比度", "cmd": 101, "kind": "SLIDER", "min": 0, "max": 100 },
       { "id": "video_mode", "title": "图像模式", "cmd": 102, "kind": "LIST", "options": [["亮度", 0], ["游戏", 1], ["电影", 2], ["PC", 3], ["用户", 4]] },
       { "id": "trap_auto", "title": "自动梯形校正", "subtitle": "关闭后需手动校正（风险：画面可能变化）", "cmd": 105, "kind": "SWITCH", "options": [["关", 0], ["开", 1]], "risky": true },

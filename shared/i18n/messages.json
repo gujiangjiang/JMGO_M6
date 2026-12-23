@@ -1,8 +1,8 @@
 {
   "m6_controls": {"zh":"投影仪设置","en":"Projector settings"},
   "m6_sub": {"zh":"亮度、风扇、声音、自启动、屏保和系统页面","en":"Lamp, fan, audio, startup, screen saver and system pages"},
-  "m6_read": {"zh":"直调适用于 M6 1.0.53，写入后会回读。光机亮度仅显示原始值，0 的含义尚未确认。","en":"Direct controls require M6 1.0.53. Changes are checked after writing. Lamp brightness is read-only. The meaning of 0 is unknown."},
-  "m6_lamp_raw": {"zh":"光机亮度（原始值，只读）：%1$d","en":"Lamp brightness (raw, read-only): %1$d"},
+  "m6_read": {"zh":"适用于 M6 1.0.53，写入后回读档位。自动亮度根据供电和电量调节，自动风扇根据温度调节。手动低档可能影响散热。","en":"M6 1.0.53 only. Modes are read back after changes. Auto brightness follows power and battery level. Auto fan follows temperature. Low fan speed may reduce cooling."},
+  "m6_lamp_modes": {"zh":"自动|低|中|高","en":"Auto|Low|Medium|High"},
   "m6_sound": {"zh":"声音模式","en":"Sound mode"},
   "m6_modes": {"zh":"标准|电影|音乐|新闻|用户","en":"Standard|Movie|Music|News|Custom"},
   "m6_output": {"zh":"声音输出通道","en":"Audio channels"},

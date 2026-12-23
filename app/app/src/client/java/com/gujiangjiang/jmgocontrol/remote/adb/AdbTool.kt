@@ -118,14 +118,14 @@ internal class AdbTool private constructor(val service: String, val timeout: Lon
             return lines.mapNotNull { line ->
                 val key = line.substringBefore('=')
                 val value = line.substringAfter('=').toIntOrNull(16) ?: return@mapNotNull null
-                if (key == "lamp" || key in AdbCommands.controls) key to value else null
+                if (key in AdbCommands.controls) key to value else null
             }.toMap()
         }
 
         fun adjust(adb: DirectAdb, key: String, value: Int) {
             val (command, allowed) = AdbCommands.controls.getValue(key)
             require(value in allowed)
-            check(key in settings(adb))
+            check(settings(adb)[key] in allowed)
             check(adb.text(command.replace("@value@", value.toString())) == "OK")
             check(settings(adb)[key] == value)
         }

@@ -73,12 +73,15 @@ try await client.install(Data(repeating: 1, count: 4100))
 do { try await client.resetInstaller(); fatalError("failed reset accepted") } catch ADBError.response {}
 let settings = try await client.projectorSettings()
 precondition(settings["fan"] == 0 && settings["lamp"] == 0 && settings["sleep"] == 1)
-precondition(DirectADB.choices["fan"] == [0, 1, 2, 3] && DirectADB.choices["lamp"] == nil)
-do { try await client.adjust("lamp", value: 80); fatalError("read-only lamp") } catch ADBError.response {}
+precondition(DirectADB.choices["fan"] == [0, 1, 2, 3] && DirectADB.choices["lamp"] == [0, 1, 2, 3])
+for value in [4, 80] {
+    do { try await client.adjust("lamp", value: value); fatalError("invalid lamp") } catch ADBError.response {}
+}
 do { try await client.adjust("fan", value: 9); fatalError("invalid fan") } catch ADBError.response {}
 let startup = try await client.startup()
 precondition(startup["demo.app/.Receiver"] == false)
 try await client.adjust("fan", value: 2)
+try await client.adjust("lamp", value: 0)
 try await client.openPage("update")
 do { _ = try DirectADB.quoted("/sdcard/../data"); fatalError("invalid file") } catch ADBError.response {}
 do { _ = try await client.screenshot(); fatalError("invalid checksum accepted") }
@@ -155,6 +158,9 @@ class DirectTest(unittest.TestCase):
                 'before': (b'exec:[', b'fan=00000000\nEND\n'),
                 'adjust': (b'exec:[', b'OK'),
                 'after': (b'exec:[', b'fan=00000002\nEND\n'),
+                'lampBefore': (b'exec:[', b'lamp=00000002\nEND\n'),
+                'lampAuto': (b'exec:[', b'OK'),
+                'lampAfter': (b'exec:[', b'lamp=00000000\nEND\n'),
                 'page': (b'exec:am start -W -n com.jmgo.update/.HolaUpdateActivity', b'Status: ok\n'),
             }
             for stream, key in enumerate(['capture', 'capture', 'status', 'status', 'video', 'videoHD', *tools, 'capture'], 1):
@@ -166,6 +172,8 @@ class DirectTest(unittest.TestCase):
                 if stream == 4:
                     self.send('CLSE', 10, stream - 1)
                 self.send('OKAY', 10, stream)
+                if key == 'lampAuto':
+                    self.assertIn(b'holatekos_mananger 2 i32 0 i32 100 i32 0 ', service)
                 if key == 'adjust':
                     self.assertIn(b'holatekos_mananger 2 i32 0 i32 112 i32 2 ', service)
                 if key in ('upload', 'install'):

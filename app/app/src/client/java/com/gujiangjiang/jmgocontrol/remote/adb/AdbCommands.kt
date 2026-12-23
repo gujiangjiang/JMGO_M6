@@ -11,7 +11,8 @@ internal object AdbCommands {
     const val details = "exec:dumpsys package @package@ | grep -E '^[[:space:]]*(versionName|versionCode|firstInstallTime|lastUpdateTime)='\npm path @package@ | while IFS= read -r apk; do stat -c 'bytes=%s' \"\${apk#package:}\"; done"
     const val change = "exec:pm list packages -3 @package@ | grep -Fxq 'package:@package@' && pm @action@ @package@ || echo FAILED"
     const val logs = "exec:logcat -v threadtime -b @buffer@ -T 150 '*:@level@'"
-    const val setFan = "exec:[ \"\$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"\$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 0 i32 112 i32 @value@ | grep -q '^Result: Parcel(00000000 00000001 ' && printf OK"
+    const val setFan = "exec:[ \"\$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"\$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 0 i32 112 i32 @value@ | grep -q '^Result: Parcel(00000000 0000000[01] ' && printf OK"
+    const val setLamp = "exec:[ \"\$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"\$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 0 i32 100 i32 @value@ | grep -q '^Result: Parcel(00000000 00000001 ' && printf OK"
     const val setSound = "exec:[ \"\$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"\$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 1 i32 404 i32 @value@ | grep -q '^Result: Parcel(00000000 ' && printf OK"
     const val setSpdif = "exec:[ \"\$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"\$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 1 i32 408 i32 @value@ | grep -q '^Result: Parcel(00000000 ' && printf OK"
     const val setOutput = "exec:[ \"\$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"\$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 1 i32 421 i32 @value@ | grep -q '^Result: Parcel(00000000 ' && printf OK"
@@ -31,6 +32,7 @@ internal object AdbCommands {
     const val bootChange = "exec:[ \"\$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"\$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\npm list packages -3 @pkg@ | grep -Fxq 'package:@pkg@' && dumpsys package @pkg@ | sed -n '/^      android.intent.action.BOOT_COMPLETED:\$/,/^      [^ ]/p' | /system/bin/busybox awk 'NF==2 {print \$2}'  | grep -Fxq '@component@' && pm @action@ '@component@'"
     val controls = mapOf(
         "fan" to (setFan to listOf(0, 1, 2, 3)),
+        "lamp" to (setLamp to listOf(0, 1, 2, 3)),
         "sound" to (setSound to listOf(0, 1, 2, 3, 4)),
         "spdif" to (setSpdif to listOf(0, 1, 2, 3)),
         "output" to (setOutput to listOf(0, 1)),

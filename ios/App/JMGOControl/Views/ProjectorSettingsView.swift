@@ -33,7 +33,7 @@ struct ProjectorSettingsView: View {
                 }
             } label: {
                 LabeledContent(title, value: options.firstIndex(of: current).map { labels[$0] } ?? String(current))
-            }
+            }.disabled(!options.contains(current))
         }
     }
 
@@ -46,7 +46,7 @@ struct ProjectorSettingsView: View {
             Section {
                 if busy { ProgressView() }
                 if !status.isEmpty { Text(status) }
-                if let raw = values["lamp"] { Text(L("m6_lamp_raw", raw)) }
+                control("lamp", L("tb_brightness"), L("m6_lamp_modes").components(separatedBy: "|"))
                 control("fan", L("sys_fan"), [L("fan_auto")] + (1...3).map { L("fan_level", $0) })
                 control("sound", L("m6_sound"), L("m6_modes").components(separatedBy: "|"))
                 control("spdif", "SPDIF", ["PCM", "RAW", "SPDIF", "HDMI"])

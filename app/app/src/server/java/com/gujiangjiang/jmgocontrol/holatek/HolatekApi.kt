@@ -25,7 +25,12 @@ class HolatekApi private constructor(
 
     fun get(service: Int, cmd: Int): Int? = invoke("get", service, cmd) as? Int
 
-    fun set(service: Int, cmd: Int, value: Int): Int? = invoke("set", service, cmd, value) as? Int
+    fun set(service: Int, cmd: Int, value: Int): Int? {
+        if (isM6 && service == HolatekCmd.SVC_DLP && (cmd == HolatekCmd.LUMINANCE || cmd == HolatekCmd.FAN_SPEED)) {
+            if (!supportsM6Modes || value !in 0..3 || (get(service, cmd) ?: -1) !in 0..3) return null
+        }
+        return invoke("set", service, cmd, value) as? Int
+    }
 
     fun getString(service: Int, cmd: Int): String? = invoke("getString", service, cmd) as? String
 
@@ -42,6 +47,8 @@ class HolatekApi private constructor(
     fun max(cmd: Int): Int? = invoke("getParametersMax", cmd) as? Int
 
     companion object {
+        val isM6 = android.os.Build.MODEL == "JmGO_M6"
+        val supportsM6Modes = isM6 && android.os.Build.VERSION.INCREMENTAL == "1.0.53"
         const val SERVICE_NAME = "holatekos_mananger"
 
         fun create(context: android.content.Context): HolatekApi? {

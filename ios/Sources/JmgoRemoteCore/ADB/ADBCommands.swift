@@ -9,7 +9,8 @@ enum ADBCommands {
     static let details = "exec:dumpsys package @package@ | grep -E '^[[:space:]]*(versionName|versionCode|firstInstallTime|lastUpdateTime)='\npm path @package@ | while IFS= read -r apk; do stat -c 'bytes=%s' \"${apk#package:}\"; done"
     static let change = "exec:pm list packages -3 @package@ | grep -Fxq 'package:@package@' && pm @action@ @package@ || echo FAILED"
     static let logs = "exec:logcat -v threadtime -b @buffer@ -T 150 '*:@level@'"
-    static let setFan = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 0 i32 112 i32 @value@ | grep -q '^Result: Parcel(00000000 00000001 ' && printf OK"
+    static let setFan = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 0 i32 112 i32 @value@ | grep -q '^Result: Parcel(00000000 0000000[01] ' && printf OK"
+    static let setLamp = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 0 i32 100 i32 @value@ | grep -q '^Result: Parcel(00000000 00000001 ' && printf OK"
     static let setSound = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 1 i32 404 i32 @value@ | grep -q '^Result: Parcel(00000000 ' && printf OK"
     static let setSpdif = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 1 i32 408 i32 @value@ | grep -q '^Result: Parcel(00000000 ' && printf OK"
     static let setOutput = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 1 i32 421 i32 @value@ | grep -q '^Result: Parcel(00000000 ' && printf OK"
@@ -29,6 +30,7 @@ enum ADBCommands {
     static let bootChange = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\npm list packages -3 @pkg@ | grep -Fxq 'package:@pkg@' && dumpsys package @pkg@ | sed -n '/^      android.intent.action.BOOT_COMPLETED:$/,/^      [^ ]/p' | /system/bin/busybox awk 'NF==2 {print $2}'  | grep -Fxq '@component@' && pm @action@ '@component@'"
     static let controls: [String: (String, [Int])] = [
         "fan": (setFan, [0, 1, 2, 3]),
+        "lamp": (setLamp, [0, 1, 2, 3]),
         "sound": (setSound, [0, 1, 2, 3, 4]),
         "spdif": (setSpdif, [0, 1, 2, 3]),
         "output": (setOutput, [0, 1]),

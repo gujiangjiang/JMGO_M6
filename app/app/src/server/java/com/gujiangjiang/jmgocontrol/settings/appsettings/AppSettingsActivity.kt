@@ -30,7 +30,8 @@ class AppSettingsActivity : BaseActivity() {
         setContentView(b.root)
         prefs = AppPrefs(this)
 
-        b.rowBriFloor.setOnClickListener { editBrightnessFloor() }
+        if (com.gujiangjiang.jmgocontrol.holatek.HolatekApi.isM6) b.rowBriFloor.visibility = android.view.View.GONE
+        else b.rowBriFloor.setOnClickListener { editBrightnessFloor() }
         b.rowLab.setOnClickListener { onLabRowClick() }
         b.rowAgent.setOnClickListener {
             prefs.agentEnabled = !prefs.agentEnabled

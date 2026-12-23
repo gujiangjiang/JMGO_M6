@@ -189,8 +189,8 @@ class AgentService : Service() {
             "/settings/set" -> {
                 val svc = req.query["service"]?.toIntOrNull() ?: 0
                 val cmd = req.query["cmd"]?.toIntOrNull() ?: 0
-                var v = req.query["value"]?.toIntOrNull() ?: 0
-                if (svc == HolatekCmd.SVC_DLP && cmd == HolatekCmd.LUMINANCE) {
+                var v = req.query["value"]?.toIntOrNull() ?: return HttpResponse().apply { code = 400 }
+                if (!HolatekApi.isM6 && svc == HolatekCmd.SVC_DLP && cmd == HolatekCmd.LUMINANCE) {
                     val floor = prefs.brightnessFloor
                     if (v < floor) v = floor
                     if (v <= 0) v = 1
@@ -224,8 +224,8 @@ class AgentService : Service() {
             put("android", Build.VERSION.RELEASE)
             put("port", PORT)
             put("brightness", api?.get(HolatekCmd.SVC_DLP, HolatekCmd.LUMINANCE) ?: JSONObject.NULL)
-            put("brightnessMax", api?.max(HolatekCmd.LUMINANCE) ?: 100)
-            put("brightnessFloor", prefs.brightnessFloor)
+            put("brightnessMax", if (HolatekApi.isM6) 3 else api?.max(HolatekCmd.LUMINANCE) ?: 100)
+            put("brightnessFloor", if (HolatekApi.isM6) 0 else prefs.brightnessFloor)
             put("battery", api?.get(HolatekCmd.SVC_DLP, HolatekCmd.BATTERY) ?: JSONObject.NULL)
             put("acdc", api?.get(HolatekCmd.SVC_DLP, HolatekCmd.AC_DC_STATE) ?: JSONObject.NULL)
             put("sn", api?.getString(HolatekCmd.SVC_DLP, HolatekCmd.SN) ?: JSONObject.NULL)

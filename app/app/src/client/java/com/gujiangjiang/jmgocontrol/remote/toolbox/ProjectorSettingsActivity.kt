@@ -70,6 +70,10 @@ class ProjectorSettingsActivity : BaseActivity() {
             val value = values[key] ?: return
             val options = AdbCommands.controls.getValue(key).second
             val index = options.indexOf(value)
+            if (index < 0 || labels.size != options.size) {
+                rows.addView(TextView(this).apply { text = "$name · $value" })
+                return
+            }
             button("$name · ${labels.getOrNull(index) ?: value}") {
                 AlertDialog.Builder(this).setTitle(name).setSingleChoiceItems(labels.toTypedArray(), index) { d, i ->
                     d.dismiss()
@@ -77,7 +81,7 @@ class ProjectorSettingsActivity : BaseActivity() {
                 }.setNegativeButton(R.string.dialog_cancel, null).show()
             }
         }
-        values["lamp"]?.let { raw -> rows.addView(TextView(this).apply { text = getString(R.string.m6_lamp_raw, raw) }) }
+        control("lamp", getString(R.string.tb_brightness), getString(R.string.m6_lamp_modes).split('|'))
         control("fan", getString(R.string.sys_fan), listOf(getString(R.string.fan_auto)) + (1..3).map { getString(R.string.fan_level, it) })
         control("sound", getString(R.string.m6_sound), getString(R.string.m6_modes).split('|'))
         control("spdif", "SPDIF", listOf("PCM", "RAW", "SPDIF", "HDMI"))

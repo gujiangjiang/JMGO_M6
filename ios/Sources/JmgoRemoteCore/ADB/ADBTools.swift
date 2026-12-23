@@ -122,7 +122,7 @@ extension DirectADB {
         var result = [String: Int]()
         for line in lines {
             let parts = line.components(separatedBy: "=")
-            if parts.count == 2, parts[0] == "lamp" || ADBCommands.controls[parts[0]] != nil,
+            if parts.count == 2, ADBCommands.controls[parts[0]] != nil,
                let value = Int32(parts[1], radix: 16), value >= 0 { result[parts[0]] = Int(value) }
         }
         return result
@@ -130,7 +130,7 @@ extension DirectADB {
 
     public func adjust(_ key: String, value: Int) async throws {
         guard let (command, values) = ADBCommands.controls[key], values.contains(value),
-              try await projectorSettings()[key] != nil,
+              let old = try await projectorSettings()[key], values.contains(old),
               try await text(command.replacingOccurrences(of: "@value@", with: String(value))) == "OK",
               try await projectorSettings()[key] == value else { throw ADBError.response }
     }

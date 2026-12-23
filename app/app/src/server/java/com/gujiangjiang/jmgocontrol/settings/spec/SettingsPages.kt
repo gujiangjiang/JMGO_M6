@@ -36,8 +36,9 @@ object SettingsPages {
 
     fun general(): List<SettingSpec> = listOf(
         SettingSpec(
-            "luminance", "光机亮度", "受最低亮度阈值保护（阈值可在应用设置中调整）",
-            cmd = HolatekCmd.LUMINANCE, kind = Kind.SLIDER, min = 0, max = 100
+            "luminance", "光机亮度", "自动模式根据供电和电量调节",
+            cmd = HolatekCmd.LUMINANCE, kind = Kind.LIST,
+            options = listOf(Opt("自动", 0), Opt("低", 1), Opt("中", 2), Opt("高", 3)), risky = true
         ),
         SettingSpec(
             "contrast", "对比度", null,
