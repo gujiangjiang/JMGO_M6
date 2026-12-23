@@ -68,21 +68,8 @@ class RemoteDiscovery(
                     try {
                         val pkt = DatagramPacket(buf, buf.size)
                         sock.receive(pkt)
-                        val text = String(pkt.data, 0, pkt.length).trim()
-                        val tok = text.split(Regex("\\s+"))
-                        if (tok.size >= 3 && tok[0] == "_anymote._tcp") {
-                            val ip = pkt.address?.hostAddress ?: continue
-                            if (seen.add(ip)) {
-                                onDevice(
-                                    RemoteDevice(
-                                        ip = ip,
-                                        model = tok[1],
-                                        mac = tok.getOrElse(3) { "" },
-                                        sn = tok.getOrElse(4) { "" }
-                                    )
-                                )
-                            }
-                        }
+                        val device = parse(pkt) ?: continue
+                        if (seen.add(device.ip)) onDevice(device)
                     } catch (t: SocketTimeoutException) {
                     }
                 }
@@ -111,6 +98,24 @@ class RemoteDiscovery(
     }
 
     companion object {
+        private fun parse(packet: DatagramPacket): RemoteDevice? {
+            val fields = String(packet.data, 0, packet.length).trim().split(Regex("\s+"))
+            if (fields.size < 3 || fields[0] != "_anymote._tcp") return null
+            return RemoteDevice(packet.address.hostAddress ?: return null, fields[1],
+                fields.getOrElse(3) { "" }, fields.getOrElse(4) { "" })
+        }
+
+        fun identify(ip: String): RemoteDevice? = runCatching {
+            DatagramSocket().use { socket ->
+                socket.soTimeout = 600
+                val bytes = "discover _anymote._tcp 9101\n".toByteArray()
+                socket.send(DatagramPacket(bytes, bytes.size, InetAddress.getByName(ip), DISCOVERY_PORT))
+                val answer = DatagramPacket(ByteArray(2048), 2048)
+                socket.receive(answer)
+                parse(answer)?.takeIf { it.ip == ip }
+            }
+        }.getOrNull()
+
         const val DISCOVERY_PORT = 9101
     }
 }

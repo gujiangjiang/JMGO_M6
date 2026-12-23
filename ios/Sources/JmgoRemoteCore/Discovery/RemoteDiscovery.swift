@@ -64,23 +64,39 @@ public final class RemoteDiscovery {
         while !Thread.current.isCancelled {
             if Date().timeIntervalSince(lastSend) > 3.0 {
                 lastSend = Date()
-                let error = sendBroadcast(fd, payload)
+                let error = sendQuery(fd, payload, to: "255.255.255.255")
                 onBroadcastError?(error)
             }
             if let (ip, text) = receive(fd, &buf) {
-                if seen.insert(ip).inserted {
-                    parseAnswer(text, from: ip)
+                if let device = parseAnswer(text, from: ip), seen.insert(ip).inserted {
+                    onDevice?(device)
                 }
             }
         }
     }
 
-    private func sendBroadcast(_ fd: Int32, _ text: String) -> Int32? {
+    /// 手动连接只向指定地址查询 SN，不启动局域网扫描。
+    public static func identify(ip: String) async -> RemoteDevice? {
+        await Task.detached { () -> RemoteDevice? in
+            let fd = socket(AF_INET, SOCK_DGRAM, 0)
+            guard fd >= 0 else { return nil }
+            defer { close(fd) }
+            let query = RemoteDiscovery()
+            var timeout = timeval(tv_sec: 0, tv_usec: 600_000)
+            guard setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size)) == 0,
+                  query.sendQuery(fd, "discover _anymote._tcp 9101\n", to: ip) == nil else { return nil }
+            var buffer = [UInt8](repeating: 0, count: 2048)
+            guard let (source, text) = query.receive(fd, &buffer), source == ip else { return nil }
+            return query.parseAnswer(text, from: ip)
+        }.value
+    }
+
+    private func sendQuery(_ fd: Int32, _ text: String, to address: String) -> Int32? {
         var addr = sockaddr_in()
         addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
         addr.sin_family = sa_family_t(AF_INET)
         addr.sin_port = in_port_t(RemoteDiscovery.discoveryPort).bigEndian
-        addr.sin_addr.s_addr = inet_addr("255.255.255.255")
+        addr.sin_addr.s_addr = inet_addr(address)
         let bytes = Array(text.utf8)
         return bytes.withUnsafeBytes { raw in
             guard let base = raw.baseAddress else { return EINVAL }
@@ -112,16 +128,17 @@ public final class RemoteDiscovery {
         return (ip, text)
     }
 
-    private func parseAnswer(_ text: String, from ip: String) {
+    private func parseAnswer(_ text: String, from ip: String) -> RemoteDevice? {
         let tok = text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
         if tok.count >= 3 && tok[0] == "_anymote._tcp" {
-            onDevice?(RemoteDevice(
+            return RemoteDevice(
                 ip: ip,
                 model: tok.count > 1 ? tok[1] : "",
                 mac: tok.count > 3 ? tok[3] : "",
                 sn: tok.count > 4 ? tok[4] : ""
-            ))
+            )
         }
+        return nil
     }
 
     public func stop() {

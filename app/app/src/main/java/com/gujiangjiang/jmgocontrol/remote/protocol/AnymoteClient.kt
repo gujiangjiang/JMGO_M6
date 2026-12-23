@@ -173,7 +173,7 @@ class AnymoteClient(
         private const val FRAME_GAP_MS = 22L
 
         /** 快速连通性测试：能否连上并在超时内收到 sysconfig 推送 */
-        fun test(ip: String, port: Int = DEFAULT_PORT, timeoutMs: Int = 2500): Boolean {
+        fun probe(ip: String, port: Int = DEFAULT_PORT, timeoutMs: Int = 2500): String? {
             var s: Socket? = null
             return try {
                 s = Socket()
@@ -181,7 +181,7 @@ class AnymoteClient(
                 s.soTimeout = timeoutMs
                 val reader = Anymote.FrameReader(s.getInputStream())
                 val deadline = System.currentTimeMillis() + timeoutMs
-                var ok = false
+                var model: String? = null
                 while (System.currentTimeMillis() < deadline) {
                     val frame = try {
                         reader.readFrame()
@@ -190,13 +190,13 @@ class AnymoteClient(
                     } ?: break
                     val push = Anymote.parseDataPush(frame) ?: continue
                     if (push.first == "sysconfig") {
-                        ok = true
+                        model = runCatching { org.json.JSONObject(push.second).optString("product_model") }.getOrDefault("")
                         break
                     }
                 }
-                ok
+                model
             } catch (t: Throwable) {
-                false
+                null
             } finally {
                 try {
                     s?.close()

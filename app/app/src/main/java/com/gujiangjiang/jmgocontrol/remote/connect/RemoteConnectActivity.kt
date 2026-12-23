@@ -136,13 +136,13 @@ class RemoteConnectActivity : BaseActivity() {
         val name = if (dev.model.isNotEmpty()) dev.model else dev.ip
         b.scanStatus.text = getString(R.string.connect_testing, name)
         Thread {
-            val ok = AnymoteClient.test(dev.ip)
+            val model = AnymoteClient.probe(dev.ip)
+            val identity = if (model != null) RemoteDiscovery.identify(dev.ip) else null
             runOnUiThread {
                 if (isFinishing || isDestroyed || generation != current) return@runOnUiThread
                 setChecking(false)
-                if (ok) {
-                    prefs.lastRemoteIp = dev.ip
-                    prefs.lastRemoteName = name
+                if (model != null) {
+                    prefs.remember(dev.copy(model = model.ifBlank { identity?.model ?: name }, sn = identity?.sn ?: dev.sn))
                     setResult(RESULT_OK)
                     finish()
                 } else {

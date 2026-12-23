@@ -1,5 +1,8 @@
 package com.gujiangjiang.jmgocontrol.core
 
+import com.gujiangjiang.jmgocontrol.remote.connect.RemoteDiscovery.RemoteDevice
+import org.json.JSONArray
+import org.json.JSONObject
 import android.content.Context
 import android.content.SharedPreferences
 
@@ -50,6 +53,38 @@ class AppPrefs(context: Context) {
         set(v) {
             sp.edit().putString(KEY_LAST_NAME, v).apply()
         }
+
+    val savedDevices: List<RemoteDevice>
+        get() {
+            val items = runCatching { JSONArray(sp.getString("saved_devices", "[]") ?: "[]") }.getOrDefault(JSONArray())
+            return (0 until items.length()).mapNotNull { index ->
+                val item = items.optJSONObject(index) ?: return@mapNotNull null
+                RemoteDevice(item.optString("ip"), item.optString("model"), "", item.optString("sn"))
+            }.ifEmpty {
+                if (lastRemoteIp.isBlank()) emptyList() else listOf(RemoteDevice(lastRemoteIp, lastRemoteName, "", ""))
+            }
+        }
+
+    fun remember(device: RemoteDevice) {
+        val saved = savedDevices
+        val serial = device.sn.trim().uppercase().takeUnless {
+            it in listOf("UNKNOWN", "NULL", "N/A", "-") || it.all { c -> c == '0' }
+        } ?: saved.firstOrNull { it.ip == device.ip }?.sn.orEmpty()
+        val others = saved.filterNot { it.ip == device.ip || (serial.isNotEmpty() && it.sn == serial) }
+        store(listOf(device.copy(sn = serial)) + others, device.ip, device.model)
+    }
+
+    fun forget(ip: String) {
+        val current = ip == lastRemoteIp
+        store(savedDevices.filterNot { it.ip == ip }, if (current) "" else lastRemoteIp, if (current) "" else lastRemoteName)
+    }
+
+    private fun store(devices: List<RemoteDevice>, ip: String, name: String) {
+        val items = JSONArray()
+        devices.forEach { items.put(JSONObject().put("ip", it.ip).put("model", it.model).put("sn", it.sn)) }
+        sp.edit().putString("saved_devices", items.toString()).putString(KEY_LAST_IP, ip)
+            .putString(KEY_LAST_NAME, name).apply()
+    }
 
     /** 手机端保存的 Agent PIN（连接投影仪远程助手时使用） */
     var agentClientPin: String

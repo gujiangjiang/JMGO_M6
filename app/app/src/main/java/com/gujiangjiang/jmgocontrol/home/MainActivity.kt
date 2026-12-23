@@ -1,6 +1,7 @@
 package com.gujiangjiang.jmgocontrol.home
 
 import android.content.Intent
+import com.gujiangjiang.jmgocontrol.remote.connect.RemoteDiscovery
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -175,10 +176,15 @@ class MainActivity : BaseActivity() {
             render()
         }
         Thread {
-            val ok = AnymoteClient.test(ip)
+            val model = AnymoteClient.probe(ip)
+            val identity = if (model != null) RemoteDiscovery.identify(ip) else null
             runOnUiThread {
                 if (!isFinishing && !isDestroyed && current == checkId && ip == prefs.lastRemoteIp) {
-                    deviceReachable = ok
+                    deviceReachable = model != null
+                    if (model != null) {
+                        val name = model.ifBlank { identity?.model ?: prefs.lastRemoteName }
+                        prefs.remember(RemoteDiscovery.RemoteDevice(ip, name, "", identity?.sn.orEmpty()))
+                    }
                     render()
                 }
             }

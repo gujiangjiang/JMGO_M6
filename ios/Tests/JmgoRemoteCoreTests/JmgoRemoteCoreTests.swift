@@ -3,6 +3,23 @@ import XCTest
 
 final class JmgoRemoteCoreTests: XCTestCase {
 
+    func testSavedProjectors() throws {
+        var saved = [RemoteSession]()
+        func connect(_ host: Int, _ sn: String) {
+            saved.remember(RemoteSession(ip: "10.0.0.\(host)", name: "JmGO_M6", sn: sn))
+        }
+        connect(132, "SN1")
+        connect(134, "SN2")
+        connect(133, " sn1 ")
+        connect(133, "")
+        XCTAssertEqual(saved.map(\.sn), ["SN1", "SN2"])
+        XCTAssertEqual(saved[0].label, "10.0.0.133（JmGO_M6）")
+        connect(135, "unknown")
+        connect(136, "000000")
+        XCTAssertEqual(saved.count, 4)
+        XCTAssertEqual(try JSONDecoder().decode([RemoteSession].self, from: JSONEncoder().encode(saved)), saved)
+    }
+
     // MARK: Anymote 编解码
 
     func testMouseVectors() throws {

@@ -172,6 +172,11 @@ public final class AnymoteClient {
     /// 快速连通性测试：能否连上并在超时内收到 sysconfig 推送。
     public static func test(ip: String, port: UInt16 = defaultPort, timeout: TimeInterval = 2.5,
                             completion: @escaping (Bool) -> Void) {
+        probe(ip: ip, port: port, timeout: timeout) { completion($0 != nil) }
+    }
+
+    public static func probe(ip: String, port: UInt16 = defaultPort, timeout: TimeInterval = 2.5,
+                             completion: @escaping (String?) -> Void) {
         let conn = NWConnection(
             host: NWEndpoint.Host(ip),
             port: NWEndpoint.Port(rawValue: port)!,
@@ -182,7 +187,7 @@ public final class AnymoteClient {
         var decoder = Anymote.FrameDecoder()
 
         // 状态、读取和超时均在 q 上串行执行，确保只回调一次。
-        func finish(_ ok: Bool) {
+        func finish(_ ok: String?) {
             guard !finished else { return }
             finished = true
             conn.cancel()
@@ -194,7 +199,7 @@ public final class AnymoteClient {
             case .ready:
                 receive()
             case .failed, .cancelled:
-                finish(false)
+                finish(nil)
             default:
                 break
             }
@@ -204,11 +209,13 @@ public final class AnymoteClient {
             guard !finished else { return }
             conn.receive(minimumIncompleteLength: 1, maximumLength: 4096) { data, _, _, _ in
                 guard let data, !data.isEmpty, let frames = decoder.append(data) else {
-                    finish(false)
+                    finish(nil)
                     return
                 }
-                if frames.contains(where: { Anymote.parseDataPush($0)?.0 == "sysconfig" }) {
-                    finish(true)
+                for frame in frames {
+                    guard let (type, json) = Anymote.parseDataPush(frame), type == "sysconfig" else { continue }
+                    let info = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+                    finish(info?["product_model"] as? String ?? "")
                     return
                 }
                 receive()
@@ -216,6 +223,6 @@ public final class AnymoteClient {
         }
 
         conn.start(queue: q)
-        q.asyncAfter(deadline: .now() + timeout) { finish(false) }
+        q.asyncAfter(deadline: .now() + timeout) { finish(nil) }
     }
 }
