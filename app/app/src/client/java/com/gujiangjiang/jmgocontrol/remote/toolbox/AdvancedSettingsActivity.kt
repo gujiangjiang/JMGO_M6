@@ -170,15 +170,26 @@ class AdvancedSettingsActivity : BaseActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQ_APK || resultCode != RESULT_OK) return
         val uri: Uri = data?.data ?: return
+        val fileName = runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) else null
+            }
+        }.getOrNull()
+        if (fileName == null || !fileName.endsWith(".apk", true)) {
+            status(getString(R.string.tb_pick_fail)); return
+        }
+        AlertDialog.Builder(this).setTitle(R.string.adb_install)
+            .setMessage(getString(R.string.adb_install_confirm, session.ip, fileName))
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .setPositiveButton(R.string.adb_install) { _, _ -> install(uri, fileName) }.show()
+    }
+
+    private fun install(uri: Uri, fileName: String) {
         status(getString(R.string.tb_install_working))
         Thread {
             try {
-                val resolver = contentResolver
-                val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
-                var fileName = "push.apk"
-                resolver.query(uri, null, null, null, null)?.use { c ->
-                    val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (idx >= 0 && c.moveToFirst()) fileName = c.getString(idx) ?: fileName
+                val bytes = checkNotNull(contentResolver.openInputStream(uri)).use {
+                    com.gujiangjiang.jmgocontrol.remote.adb.AdbTool.readFile(it)
                 }
                 val enc = URLEncoder.encode(fileName, "UTF-8")
                 val r = client().post("/install?name=" + enc, bytes)

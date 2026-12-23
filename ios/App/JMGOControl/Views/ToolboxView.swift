@@ -53,6 +53,8 @@ struct AdvancedSettingsView: View {
     @State private var connecting = false
     @State private var showPinInput = false
     @State private var showFilePicker = false
+    @State private var pendingAPK: URL?
+    @State private var confirmingAPK = false
     @State private var showResetConfirmation = false
     private static let luminance: CommandCode? = {
         let codes = CommandCodes()
@@ -98,11 +100,21 @@ struct AdvancedSettingsView: View {
                 refreshInfo()
             }
         }
-        .sheet(isPresented: $showFilePicker) {
-            FilePicker { name, data in
-                install(name: name, data: data)
+        .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [.data]) { result in
+            guard let url = try? result.get(), url.pathExtension.lowercased() == "apk" else {
+                statusText = L("tb_pick_fail"); return
             }
+            pendingAPK = url; confirmingAPK = true
         }
+        .alert(L("adb_install"), isPresented: $confirmingAPK, presenting: pendingAPK) { url in
+            Button(L("dialog_cancel"), role: .cancel) {}
+            Button(L("adb_install")) {
+                Task {
+                    do { install(name: url.lastPathComponent, data: try await transferBytes(url)) }
+                    catch { statusText = error.localizedDescription }
+                }
+            }
+        } message: { url in Text(L("adb_install_confirm", device.ip, url.lastPathComponent)) }
     }
 
     private var statusHeader: some View {
@@ -213,30 +225,6 @@ struct AdvancedSettingsView: View {
                 let ok = r.json()?["ok"] as? Bool ?? false
                 statusText = ok ? L("reset_done") : (r.json()?["message"] as? String ?? r.error ?? L("reset_error"))
             }
-        }
-    }
-}
-
-/// 文件选取（推送安装 APK）。
-struct FilePicker: UIViewControllerRepresentable {
-    let onPick: (String, Data) -> Void
-
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item])
-        picker.delegate = context.coordinator
-        return picker
-    }
-
-    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
-
-    func makeCoordinator() -> Coordinator { Coordinator(onPick) }
-
-    final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        let onPick: (String, Data) -> Void
-        init(_ onPick: @escaping (String, Data) -> Void) { self.onPick = onPick }
-        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            guard let url = urls.first, let data = try? Data(contentsOf: url) else { return }
-            onPick(url.lastPathComponent, data)
         }
     }
 }
