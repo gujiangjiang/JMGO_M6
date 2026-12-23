@@ -59,8 +59,9 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     private var active = false
     private var playing by state::playing
     @Volatile private var revision = 0
-    private val tick = Runnable { fetch(false) }
-    private val album = ScreenshotAlbum(host) { fetch(true) }
+    private val captures = Executors.newSingleThreadExecutor()
+    private var capture: DirectAdb? = null
+    private val album = ScreenshotAlbum(host) { screenshot() }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun key(label: Int, action: () -> Unit) = TextView(host).apply {
@@ -75,7 +76,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     private val quality = key(R.string.quality_standard) {
         state.original = !state.original
         qualityLabel()
-        if (playing && !busy()) fetch(false)
+        if (playing && !busy()) restartStream()
     }
     private val pause = key(R.string.live_pause) { if (!busy()) play(!playing) }
     private fun TextView.icon(drawable: Int, label: Int) {
@@ -95,6 +96,12 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     }
 
     init {
+        outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, dp(18).toFloat())
+            }
+        }
+        clipToOutline = true
         addView(card, LayoutParams(-1, -1))
         image.setBackgroundColor(android.graphics.Color.BLACK)
         image.contentDescription = host.getString(R.string.live_title)
@@ -165,14 +172,13 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         showing = true
         updateControls()
         revision++
-        removeCallbacks(tick)
         pause.setText(if (start) R.string.live_pause else R.string.live_resume)
         if (!start) {
             texture?.bitmap?.let { image.setImageBitmap(it) }
             disconnect()
         }
         note.visibility = GONE
-        if (active && start) fetch(false)
+        if (active && start) restartStream()
     }
 
     private fun stream() {
@@ -243,57 +249,40 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         note.visibility = VISIBLE
     }
 
-    private fun fetch(full: Boolean) {
+    private fun restartStream() {
         if (!direct || !active) return
-        if (texture != null) { revision++; disconnect() }
-        if (!full) {
-            disconnect()
-            stream()
-            return
-        }
-        if (adb == null) {
-            note.setText(R.string.live_wait)
-            adb = DirectAdb(ip)
-        }
-        val connection = adb
-        removeCallbacks(tick)
-        val id = ++revision
-        if (full) { shot.isEnabled = false; pause.isEnabled = false }
-        worker.execute {
-            if (id != revision) return@execute
-            var error = R.string.live_error
-            val bytes = try {
-                checkNotNull(connection).screenshot()
-            } catch (e: Exception) {
-                error = when (e) {
+        revision++
+        disconnect()
+        stream()
+    }
+
+    // 截图与视频独立使用连接，避免移除解码表面或等待直播线程退出。
+    private fun screenshot() {
+        if (!direct || !active || capture != null) return
+        val connection = DirectAdb(ip)
+        capture = connection
+        shot.isEnabled = false
+        shot.alpha = 0.45f
+        captures.execute {
+            val result = runCatching {
+                val bytes = connection.use { it.screenshot() }
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                check(options.outWidth in 1..4096 && options.outHeight in 1..4096)
+                if (album.save(bytes)) R.string.live_saved else R.string.live_failed
+            }.getOrElse {
+                when (it) {
                     is DirectAdb.Authorization -> R.string.live_denied
                     is DirectAdb.Identity -> R.string.live_identity
-                    else -> R.string.live_connect_error
+                    else -> R.string.live_error
                 }
-                null
             }
-            val bitmap = bytes?.let {
-                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(it, 0, it.size, options)
-                if (options.outWidth !in 1..4096 || options.outHeight !in 1..4096) return@let null
-                options.inJustDecodeBounds = false
-                options.inSampleSize = 1
-                BitmapFactory.decodeByteArray(it, 0, it.size, options)
-            }
-            if (id != revision) return@execute
-            val saved = bitmap != null && bytes != null && album.save(bytes)
             host.runOnUiThread {
-                if (id != revision) return@runOnUiThread
-                pause.isEnabled = true
+                if (capture !== connection) return@runOnUiThread
+                capture = null
                 shot.isEnabled = true
-                if (bitmap == null) {
-                    fail(error)
-                } else {
-                    note.setText(R.string.live_adb)
-                    image.setImageBitmap(bitmap)
-                    Toast.makeText(host, if (saved) R.string.live_saved else R.string.live_failed, Toast.LENGTH_SHORT).show()
-                    if (playing) postDelayed(tick, 200L) else disconnect()
-                }
+                shot.alpha = 1f
+                Toast.makeText(host, result, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -305,6 +294,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         val rotate = fullscreen != expanded
         expanded = fullscreen
         floating = pipMode
+        clipToOutline = !immersive
         back.isEnabled = expanded && !floating
         showing = true
         updateControls()
@@ -317,7 +307,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         }
         // 脱离滚动容器只展示画面，返回时插回原位置。
         val content = checkNotNull(host.findViewById<ViewGroup>(android.R.id.content))
-        revision++; disconnect(); removeCallbacks(tick)
+        revision++; disconnect()
         if (!wasDetached) {
             column = parent as LinearLayout
             slot = column.indexOfChild(this)
@@ -333,22 +323,25 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
             column.removeView(placeholder)
             column.addView(this, slot, LinearLayout.LayoutParams(-1, -2))
         }
-        if (playing && active) fetch(false)
+        if (playing && active) restartStream()
     }
 
     override fun onStart(owner: LifecycleOwner) {
         active = true
-        if (playing) fetch(false)
+        if (playing) restartStream()
     }
     override fun onStop(owner: LifecycleOwner) {
         active = false
+        capture?.close()
+        capture = null
+        shot.alpha = 1f
         disconnect()
         revision++
-        removeCallbacks(tick)
         pause.isEnabled = true
         shot.isEnabled = true
     }
     override fun onDestroy(owner: LifecycleOwner) {
+        captures.shutdown()
         worker.shutdown()
     }
 }
