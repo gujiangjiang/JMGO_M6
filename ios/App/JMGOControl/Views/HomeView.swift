@@ -18,7 +18,7 @@ struct HomeView: View {
                             feature("遥控面板", "触控板、音量与文字输入", "dpad.fill")
                         }
                         NavigationLink { RemotePadView(startPreview: true) } label: {
-                            feature("画面同步", "ADB 直连 · 流畅模式", "rectangle.on.rectangle")
+                            feature("画面同步", "实时预览、全屏遥控与截图", "rectangle.on.rectangle")
                         }
                         NavigationLink { ToolboxView() } label: {
                             feature("工具箱", "亮度、截屏与应用推送", "wrench.and.screwdriver")

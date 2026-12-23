@@ -25,22 +25,25 @@ struct RemotePadView: View {
             ScrollView {
                 VStack(spacing: 12) {
                     if !expanded { header }
-                    ScreenPreview(startPreview: startPreview, expanded: $expanded)
+                    ScreenPreview(startPreview: startPreview, expanded: $expanded, sendKey: sendKey)
+                        .frame(height: expanded ? geometry.size.height : nil)
                     if !expanded {
-                    if verticalSize == .compact {
-                        HStack(alignment: .top) { controls; keypadGrid }
-                    } else {
-                        Spacer(minLength: 0)
-                        controls
-                        keypadGrid
-                    }
+                        if verticalSize == .compact {
+                            HStack(alignment: .top) { controls; keypadGrid }
+                        } else {
+                            Spacer(minLength: 0)
+                            controls
+                            keypadGrid
+                        }
                     }
                 }
                 .frame(maxWidth: expanded ? .infinity : 720, minHeight: max(0, geometry.size.height - (expanded ? 0 : 24)))
                 .padding(expanded ? 0 : 12).frame(maxWidth: .infinity)
-            }
+            }.scrollDisabled(expanded)
         }
-        .background(BackgroundMaterial())
+        .background { if expanded { Color.black.ignoresSafeArea() } else { BackgroundMaterial() } }
+        .statusBarHidden(expanded)
+        .persistentSystemOverlays(expanded ? .hidden : .automatic)
         .navigationTitle("遥控面板")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -74,30 +77,9 @@ struct RemotePadView: View {
                 Text("鼠标").tag(2)
             }.pickerStyle(.segmented)
             Color.clear.frame(height: 180).overlay {
-                if mode == 0 { directions } else { touchpad }
+                if mode == 0 { DirectionKeys(sendKey: sendKey) } else { touchpad }
             }
         }.frame(maxWidth: .infinity)
-    }
-
-    private var directions: some View {
-                Grid(horizontalSpacing: 8, verticalSpacing: 6) {
-                    GridRow { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]); arrow("chevron.up", "上", Keycode.dpadUp) }
-                    GridRow {
-                        arrow("chevron.left", "左", Keycode.dpadLeft)
-                        arrow("checkmark", "确定", Keycode.dpadCenter)
-                        arrow("chevron.right", "右", Keycode.dpadRight)
-                    }
-                    GridRow { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]); arrow("chevron.down", "下", Keycode.dpadDown) }
-                }
-    }
-
-    private func arrow(_ icon: String, _ label: String, _ key: Int) -> some View {
-        Button { sendKey(key) } label: {
-            Image(systemName: icon).font(.system(size: 20, weight: .medium))
-                .frame(width: 68, height: 54)
-                .glassEffect(.regular.interactive(), in: .capsule)
-                .contentShape(Capsule())
-        }.buttonStyle(.plain).accessibilityLabel(label)
     }
 
     private var touchpad: some View {
@@ -255,6 +237,32 @@ struct RemotePadView: View {
 
     private func sendText(_ text: String) -> Bool {
         client?.sendText(text) == true
+    }
+}
+
+struct DirectionKeys: View {
+    var compactSize: CGFloat? = nil
+    let sendKey: (Int) -> Void
+
+    var body: some View {
+        VStack(spacing: compactSize == nil ? 6 : 3) {
+            arrow("chevron.up", "上", Keycode.dpadUp)
+            HStack(spacing: compactSize == nil ? 8 : 3) {
+                arrow("chevron.left", "左", Keycode.dpadLeft)
+                arrow("checkmark", "确定", Keycode.dpadCenter)
+                arrow("chevron.right", "右", Keycode.dpadRight)
+            }
+            arrow("chevron.down", "下", Keycode.dpadDown)
+        }
+    }
+
+    private func arrow(_ icon: String, _ label: String, _ key: Int) -> some View {
+        Button { sendKey(key) } label: {
+            Image(systemName: icon).font(.system(size: 20, weight: .medium))
+                .frame(width: compactSize ?? 68, height: compactSize ?? 54)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .contentShape(Capsule())
+        }.buttonStyle(.plain).accessibilityLabel(label)
     }
 }
 
