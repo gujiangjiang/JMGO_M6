@@ -4,7 +4,8 @@
 
 ## 操作
 
-- 选择「方向键」「触控板」或「鼠标」。触控板滑动一次发送一个方向键，轻点确定。鼠标按滑动距离移动指针，轻点发送左键。用下方操作区控制，点预览图进入或退出全屏。按住音量键可连续调节。
+- 选择「方向键」「触控板」或「鼠标」。触控板滑动一次发送一个方向键，轻点确定。鼠标按滑动距离移动指针，轻点发送左键。按住音量键可连续调节。
+- Android 点预览图切换全屏。iOS 双击画面或点「全屏」进入，双击画面或点右上角收起。iOS `ScreenPreview.fullscreen` 按视频宽高旋转画面和手柄，左下为方向与确定，右下为导航和音量。普通面板保持横向预览区，三种遥控方式共用 `RemotePadView.controls` 的 180 点高度。
 - 输入文字前，用方向键或鼠标让投影仪输入框获得焦点。在手机上点「输入」，编辑好再发送。`input_method` 一次提交整段 UTF-8 文本；入队成功没有输入框回执，实际显示取决于投影仪输入法和前台应用。避免输入敏感内容。
 - 双端 `RemoteCapabilities.isFocusSupported` 根据型号及 `sysconfig.device` 隐藏已知不支持的对焦键。未知机型保留按键。未确认其他功能的机型限制。
 
@@ -20,6 +21,8 @@
 |---|---|---|
 | 流畅 · 标准 | H.264，960×540，目标 2 Mbps | 实时解码 |
 | 流畅 · 高清 | H.264，1280×720，目标 4 Mbps | 实时解码 |
+
+表中是默认 16:9 参数。iOS `DirectADB.displaySize()` 从 `dumpsys window displays` 读取 `cur=宽x高`，`ProjectorDisplay.videoSize` 按比例将长短边限制在对应档位并取偶数。解析不到尺寸时沿用默认参数。正常播放且能读取尺寸时，`ScreenPreview` 每 3 秒复查一次，变化后重新开流，可能短暂停顿。全屏等比显示完整画面，手机与视频比例不同时会留空。
 
 `artifacts/file-listing.txt:362` 可确认 M6 固件包含 `/bin/screenrecord`，尚未确认该版本支持原始 H.264 输出或上述编码参数。双端按 `shared/spec/preview.json` 请求 `screenrecord` 将码流写入标准输出，不在投影仪保存视频文件。每段最长 120 秒，正常结束后在同一 ADB 连接重新开流，衔接处可能短暂停顿。Android 切换全屏会重建视频输出，截图时也会中断视频流。关闭或暂停会断开手机连接，投影仪端编码器退出时机由固件决定。
 
@@ -39,6 +42,8 @@ macOS 离线测试：`python3 -B -m unittest tools.test_direct_adb` 使用临时
 状态页自动发起 ADB 直连，首次需确认调试授权，无需助手。双端 `AdbStats` / `ADBStats` 以 `getprop` 读取型号、Android、固件和系统序列号，以 `/proc/stat` 差值、`/proc/meminfo` 的 `MemTotal` 与 `MemAvailable`、`df -k /data` 读取资源占用。系统序列号可能与厂商序列号不同。当前 ADB 命令不提供 DLP、MCU 和 DMD 信息，状态页不再列出这些空字段。
 
 `StatusActivity.refresh` 与 `StatusView.task` 每次成功取样后等待 2 秒。之前的异常分支会用空对象覆盖上次数据，导致页面退回一排 `—`。现在只合并有效样本；读失败时保留上次数据并标出上次更新时间，首次立即重连，连续失败间隔 5 秒。授权或密钥失败需手动重连。真机可在显示读数后临时断开手机 Wi-Fi，核对旧读数和时间提示，再恢复网络观察刷新。
+
+iOS `ADBStats.sample` 每轮一起更新 `cpuState` 与 `cpuPercent`，避免首轮的 `sampling` 在已有百分比后残留。`StatusView` 首次读取异常立即重试，连续两次失败才显示刷新失败，右上角可手动刷新。`tools/test_direct_adb.py` 模拟上一条命令的 `CLSE` 迟到，验证 `DirectADB.readStream` 仍可读取新一轮数据；真机出现周期性失败的原因仍需结合设备响应确认。
 
 ## 鼠标协议证据
 
