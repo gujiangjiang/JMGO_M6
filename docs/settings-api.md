@@ -40,7 +40,7 @@ int   getState();   int reset();   int setEnable(boolean);
 
 | 设置项 | service | command | 说明 / 取值 |
 |---|---|---|---|
-| **亮度** | 0 | **100** | `DLP_CMD_LUMINANCE`；范围查 `getParametersMin/Max(100)`；launcher 固定用 100 |
+| **亮度** | 0 | **100** | M6 1.0.53：0 自动、1 低、2 中、3 高、4 用户模式（仅识别）。见下文固件核对。 |
 | 对比度 | 0 | 101 | `DLP_CMD_CONTRAST` |
 | 图像模式 | 0 | 102 | `DLP_CMD_VIDEO_MODE`（或经由 140 的 `video_model`） |
 | 画面比例 | 0 | 103 | `DLP_CMD_ASPECT_RATIO`：0=4:3, 1=16:9, 2=16:10（ordinal） |
@@ -51,7 +51,7 @@ int   getState();   int reset();   int setEnable(boolean);
 | **投影方式** | 0 | **108** | `DLP_CMD_PROJECTION_MODEL`；值= 枚举 ordinal：**0=正投(FRONT), 1=吊装正投(FRONT_CEILING), 2=背投(REAR), 3=吊装背投(REAR_CEILING)**；`setHang(true)` 即切到 1/3 |
 | 亮度 RGB 三色 | 0 | **109**（数组） | `int[3]` = {R,G,B}；`getArray/setArray(0,109,...)`；单色上限用 `getParametersMax(109/110/111)`（红/绿/蓝） |
 | 绿/蓝参数 | 0 | 110/111 | 见上 |
-| **风扇** | 0 | **112** | `DLP_CMD_FAN_SPEED`；0=自动, 1=高速, 2..6=档位1..6（不同机型档位数不同，M6 为"三档+自动"，查 `getParametersMin/Max(112)`）；风扇状态(错误码)见 `SYS_VAL_FAN_STATUS_MODE` |
+| **风扇** | 0 | **112** | M6 1.0.53：0 自动、1 低、2 中、3 高；命令 167 可读取服务计算的 PWM 占空比。 |
 | 电源(AC/DC) | 0 | 115 | 0/1 表示直流(电池)或交流 |
 | 电池电量 | 0 | 116 | 百分比 |
 | **光机电源** | 0 | 120/121 | 两个写口都置 1 = 开光机（`setDlpPowerState(true)`）；有 `action.HOLATEK_DLP_POWER_ON` 广播可用 |
@@ -165,8 +165,8 @@ bindService(i, conn, BIND_AUTO_CREATE);   // ISettings (AIDL, 描述符 "com.jmg
 
 1. `adb shell dumpsys | grep -i holatek` 或
    `adb shell service list | grep holatek` → 应看到 **holatekOSService/holatekos_mananger**。
-2. 用本文 §3 的 harness（几十行）测 `get(0,100)` 是否返回亮度（应 ≈ 当前亮度 0..100）。
-3. 测 `getParametersMin/Max(100)`（亮度范围）、`(106)`（梯形范围）、`(112)`（风扇档位）。
+2. 读取 `get(0,100)` 和 `get(0,112)` 的模式编号，按下文核对。
+3. `getParametersMin/Max` 是框架常量，不能直接用来生成这两项的滑条。
 4. 若反射调用抛 `SecurityException`，改造成 priv-app（系统签名本仓库已具备 testkey 重签能力，见 `docs/repack.md`）后放 `system/priv-app` 再试。
 5. 广播类：`am broadcast -a android.intent.action.auto_adjust` 观察是否触发自动校正（需在连接 ADB 的 Linux world/Android 侧）。
 
@@ -175,11 +175,28 @@ bindService(i, conn, BIND_AUTO_CREATE);   // ISettings (AIDL, 描述符 "com.jmg
 - API 签名与枚举类：`/system/framework/arm64/boot-framework.oat`（内嵌 dex，magic `dex\n037` @0x28a8；含 `android.app.HolatekOSManager`、`HolatekOSConfig$*`、`android.os.IHolatekOSService`）。
 - 服务实现：`/system/framework/oat/arm64/services.odex`（`com.android.server.holatek.HolatekOSService` 等）。
 - 服务端存储：`EEPROM_*` 地址（亮度/风扇/梯形/投影方式/SN/开机信号源…）经 I²C 写入 DLP 板；MCU 命令 `API_FAN_SPEED_TO_MCU` 等；串口 `/dev/ttyMT1`。
+
+### M6 1.0.53：风扇与光机亮度的固件核对
+
+实机 `md5sum` 与本地分析件一致。下列 DEX 地址为嵌入 DEX 起点相对的 `code_item` 偏移，SO 地址为 Thumb 虚拟地址。
+
+| 文件 | MD5 |
+|---|---|
+| `/system/framework/arm64/boot-framework.oat` | `848e1d5c761d3b937593f5b0d5f9fa6f` |
+| `/system/framework/oat/arm64/services.odex` | `481f575739167fe77fe1fa78188d53d9` |
+| `/system/app/JmGoOS/JmGoOS.apk` | `8458c8ec6ec7f078930bd265abac2473` |
+
+1. **框架**：`HolatekOSManager.getParametersMin/Max`（`0x21e468/0x21e374`）的 `sparse-switch` 对 112 返回 143/479，对 100 返回 1/4，与 `HolatekOSConfig.DLP_VALUE_FAN_SPEED_*`、`DLP_VALUE_BRIGHTNESS_*` 一致。这两个方法直接返回常量，没有查询设备。未发现 143、479 到 M6 档位的换算依据，单位和来源仍未知。
+2. **官方桌面**：`assets/res/Json/setting_attribute_config.json` 的 `fengshan_three_and_auto` 包含 `JmGO_M6`。`lib/armeabi/libcocos2dlua.so` 中 `JGFun::setListViewItem`（`0x7d66a0–0x7d6796`）构造 0、1、2、3，`onClickItem`（`0x7d6aec–0x7d6af6`）原样传递；`classes.dex` 的 `HolatekOSManagerHelper.setFanSpeed`（`0x2052b0`）调用 `set(0,112,level)`。M6 未列入 `setjson_lightten/lightcmp/lightthree/lighttwo/lightauto`，实机图像页未见光机亮度滑条。
+3. **实际服务**：`services.odex` 中 `com.android.server.holatek.dlp.DlpProvider.get/set`（`0x27f9a8/0x2802b0`）分派 112 到风扇档位、100 到亮度模式、167 到 PWM。`setFanSpeedLevel`（`0x27eefc`）仅分派 0–3，手动 1/2/3 调用 `setPwm`（`0x27f2b4`）的参数为 65/75/90。`setAutoFanSpeed`（`0x27ecac`）按 `getTemperature()` 返回值 ≤53、>53 且 ≤62、>62 选择这三档。`getFanPwmDuty`（`0x27d9c4`）正常模式按档位和温度推算，不能用来证明实际转速。112 的 `set` 分支返回 0，官方 Java 包装却以 1 为成功，客户端需回读档位。
+4. **亮度**：`getLuminaceValue`（原拼写，`0x27db5c`）读取 `dlpBrightness`，默认 0。`setLuminaceValue`（`0x2809cc`）分派 0–4，0 调 `setAutoLuminaceMode`（`0x27ecf4`），读取供电状态和电量。服务常量 `LUMINANCE_MODE_AUTO/LOW/MIDDLE/HIGH/USER` 分别为 0/1/2/3/4。内部还有 5、6，但外部 setter 无对应分支。客户端仅提供 0–3，避免覆盖用户模式或使用未经验证的参数。
+
+只读复核：`adb shell service call holatekos_mananger 1 i32 0 i32 <cmd>`，112、100、167 的 Parcel 第二个字分别是 `00000000`、`00000000`、`00000041`（十进制 65）。没有在真机切档。手动低档会影响散热，亮度写入会改变持久化模式；回读只验证服务记录的档位。
 - 行为与 command 值：`apks/JmGoOS.apk` 内 `lib/armeabi/libcocos2dlua.so` 的 `HolatekOSManagerHelper::*` + classes.dex 的 `org.cocos2dx.cpp.HolatekOSManagerHelper`（本文表格即逐一反汇编所得）。
 - 完整命令枚举：`artifacts/settings/holatek-commands.txt`。
 
 ## 8. 注意事项
 
 - `getSystemService("holatekos_mananger")` 名字**有一个拼写错误**（mananger），照抄即可。
-- 服务返回约定：`set` 成功返回 1；失败/无效 command 返回非 1（探测时判 1）。
+- `set` 返回约定随命令而异。M6 的风扇档位分支返回 0，需按具体命令核对并回读。
 - **谨慎项**：`DLP_CMD_UPDATE_MCU`、`RESET_DLP`、`INIT_DLP`、`UPDATE_CMD_*`、`GPIO_CMD_POWER`、`DUTY_CYCLES_SELECT`（LED 占空比）等属工厂/维护命令，误用可能损坏光机或 MCU，勿在成品 App 暴露。

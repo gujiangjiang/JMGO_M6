@@ -31,7 +31,7 @@
   `setjson_showdefaultsingal`、`setjson_kuangao`、`setjson_onlyhdmi`、`setjson_hdmitwo`、
   `setjson_snnumber`、`fengshan_three_and_auto`（三档+自动风扇，含 M6）。
 - 隐藏：`setjson_noshowmac`（含 M6 → 关于设备里不显示 MAC）、`setjson_lightten/lightcmp/lightthree`（M6 不在列，
-  亮度直接用 0–100 滑条）、`setjson_opticalzoom`、`setjson_correctenter`、`setjson_openfocusauto`（M6 不在列）等。
+  实机图像页未显示亮度滑条；[服务使用亮度模式](settings-api.md)）、`setjson_opticalzoom`、`setjson_correctenter`、`setjson_openfocusauto`（M6 不在列）等。
 
 ## 2. 各设置子页逐项清单（实机截图核对）
 
