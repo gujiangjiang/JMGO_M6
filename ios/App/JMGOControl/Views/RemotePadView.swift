@@ -5,6 +5,8 @@ import UIKit
 /// 遥控面板：触控板（滑动方向 + 点击确定）+ 玻璃功能键组。
 /// 对应 Android 端 `remote/pad/RemotePadActivity.kt`。
 struct RemotePadView: View {
+    @Binding var picker: Bool
+    @State private var ready = false
     @State private var model = ""
     @State private var toolbox = false
     @State private var status = false
@@ -49,6 +51,15 @@ struct RemotePadView: View {
         .statusBarHidden(expanded)
         .persistentSystemOverlays(expanded ? .hidden : .automatic)
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                Button { picker = true } label: {
+                    HStack(spacing: 5) {
+                        Circle().fill(ready ? Color.green : Color.orange).frame(width: 8, height: 8)
+                        Text(ready ? device.name : connState).font(.subheadline).lineLimit(1).frame(maxWidth: 140)
+                        Image(systemName: "chevron.down").font(.caption2)
+                    }
+                }.buttonStyle(.glass).accessibilityLabel("\(device.name)，\(connState)，切换设备")
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("更多", systemImage: "ellipsis") {
                     Button("工具箱", systemImage: "wrench.and.screwdriver") { toolbox = true }
@@ -198,12 +209,13 @@ struct RemotePadView: View {
     // MARK: 连接与发送
 
     private func connect() {
+        ready = false
         client?.disconnect()
         guard device.hasDevice else { connState = "未指定设备"; return }
         connState = "连接中…"
         focusSupported = RemoteCapabilities.isFocusSupported(model: device.name, device: nil)
         let c = AnymoteClient()
-        c.onReady = { [weak c] in Task { @MainActor in if let c, client === c { connState = "已连接" } } }
+        c.onReady = { [weak c] in Task { @MainActor in if let c, client === c { ready = true; connState = "已连接" } } }
         c.onData = { [weak c] type, data in
             Task { @MainActor in
                 guard let c, client === c else { return }
@@ -215,7 +227,7 @@ struct RemotePadView: View {
             }
         }
         c.onClosed = { [weak c] reason in
-            Task { @MainActor in if let c, client === c { connState = reason } }
+            Task { @MainActor in if let c, client === c { ready = false; connState = reason } }
         }
         client = c
         c.connect(ip: device.ip)

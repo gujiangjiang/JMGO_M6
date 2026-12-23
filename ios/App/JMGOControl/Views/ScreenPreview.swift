@@ -28,7 +28,12 @@ struct ScreenPreview: View {
         ZStack {
             if direct { player } else { ProjectorCard(model: model, state: state, start: setup) }
         }
-        .onDisappear { picture.reset() }
+        .onDisappear { picture.reset(keepFrame: true) }
+        .task(id: note) {
+            guard !note.isEmpty, !shooting, wide != nil else { return }
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled { note = "" }
+        }
         .onChange(of: playing) { _, value in picture.playing = value }
         .onChange(of: expanded) { _, _ in locked = false; controls = true }
         .task(id: visible ? monitorRevision : nil) {
@@ -100,7 +105,8 @@ struct ScreenPreview: View {
             let height = rotate ? proxy.size.width : proxy.size.height
             let size = max(1, min(52, (width - 38) / 6, (height - 82) / 6))
             ZStack {
-                LiveSurface(picture: picture).background(.black).contentShape(Rectangle())
+                LiveSurface(picture: picture).frame(width: width, height: height)
+                    .background(.black).contentShape(Rectangle())
                     .accessibilityLabel("投影仪画面")
                     .onTapGesture { if !locked { controls.toggle() } }
                 if controls && !locked {

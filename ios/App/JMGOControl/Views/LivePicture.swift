@@ -74,11 +74,11 @@ final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControlle
         }
     }
 
-    func reset() {
+    func reset(keepFrame: Bool = false) {
         playback = nil
         controller?.stopPictureInPicture()
         releaseAudio()
-        surface.video.sampleBufferRenderer.flush(removingDisplayedImage: true)
+        if !keepFrame { surface.video.sampleBufferRenderer.flush(removingDisplayedImage: true) }
         message = ""
     }
 

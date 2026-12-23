@@ -12,7 +12,7 @@ struct HomeView: View {
         ZStack {
             BackgroundMaterial()
             if device.connected {
-                RemotePadView().id(device.ip)
+                RemotePadView(picker: $picker).id(device.ip)
             } else {
                 ScrollView {
                     VStack(spacing: 18) {
@@ -41,17 +41,6 @@ struct HomeView: View {
             ToolbarItem(placement: .topBarLeading) {
                 Button("设置", systemImage: "gearshape") { preferences = true }
             }
-            if device.connected {
-                ToolbarItem(placement: .principal) {
-                    Button { picker = true } label: {
-                        HStack(spacing: 5) {
-                            Circle().fill(.green).frame(width: 8, height: 8)
-                            Text(device.name).font(.subheadline).lineLimit(1).frame(maxWidth: 100)
-                            Image(systemName: "chevron.down").font(.caption2)
-                        }
-                    }.buttonStyle(.glass).accessibilityLabel("已连接 \(device.name)，切换设备")
-                }
-            }
         }
         .animation(reduceMotion ? nil : .smooth, value: device.connected)
         .sheet(isPresented: $preferences) { SettingsView().presentationDragIndicator(.visible) }
@@ -62,7 +51,6 @@ struct HomeView: View {
             if phase == .active && !picker { await device.restore(settings) }
         }
     }
-
 }
 
 struct BackgroundMaterial: View {
