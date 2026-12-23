@@ -42,10 +42,18 @@ struct ToolboxView: View {
                     }
                 } else {
                     Button(L("assistant_connect"), action: refreshInfo).buttonStyle(.glass).disabled(connecting)
-                    Text(L("assistant_hint"))
+                    Text(L("connect_hint"))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                if assistantReady { actionGrid }
+                if assistantReady {
+                    actionGrid
+                    NavigationLink {
+                        RemoteFilesView(client: client)
+                    } label: {
+                        Label(L("tb_files"), systemImage: "folder")
+                            .frame(maxWidth: .infinity).padding().glassCard()
+                    }
+                }
             }
             .padding(Design.pad)
         }

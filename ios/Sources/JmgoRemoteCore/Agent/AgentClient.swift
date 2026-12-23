@@ -73,11 +73,11 @@ public final class AgentClient {
         request(method: "GET", path: path, body: nil, timeout: timeout, completion: completion)
     }
 
-    public func read(_ path: String) async -> Result {
+    public func read(_ path: String, timeout: TimeInterval = 8) async -> Result {
         guard let url = URL(string: "http://\(ip):\(port)\(path)") else {
             return Result(ok: false, code: -1, body: Data(), error: "bad_url")
         }
-        var req = URLRequest(url: url, timeoutInterval: 8)
+        var req = URLRequest(url: url, timeoutInterval: timeout)
         req.setValue(pin, forHTTPHeaderField: "X-Pin")
         do {
             let (body, response) = try await session.data(for: req)
