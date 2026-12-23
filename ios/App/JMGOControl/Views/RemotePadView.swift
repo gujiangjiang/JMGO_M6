@@ -303,19 +303,20 @@ struct DirectionKeys: View {
 
     var body: some View {
         VStack(spacing: compactSize == nil ? 6 : 3) {
-            arrow("chevron.up", L("arrow_up"), Keycode.dpadUp)
+            arrow(-90, L("arrow_up"), Keycode.dpadUp)
             HStack(spacing: compactSize == nil ? 8 : 3) {
-                arrow("chevron.left", L("arrow_left"), Keycode.dpadLeft)
-                arrow("checkmark", L("dialog_ok"), Keycode.dpadCenter)
-                arrow("chevron.right", L("arrow_right"), Keycode.dpadRight)
+                arrow(180, L("arrow_left"), Keycode.dpadLeft)
+                arrow(0, L("dialog_ok"), Keycode.dpadCenter)
+                arrow(0, L("arrow_right"), Keycode.dpadRight)
             }
-            arrow("chevron.down", L("arrow_down"), Keycode.dpadDown)
+            arrow(90, L("arrow_down"), Keycode.dpadDown)
         }
     }
 
-    private func arrow(_ icon: String, _ label: String, _ key: Int) -> some View {
+    private func arrow(_ angle: Double, _ label: String, _ key: Int) -> some View {
         Button { sendKey(key) } label: {
-            Image(systemName: icon).font(.system(size: 20, weight: .medium))
+            Image(key == Keycode.dpadCenter ? "pad_ok" : "pad_arrow").resizable()
+                .frame(width: 24, height: 24).rotationEffect(.degrees(angle))
                 .frame(width: compactSize ?? 68, height: compactSize ?? 54)
                 .glassEffect(.regular.interactive(), in: .capsule)
                 .contentShape(Capsule())

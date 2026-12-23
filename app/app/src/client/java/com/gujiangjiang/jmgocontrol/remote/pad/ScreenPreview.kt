@@ -146,12 +146,12 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
             row.addView(view, LinearLayout.LayoutParams(dp(44), dp(44)).apply { setMargins(2, 2, 2, 2) })
         }
         arrows.gravity = Gravity.CENTER_HORIZONTAL
-        button(row(arrows), 19, R.drawable.ic_arrow_big, R.string.arrow_up, -90f)
+        button(row(arrows), 19, R.drawable.pad_arrow, R.string.arrow_up, -90f)
         val middle = row(arrows)
-        button(middle, 21, R.drawable.ic_arrow_big, R.string.arrow_left, 180f)
-        button(middle, 23, R.drawable.ic_ok, R.string.dialog_ok)
-        button(middle, 22, R.drawable.ic_arrow_big, R.string.arrow_right)
-        button(row(arrows), 20, R.drawable.ic_arrow_big, R.string.arrow_down, 90f)
+        button(middle, 21, R.drawable.pad_arrow, R.string.arrow_left, 180f)
+        button(middle, 23, R.drawable.pad_ok, R.string.dialog_ok)
+        button(middle, 22, R.drawable.pad_arrow, R.string.arrow_right)
+        button(row(arrows), 20, R.drawable.pad_arrow, R.string.arrow_down, 90f)
         val navigation = row(shortcuts)
         button(navigation, 4, R.drawable.pad_back, R.string.key_back)
         button(navigation, 3, R.drawable.pad_home, R.string.key_home)

@@ -65,7 +65,7 @@
                     android:padding="16dp"
                     android:rotation="270"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_arrow_big" />
+                    android:src="@drawable/pad_arrow" />
 
                 <Space
                     android:layout_width="64dp"
@@ -89,7 +89,7 @@
                     android:padding="16dp"
                     android:rotation="180"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_arrow_big" />
+                    android:src="@drawable/pad_arrow" />
 
                 <ImageView
                     android:id="@+id/keyOk"
@@ -102,7 +102,7 @@
                     android:importantForAccessibility="no"
                     android:padding="14dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_ok" />
+                    android:src="@drawable/pad_ok" />
 
                 <ImageView
                     android:id="@+id/keyRight"
@@ -115,7 +115,7 @@
                     android:importantForAccessibility="no"
                     android:padding="16dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_arrow_big" />
+                    android:src="@drawable/pad_arrow" />
             </LinearLayout>
 
             <LinearLayout
@@ -140,7 +140,7 @@
                     android:padding="16dp"
                     android:rotation="90"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_arrow_big" />
+                    android:src="@drawable/pad_arrow" />
 
                 <Space
                     android:layout_width="64dp"

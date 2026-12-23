@@ -199,14 +199,14 @@ struct ScreenPreview: View {
                         Spacer(minLength: 0)
                         VStack(spacing: 8) {
                             HStack(spacing: 3) {
-                                action("arrow.uturn.backward", L("key_back"), Keycode.back, size)
-                                action("house", L("key_home"), Keycode.home, size)
-                                action("line.3.horizontal", L("key_menu"), Keycode.menu, size)
+                                action("pad_back", L("key_back"), Keycode.back, size)
+                                action("pad_home", L("key_home"), Keycode.home, size)
+                                action("pad_menu", L("key_menu"), Keycode.menu, size)
                             }
                             HStack(spacing: 3) {
-                                action("speaker.wave.1", L("key_vol_down"), Keycode.volumeDown, size)
-                                action("speaker.slash", L("key_mute"), Keycode.volumeMute, size)
-                                action("speaker.wave.3", L("key_vol_up"), Keycode.volumeUp, size)
+                                action("pad_vol_down", L("key_vol_down"), Keycode.volumeDown, size)
+                                action("pad_mute", L("key_mute"), Keycode.volumeMute, size)
+                                action("pad_vol_up", L("key_vol_up"), Keycode.volumeUp, size)
                             }
                         }
                     }
@@ -215,7 +215,7 @@ struct ScreenPreview: View {
 
     private func action(_ icon: String, _ label: String, _ key: Int, _ size: CGFloat) -> some View {
         Button { sendKey(key) } label: {
-            Image(systemName: icon).font(.system(size: 18, weight: .medium))
+            Image(icon).resizable().frame(width: 22, height: 22)
                 .frame(width: size, height: size)
                 .glassEffect(.regular.interactive(), in: .circle).contentShape(Circle())
         }
