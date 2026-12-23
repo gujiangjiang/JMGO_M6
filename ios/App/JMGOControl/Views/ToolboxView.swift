@@ -10,6 +10,9 @@ struct ToolboxView: View {
     var body: some View {
         List {
             Section {
+                NavigationLink { ProjectorSettingsView(ip: device.ip) } label: {
+                    Label(L("m6_controls"), systemImage: "slider.horizontal.3")
+                }
                 Button(action: doScreenshot) { Label(L("tb_screenshot"), systemImage: "camera") }
                     .disabled(statusText == L("tb_shot_working"))
                 if !statusText.isEmpty { Text(statusText).foregroundStyle(.secondary) }

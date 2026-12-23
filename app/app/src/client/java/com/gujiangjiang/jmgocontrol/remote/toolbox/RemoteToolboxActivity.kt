@@ -37,6 +37,7 @@ class RemoteToolboxActivity : BaseActivity() {
         b.tbState.text = "ADB"
         b.tbStatus.setText(R.string.adb_guide)
         b.rowShot.setOnClickListener { album.requestCapture() }
+        b.rowControls.setOnClickListener { open(ProjectorSettingsActivity::class.java) }
         b.rowFiles.setOnClickListener { open(RemoteFilesActivity::class.java) }
         b.rowLogs.setOnClickListener { open(AdbLogsActivity::class.java) }
         b.rowApps.setOnClickListener { open(AdbAppsActivity::class.java) }

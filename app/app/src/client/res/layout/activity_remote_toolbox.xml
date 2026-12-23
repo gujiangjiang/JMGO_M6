@@ -53,6 +53,13 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <LinearLayout android:id="@+id/rowControls" style="@style/SettingRow" android:layout_marginTop="12dp">
+            <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_settings" />
+            <LinearLayout style="@style/SettingRowTexts">
+                <TextView style="@style/SettingRowTitle" android:text="@string/m6_controls" />
+                <TextView style="@style/SettingRowSub" android:text="@string/m6_sub" />
+            </LinearLayout>
+        </LinearLayout>
         <LinearLayout
             android:id="@+id/rowShot"
             style="@style/SettingRow"
