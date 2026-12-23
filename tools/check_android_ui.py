@@ -1,0 +1,31 @@
+"""离线检查每个 Android 变体中的 XML、资源引用与 Kotlin 括号。"""
+import re
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+src = Path(__file__).resolve().parents[1] / 'app/app/src'
+for variant in sorted(p for p in src.iterdir() if p.is_dir() and p.name != 'main'):
+    defined, references = set(), []
+    for base in [src / 'main', variant]:
+        for path in base.rglob('*.xml'):
+            root = ET.parse(path).getroot()
+            if root.tag == 'resources':
+                for node in root:
+                    defined.add((node.get('type', node.tag), node.get('name')))
+            elif path.parent.name.startswith('drawable'):
+                defined.add(('drawable', path.stem))
+            references.extend((path, ref) for ref in re.findall(r'@(string|drawable)/(\w+)', path.read_text()))
+        for path in base.rglob('*.kt'):
+            text = path.read_text()
+            references.extend((path, ref) for ref in re.findall(r'(?<!android\.)\bR\.(string|drawable)\.(\w+)', text))
+            code = re.sub(r'''//[^\n]*|/\*.*?\*/|""".*?"""|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*' ''', '', text, flags=re.S | re.X)
+            stack = []
+            for char in code:
+                if char in '([{':
+                    stack.append(char)
+                elif char in ')]}':
+                    assert stack and stack.pop() == '([{'[')]}'.index(char)], path
+            assert not stack, path
+    missing = [(p, ref) for p, ref in references if ref not in defined]
+    assert not missing, missing
+    print(variant.name, 'OK')
