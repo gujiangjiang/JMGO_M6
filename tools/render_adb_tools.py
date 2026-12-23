@@ -25,6 +25,7 @@ head -c @size@ > "$tmp" && [ "$(stat -c %s "$tmp")" = @size@ ] && mv -n "$tmp" @
 tmp=@temp@
 trap 'rm -f "$tmp"' EXIT
 head -c @size@ > "$tmp" && [ "$(stat -c %s "$tmp")" = @size@ ] && pm install -r "$tmp"''',
+    'resetInstaller': '''pm clear com.android.packageinstaller''',
     'packages': '''pm list packages -3 && echo :system && pm list packages -s && echo :disabled && pm list packages -d && echo :end''',
     'details': '''dumpsys package @package@ | grep -E '^[[:space:]]*(versionName|versionCode|firstInstallTime|lastUpdateTime)='
 pm path @package@ | while IFS= read -r apk; do stat -c 'bytes=%s' "${apk#package:}"; done''',

@@ -86,52 +86,6 @@
                 android:layout_marginTop="8dp" />
         </LinearLayout>
 
-        <LinearLayout
-            android:id="@+id/rowInstall"
-            style="@style/SettingRow"
-            android:layout_marginTop="8dp">
-
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_agent" />
-
-            <LinearLayout style="@style/SettingRowTexts">
-
-                <TextView
-                    style="@style/SettingRowTitle"
-                    android:text="@string/tb_install" />
-
-                <TextView
-                    style="@style/SettingRowSub"
-                    android:text="@string/tb_install_sub" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/rowPkgReset"
-            style="@style/SettingRow"
-            android:layout_marginTop="8dp">
-
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_settings" />
-
-            <LinearLayout style="@style/SettingRowTexts">
-
-                <TextView
-                    style="@style/SettingRowTitle"
-                    android:text="@string/tb_pkgreset" />
-
-                <TextView
-                    style="@style/SettingRowSub"
-                    android:text="@string/tb_pkgreset_sub" />
-            </LinearLayout>
-        </LinearLayout>
-
         <TextView
             android:id="@+id/tbStatus"
             android:layout_width="match_parent"

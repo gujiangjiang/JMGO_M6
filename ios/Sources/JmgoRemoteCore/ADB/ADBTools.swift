@@ -109,4 +109,8 @@ extension DirectADB {
             .replacingOccurrences(of: "@temp@", with: "'/data/local/tmp/jmgo-\(UUID().uuidString).apk'")
         guard try await text(command, input: data).hasSuffix("Success") else { throw ADBError.response }
     }
+
+    public func resetInstaller() async throws {
+        guard try await text(ADBCommands.resetInstaller) == "Success" else { throw ADBError.response }
+    }
 }

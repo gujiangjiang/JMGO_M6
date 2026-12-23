@@ -113,6 +113,13 @@
                 <TextView style="@style/SettingRowSub" android:text="@string/adb_apps_sub" />
             </LinearLayout>
         </LinearLayout>
+        <LinearLayout android:id="@+id/rowPkgReset" style="@style/SettingRow" android:layout_marginTop="10dp">
+            <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_clean" />
+            <LinearLayout style="@style/SettingRowTexts">
+                <TextView style="@style/SettingRowTitle" android:text="@string/tb_pkgreset" />
+                <TextView style="@style/SettingRowSub" android:text="@string/tb_pkgreset_sub" />
+            </LinearLayout>
+        </LinearLayout>
         <TextView
             android:id="@+id/tbStatus"
             android:layout_width="match_parent"

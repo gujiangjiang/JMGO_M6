@@ -107,5 +107,9 @@ internal class AdbTool private constructor(val service: String, val timeout: Lon
                 .replace("@temp@", "'/data/local/tmp/jmgo-${UUID.randomUUID()}.apk'")
             check(adb.text(command, data).endsWith("Success"))
         }
+
+        fun resetInstaller(adb: DirectAdb) {
+            check(adb.text(AdbCommands.resetInstaller) == "Success")
+        }
     }
 }

@@ -4,6 +4,7 @@ enum ADBCommands {
     static let download = "exec:cat @path@ 2>/dev/null && printf OK"
     static let upload = "exec:set -C\ntmp=@temp@\ntrap 'rm -f \"$tmp\"' EXIT\nhead -c @size@ > \"$tmp\" && [ \"$(stat -c %s \"$tmp\")\" = @size@ ] && mv -n \"$tmp\" @path@ && [ ! -e \"$tmp\" ] && printf OK"
     static let install = "exec:set -C\ntmp=@temp@\ntrap 'rm -f \"$tmp\"' EXIT\nhead -c @size@ > \"$tmp\" && [ \"$(stat -c %s \"$tmp\")\" = @size@ ] && pm install -r \"$tmp\""
+    static let resetInstaller = "exec:pm clear com.android.packageinstaller"
     static let packages = "exec:pm list packages -3 && echo :system && pm list packages -s && echo :disabled && pm list packages -d && echo :end"
     static let details = "exec:dumpsys package @package@ | grep -E '^[[:space:]]*(versionName|versionCode|firstInstallTime|lastUpdateTime)='\npm path @package@ | while IFS= read -r apk; do stat -c 'bytes=%s' \"${apk#package:}\"; done"
     static let change = "exec:pm list packages -3 @package@ | grep -Fxq 'package:@package@' && pm @action@ @package@ || echo FAILED"

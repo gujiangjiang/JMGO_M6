@@ -476,8 +476,8 @@
     "zh": "确认重置"
   },
   "connect_assistant": {
-    "en": "Connect assistant for brightness, apps and files",
-    "zh": "连接远程助手 · 亮度、安装和文件管理"
+    "en": "Connect to assistant",
+    "zh": "连接远程助手"
   },
   "connect_bad_ip": {
     "en": "Please enter a valid IP address",

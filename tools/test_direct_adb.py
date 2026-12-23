@@ -68,6 +68,8 @@ let apps = try await client.packages()
 precondition(apps.count == 2 && apps[0].system && apps[1].disabled)
 do { try await client.change(apps[0], action: .clear); fatalError("system package") } catch ADBError.response {}
 try await client.change(apps[1], action: .enable)
+try await client.resetInstaller()
+do { try await client.resetInstaller(); fatalError("failed reset accepted") } catch ADBError.response {}
 do { _ = try DirectADB.quoted("/sdcard/../data"); fatalError("invalid file") } catch ADBError.response {}
 do { _ = try await client.screenshot(); fatalError("invalid checksum accepted") }
 catch ADBError.response { print("loopback OK") }
@@ -135,6 +137,8 @@ class DirectTest(unittest.TestCase):
                 'upload': (b'exec:set -C', b'OK'),
                 'packages': (b'exec:pm list packages -3', b'package:z.test\n:system\npackage:android\n:disabled\npackage:z.test\n:end\n'),
                 'enable': (b'exec:pm list packages -3 z.test', b'Package z.test new state: enabled\n'),
+                'reset': (b'exec:pm clear com.android.packageinstaller\0', b'Success\n'),
+                'denied': (b'exec:pm clear com.android.packageinstaller\0', b'Failed\n'),
             }
             for stream, key in enumerate(['capture', 'capture', 'status', 'status', 'video', 'videoHD', *tools, 'capture'], 1):
                 service = self.read('OPEN', stream, 0)

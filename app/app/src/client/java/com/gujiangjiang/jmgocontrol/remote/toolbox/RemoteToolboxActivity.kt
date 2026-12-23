@@ -11,6 +11,7 @@ import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivityRemoteToolboxBinding
 import com.gujiangjiang.jmgocontrol.remote.session.RemoteSession
 import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
+import com.gujiangjiang.jmgocontrol.remote.adb.AdbTool
 import com.gujiangjiang.jmgocontrol.threading.onUi
 import com.gujiangjiang.jmgocontrol.remote.ScreenshotAlbum
 
@@ -39,6 +40,22 @@ class RemoteToolboxActivity : BaseActivity() {
         b.rowFiles.setOnClickListener { open(RemoteFilesActivity::class.java) }
         b.rowLogs.setOnClickListener { open(AdbLogsActivity::class.java) }
         b.rowApps.setOnClickListener { open(AdbAppsActivity::class.java) }
+        b.rowPkgReset.setOnClickListener {
+            AlertDialog.Builder(this).setTitle(R.string.tb_pkgreset)
+                .setMessage("${session.ip}\n${getString(R.string.tb_pkgreset_msg)}")
+                .setNegativeButton(R.string.dialog_cancel, null)
+                .setPositiveButton(R.string.dialog_ok) { _, _ ->
+                    b.rowPkgReset.isEnabled = false
+                    status(getString(R.string.tb_working))
+                    Thread {
+                        val ok = runCatching { DirectAdb(session.ip).use { AdbTool.resetInstaller(it) } }.isSuccess
+                        onUi(this) {
+                            b.rowPkgReset.isEnabled = true
+                            b.tbStatus.setText(if (ok) R.string.adb_done else R.string.adb_error)
+                        }
+                    }.start()
+                }.show()
+        }
     }
 
     private fun open(type: Class<*>) = startActivity(Intent(this, type)

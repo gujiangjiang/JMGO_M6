@@ -1,12 +1,8 @@
 package com.gujiangjiang.jmgocontrol.remote.toolbox
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.provider.OpenableColumns
 import android.view.View
 import android.widget.SeekBar
-import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
@@ -16,7 +12,6 @@ import com.gujiangjiang.jmgocontrol.holatek.HolatekCmd
 import com.gujiangjiang.jmgocontrol.remote.agent.AgentClient
 import com.gujiangjiang.jmgocontrol.remote.session.RemoteSession
 import com.gujiangjiang.jmgocontrol.threading.onUi
-import java.net.URLEncoder
 
 class AdvancedSettingsActivity : BaseActivity() {
 
@@ -42,11 +37,7 @@ class AdvancedSettingsActivity : BaseActivity() {
         b.tbState.text = getString(R.string.advanced_guide)
         b.connectAssistant.setOnClickListener { refreshInfo() }
         b.brightnessCard.visibility = View.GONE
-        b.rowInstall.visibility = View.GONE
-        b.rowPkgReset.visibility = View.GONE
 
-        b.rowInstall.setOnClickListener { pickApk() }
-        b.rowPkgReset.setOnClickListener { confirmPkgReset() }
 
         b.tbBright.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
@@ -104,8 +95,6 @@ class AdvancedSettingsActivity : BaseActivity() {
                 b.tbState.text = getString(R.string.tb_ready)
                 b.connectAssistant.visibility = View.GONE
                 b.brightnessCard.visibility = View.VISIBLE
-                b.rowInstall.visibility = View.VISIBLE
-                b.rowPkgReset.visibility = View.VISIBLE
                 status("")
                 b.tbBright.max = (maxBright - floorBright).coerceAtLeast(1)
                 b.tbBright.progress = (cur - floorBright).coerceIn(0, b.tbBright.max)
@@ -136,76 +125,9 @@ class AdvancedSettingsActivity : BaseActivity() {
         }.apply { isDaemon = true }.start()
     }
 
-    private fun pickApk() {
-        try {
-            val i = Intent(Intent.ACTION_GET_CONTENT).apply {
-                type = "application/vnd.android.package-archive"
-                addCategory(Intent.CATEGORY_OPENABLE)
-            }
-            startActivityForResult(i, REQ_APK)
-        } catch (t: Throwable) {
-            Toast.makeText(this, R.string.tb_pick_fail, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun confirmPkgReset() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.tb_pkgreset)
-            .setMessage(R.string.tb_pkgreset_msg)
-            .setPositiveButton(R.string.dialog_ok) { _, _ ->
-                status(getString(R.string.tb_working))
-                Thread {
-                    val r = client().post("/pkgreset", ByteArray(0), 30000)
-                    val j = r.json()
-                    val ok = j?.optBoolean("ok") ?: false
-                    status(getString(if (ok) R.string.tb_pkgreset_ok else R.string.tb_fail, j?.optString("message") ?: (r.error ?: "")))
-                }.apply { isDaemon = true }.start()
-            }
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .show()
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQ_APK || resultCode != RESULT_OK) return
-        val uri: Uri = data?.data ?: return
-        val fileName = runCatching {
-            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                if (it.moveToFirst()) it.getString(0) else null
-            }
-        }.getOrNull()
-        if (fileName == null || !fileName.endsWith(".apk", true)) {
-            status(getString(R.string.tb_pick_fail)); return
-        }
-        AlertDialog.Builder(this).setTitle(R.string.adb_install)
-            .setMessage(getString(R.string.adb_install_confirm, session.ip, fileName))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.adb_install) { _, _ -> install(uri, fileName) }.show()
-    }
-
-    private fun install(uri: Uri, fileName: String) {
-        status(getString(R.string.tb_install_working))
-        Thread {
-            try {
-                val bytes = checkNotNull(contentResolver.openInputStream(uri)).use {
-                    com.gujiangjiang.jmgocontrol.remote.adb.AdbTool.readFile(it)
-                }
-                val enc = URLEncoder.encode(fileName, "UTF-8")
-                val r = client().post("/install?name=" + enc, bytes)
-                val j = r.json()
-                val ok = j?.optBoolean("ok") ?: false
-                val msg = j?.optString("message") ?: (r.error ?: "")
-                status(getString(if (ok) R.string.tb_install_ok else R.string.tb_fail, msg.take(300)))
-            } catch (t: Throwable) {
-                status(getString(R.string.tb_fail, t.message ?: t.javaClass.simpleName))
-            }
-        }.apply { isDaemon = true }.start()
-    }
 
     companion object {
         const val EXTRA_IP = "ip"
         const val EXTRA_NAME = "name"
-        private const val REQ_APK = 2101
     }
 }

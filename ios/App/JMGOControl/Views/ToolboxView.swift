@@ -1,11 +1,11 @@
 import SwiftUI
 import JmgoRemoteCore
-import UniformTypeIdentifiers
 import UIKit
 
 struct ToolboxView: View {
     @EnvironmentObject private var device: RemoteDeviceModel
     @State private var statusText = ""
+    @State private var resetConfirm = false
 
     var body: some View {
         List {
@@ -22,9 +22,20 @@ struct ToolboxView: View {
                 NavigationLink { AdbAppsView(ip: device.ip) } label: {
                     Label(L("adb_apps"), systemImage: "square.grid.2x2")
                 }
+                Button(L("tb_pkgreset"), systemImage: "arrow.counterclockwise") { resetConfirm = true }
             } header: { Text(device.name) } footer: { Text(L("adb_guide")) }
         }
         .navigationTitle(L("entry_toolbox"))
+        .confirmationDialog(device.ip + "\n" + L("tb_pkgreset_msg"), isPresented: $resetConfirm, titleVisibility: .visible) {
+            Button(L("dialog_ok"), role: .destructive) {
+                Task {
+                    let adb = DirectADB(ip: device.ip)
+                    defer { adb.cancel() }
+                    do { try await adb.resetInstaller(); statusText = L("adb_done") }
+                    catch { statusText = L("adb_error") }
+                }
+            }
+        }
     }
 
     private func doScreenshot() {
@@ -52,10 +63,6 @@ struct AdvancedSettingsView: View {
     @State private var assistantReady = false
     @State private var connecting = false
     @State private var showPinInput = false
-    @State private var showFilePicker = false
-    @State private var pendingAPK: URL?
-    @State private var confirmingAPK = false
-    @State private var showResetConfirmation = false
     private static let luminance: CommandCode? = {
         let codes = CommandCodes()
         guard let url = Bundle.main.url(forResource: "commands", withExtension: "json"),
@@ -82,39 +89,18 @@ struct AdvancedSettingsView: View {
                     Text(L("advanced_guide")).lineSpacing(6).padding().glassCard()
                     Button(L("assistant_connect"), action: refreshInfo).buttonStyle(.glass).disabled(connecting)
                 }
-                if assistantReady {
-                    actionGrid
-                }
             }
             .padding(Design.pad)
         }
         .background(BackgroundMaterial())
         .navigationTitle(L("advanced_settings"))
         .toolbar(.hidden, for: .tabBar)
-        .confirmationDialog(L("tb_pkgreset_msg"), isPresented: $showResetConfirmation, titleVisibility: .visible) {
-            Button(L("confirm_reset"), role: .destructive) { confirmPkgReset() }
-        }
         .sheet(isPresented: $showPinInput) {
             PinInputSheet() { pin in
                 settings.agentClientPin = pin
                 refreshInfo()
             }
         }
-        .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [.data]) { result in
-            guard let url = try? result.get(), url.pathExtension.lowercased() == "apk" else {
-                statusText = L("tb_pick_fail"); return
-            }
-            pendingAPK = url; confirmingAPK = true
-        }
-        .alert(L("adb_install"), isPresented: $confirmingAPK, presenting: pendingAPK) { url in
-            Button(L("dialog_cancel"), role: .cancel) {}
-            Button(L("adb_install")) {
-                Task {
-                    do { install(name: url.lastPathComponent, data: try await transferBytes(url)) }
-                    catch { statusText = error.localizedDescription }
-                }
-            }
-        } message: { url in Text(L("adb_install_confirm", device.ip, url.lastPathComponent)) }
     }
 
     private var statusHeader: some View {
@@ -139,40 +125,6 @@ struct AdvancedSettingsView: View {
         }
         .padding(Design.pad)
         .glassCard()
-    }
-
-    private var actionGrid: some View {
-        let items: [(String, String, Action)] = [
-            (L("tb_install"), "square.and.arrow.up", .install),
-            (L("tb_pkgreset"), "arrow.counterclockwise", .pkgReset),
-        ]
-        return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Design.pad) {
-            ForEach(items, id: \.1) { item in
-                actionCard(title: item.0, icon: item.1) { run(item.2) }
-            }
-        }
-    }
-
-    private func actionCard(title: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: icon).font(.system(size: 26))
-                Text(title).font(Design.caption).multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, Design.pad)
-            .glassCard(cornerRadius: Design.buttonCorner)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private enum Action { case install, pkgReset }
-
-    private func run(_ action: Action) {
-        switch action {
-        case .install: showFilePicker = true
-        case .pkgReset: showResetConfirmation = true
-        }
     }
 
     // MARK: 网络
@@ -208,25 +160,6 @@ struct AdvancedSettingsView: View {
         }
     }
 
-    private func install(name: String, data: Data) {
-        statusText = L("install_active", name)
-        let enc = name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "push.apk"
-        client.post("/install?name=\(enc)", body: data, timeout: 300) { r in
-            Task { @MainActor in
-                let ok = r.json()?["ok"] as? Bool ?? false
-                statusText = ok ? L("install_done") : (r.json()?["message"] as? String ?? r.error ?? L("install_error"))
-            }
-        }
-    }
-
-    private func confirmPkgReset() {
-        client.post("/pkgreset", body: Data(), timeout: 30) { r in
-            Task { @MainActor in
-                let ok = r.json()?["ok"] as? Bool ?? false
-                statusText = ok ? L("reset_done") : (r.json()?["message"] as? String ?? r.error ?? L("reset_error"))
-            }
-        }
-    }
 }
 
 /// PIN 输入弹窗。

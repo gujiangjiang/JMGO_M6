@@ -59,7 +59,7 @@
     <string name="auto_search">Automatic discovery</string>
     <string name="build_info">Version %1$s (%2$d)</string>
     <string name="closed">Connection closed</string>
-    <string name="connect_assistant">Connect assistant for brightness, apps and files</string>
+    <string name="connect_assistant">Connect to assistant</string>
     <string name="connect_bad_ip">Please enter a valid IP address</string>
     <string name="connect_button">Connect</string>
     <string name="connect_found">%1$d device(s) found</string>
@@ -168,10 +168,6 @@
     <string name="tb_fail">Failed: %1$s</string>
     <string name="tb_files">Remote file manager</string>
     <string name="tb_files_sub">Browse, upload and download files on the projector</string>
-    <string name="tb_install">Push APK install</string>
-    <string name="tb_install_ok">Installed: %1$s</string>
-    <string name="tb_install_sub">Pick an APK on your phone and install it on the projector</string>
-    <string name="tb_install_working">Uploading and installing…</string>
     <string name="tb_need_pin">PIN required</string>
     <string name="tb_offline_hint">Assistant unavailable. Install the server app on the projector and enable Remote assistant. Basic controls work without it.</string>
     <string name="tb_pick_fail">No file picker available</string>
@@ -180,7 +176,6 @@
     <string name="tb_pin_title">Enter remote assistant PIN</string>
     <string name="tb_pkgreset">Reset install limit</string>
     <string name="tb_pkgreset_msg">This clears app data of com.android.packageinstaller to reset the install counter. Installed apps are not affected. Continue?</string>
-    <string name="tb_pkgreset_ok">Reset done: %1$s</string>
     <string name="tb_pkgreset_sub">Clear the system installer records to lift the ~10-app install limit</string>
     <string name="tb_ready">Connected</string>
     <string name="tb_screenshot">Capture projector screen</string>
