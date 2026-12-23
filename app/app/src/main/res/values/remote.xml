@@ -11,7 +11,7 @@
     <string name="live_fallback">视频流不可用，已切换到兼容模式</string>
     <string name="live_tip">仅在可信网络使用。首次连接请在投影仪上允许此手机进行调试。调试授权范围包括设备控制。</string>
     <string name="live_wait">正在连接，请在投影仪上确认调试授权…</string>
-    <string name="live_connect_error">请检查网络调试和授权，点继续重试或切换远程助手</string>
+    <string name="live_connect_error">请检查网络调试和授权，请重试</string>
     <string name="live_identity">无法使用手机调试密钥，请解锁后重试</string>
     <string name="live_denied">未获得授权，请点继续后在投影仪上确认</string>
     <string name="live_pause">暂停</string>

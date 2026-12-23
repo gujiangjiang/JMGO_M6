@@ -3,23 +3,17 @@ import JmgoRemoteCore
 
 struct StatusView: View {
     @EnvironmentObject private var device: RemoteDeviceModel
-    @EnvironmentObject private var settings: SettingsStore
     @Environment(\.scenePhase) private var phase
     @State private var data: [String: Any] = [:]
     @State private var note = "正在读取…"
-    @State private var editing = false
-    @State private var direct = false
-    @State private var confirm = false
+    @State private var lastUpdate: String?
     @State private var attempt = 0
 
     var body: some View {
         List {
             Section {
-                Button(direct ? "切换到远程助手" : "使用 ADB 直连") {
-                    if direct { direct = false; attempt += 1 } else { confirm = true }
-                }
-                if direct { Button("重新连接") { attempt += 1 } }
-            }
+                Button("重新连接") { attempt += 1 }
+            } footer: { Text("ADB 直连 · 仅在可信网络中允许调试授权。") }
             Section {
                 meter("CPU", data["cpuPercent"] as? Int, cpuNote)
                 capacity("内存 RAM", "ram")
@@ -31,59 +25,41 @@ struct StatusView: View {
                 LabeledContent("序列号", value: value("sn"))
                 LabeledContent("Android", value: value("android"))
                 LabeledContent("固件", value: value("firmware"))
-                LabeledContent("DLP 版本", value: value("dlp"))
-                LabeledContent("MCU 版本", value: value("mcu"))
-                LabeledContent("DMD 类型", value: value("dmdType"))
-                LabeledContent("DMD 版本", value: value("dmdVersion"))
             }.textSelection(.enabled)
         }
         .navigationTitle("设备状态")
-        .toolbar { if !direct { Button("输入 PIN") { editing = true } } }
-        .alert("ADB 直连", isPresented: $confirm) {
-            Button("取消", role: .cancel) {}
-            Button("连接") { direct = true; attempt += 1 }
-        } message: { Text("仅在可信网络使用。首次连接请在投影仪上允许此手机进行调试。调试授权范围包括设备控制。") }
-        .sheet(isPresented: $editing) {
-            PinInputSheet(initial: settings.agentClientPin) { settings.agentClientPin = $0 }
-        }
-        .task(id: phase == .active && !editing ? attempt : -1) {
-            guard phase == .active, !editing else { return }
-            data = [:]
-            if direct {
+        .task(id: phase == .active ? attempt : -1) {
+            guard phase == .active else { return }
+            var stats = ADBStats()
+            note = "正在连接，请在投影仪上确认调试授权…"
+            var failures = 0
+            while !Task.isCancelled {
                 let connection = DirectADB(ip: device.ip)
                 defer { connection.cancel() }
-                var stats = ADBStats()
-                note = "正在连接，请在投影仪上确认调试授权…"
-                while !Task.isCancelled {
-                    do {
+                do {
+                    while !Task.isCancelled {
                         let text = try await connection.statistics()
                         guard !Task.isCancelled else { return }
-                        data = stats.sample(text)
-                        note = "ADB 直连 · \(Date.now.formatted(date: .omitted, time: .standard))"
+                        let sample = stats.sample(text)
+                        guard sample["ramTotal"] != nil || sample["cpuPercent"] != nil || sample["cpuState"] != nil
+                        else { throw ADBError.response }
+                        data.merge(sample) { _, new in new }
+                        failures = 0
+                        let time = Date.now.formatted(date: .omitted, time: .standard)
+                        lastUpdate = time
+                        note = "ADB 直连 · \(time)"
                         try await Task.sleep(for: .seconds(2))
-                    } catch {
-                        if !Task.isCancelled { data = [:]; note = "请检查网络调试和授权，或切换到远程助手" }
-                        return
                     }
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    note = lastUpdate.map { "刷新失败 · 上次更新 \($0)" } ?? "请检查网络调试和授权"
+                    switch error {
+                    case ADBError.authorization, ADBError.identity: return
+                    default: break
+                    }
+                    failures += 1
+                    if failures > 1 { try? await Task.sleep(for: .seconds(5)) }
                 }
-                return
-            }
-            guard !settings.agentClientPin.isEmpty else { note = "选择 ADB 直连，或输入远程助手 PIN"; return }
-            note = "正在读取…"
-            let client = device.session.client(pin: settings.agentClientPin)
-            while !Task.isCancelled {
-                let result = await client.read("/status")
-                guard !Task.isCancelled else { return }
-                if result.code == 404 {
-                    note = "请升级投影仪端远程助手至 0.6.0 或更高版本"
-                    let legacy = await client.read("/info")
-                    if !Task.isCancelled { data = legacy.json() ?? [:] }
-                    return
-                }
-                data = result.ok ? result.json() ?? [:] : [:]
-                if result.code == 403 { note = "请点右上角输入投影仪的远程助手 PIN"; return }
-                note = data.isEmpty ? "无法读取，请检查远程助手和网络" : "每 2 秒刷新 · \(Date.now.formatted(date: .omitted, time: .standard))"
-                try? await Task.sleep(for: .seconds(2))
             }
         }
     }

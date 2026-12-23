@@ -11,7 +11,7 @@
     <string name="live_fallback">Video unavailable. Using screenshots.</string>
     <string name="live_tip">Trusted networks only. Approve debugging for this phone on the projector. This permission includes device control.</string>
     <string name="live_wait">Connecting… Approve debugging on the projector.</string>
-    <string name="live_connect_error">Check network debugging and authorization. Resume or switch to Assistant.</string>
+    <string name="live_connect_error">Check network debugging and authorization. Try again.</string>
     <string name="live_identity">Debug key unavailable. Unlock your phone and retry.</string>
     <string name="live_denied">Authorization pending. Resume and approve on the projector.</string>
     <string name="live_pause">Pause</string>

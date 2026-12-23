@@ -3,14 +3,11 @@ package com.gujiangjiang.jmgocontrol.remote.status
 import android.os.Bundle
 import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.EditText
 import android.widget.Button
-import androidx.appcompat.app.AlertDialog
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivitySettingsSimpleBinding
-import com.gujiangjiang.jmgocontrol.remote.agent.AgentClient
 import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
 import com.gujiangjiang.jmgocontrol.remote.adb.AdbStats
 import com.gujiangjiang.jmgocontrol.ui.Formatters
@@ -25,9 +22,11 @@ class StatusActivity : BaseActivity() {
     private val bars = mutableMapOf<String, ProgressBar>()
     private var revision = 0
     private val poll = Runnable { refresh() }
-    private var direct = false
+    private val snapshot = JSONObject()
+    private var lastUpdate: String? = null
+    private var failures = 0
     private var adb: DirectAdb? = null
-    private var stats = AdbStats()
+    private val stats = AdbStats()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,16 +51,13 @@ class StatusActivity : BaseActivity() {
         }
         row("time", "")
         b.container.addView(Button(this).apply {
-            setText(R.string.live_adb)
+            setText(R.string.retry_adb)
             setOnClickListener {
-                AlertDialog.Builder(this@StatusActivity).setMessage(R.string.live_tip)
-                    .setNegativeButton(R.string.dialog_cancel, null)
-                    .setPositiveButton(R.string.dialog_ok) { _, _ -> switchSource(true) }.show()
+                adb?.close(); adb = null
+                failures = 0
+                b.root.removeCallbacks(poll)
+                refresh()
             }
-        })
-        b.container.addView(Button(this).apply {
-            setText(R.string.tb_pin_title)
-            setOnClickListener { editPin() }
         })
         row("cpu", "CPU", true)
         row("ram", getString(R.string.remote_memory), true)
@@ -71,10 +67,6 @@ class StatusActivity : BaseActivity() {
         row("sn", getString(R.string.about_sn))
         row("android", "Android")
         row("firmware", getString(R.string.remote_fw))
-        row("dlp", getString(R.string.about_dlp))
-        row("mcu", getString(R.string.about_mcu))
-        row("dmdType", getString(R.string.remote_dmd))
-        row("dmdVersion", getString(R.string.dmd_version))
         render(JSONObject(), getString(R.string.status_checking))
     }
 
@@ -86,69 +78,32 @@ class StatusActivity : BaseActivity() {
         super.onStop()
     }
 
-    private fun editPin() {
-        val field = EditText(this).apply {
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            setHint(R.string.tb_pin_hint)
-            setText(prefs.agentClientPin)
-        }
-        AlertDialog.Builder(this).setTitle(R.string.tb_pin_title).setMessage(R.string.tb_pin_msg)
-            .setView(field).setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.dialog_ok) { _, _ ->
-                prefs.agentClientPin = field.text.toString().trim()
-                switchSource(false)
-            }.show()
-    }
-
-    private fun switchSource(useAdb: Boolean) {
-        adb?.close(); adb = null
-        b.root.removeCallbacks(poll)
-        direct = useAdb
-        refresh()
-    }
-
     private fun refresh() {
         val current = ++revision
-        if (direct) {
-            val connection = adb ?: DirectAdb(prefs.lastRemoteIp).also {
-                adb = it
-                stats = AdbStats()
-                render(JSONObject(), getString(R.string.live_wait))
-            }
-            val sampler = stats
-            Thread {
-                val data = runCatching { sampler.sample(connection.statistics()) }.getOrNull()
-                runOnUiThread {
-                    if (revision != current) return@runOnUiThread
-                    if (data == null) {
-                        connection.close(); adb = null
-                        render(JSONObject(), getString(R.string.live_connect_error))
-                    } else {
-                        render(data, getString(R.string.live_adb) + " · " + DateFormat.getTimeInstance().format(Date()))
-                        b.root.postDelayed(poll, 2000)
-                    }
-                }
-            }.start()
-            return
+        val connection = adb ?: DirectAdb(prefs.lastRemoteIp).also {
+            adb = it
+            if (lastUpdate == null) render(snapshot, getString(R.string.live_wait))
         }
-        if (prefs.agentClientPin.isBlank()) {
-            render(JSONObject(), getString(R.string.live_adb) + " / " + getString(R.string.tb_pin_title))
-            return
-        }
-        val client = AgentClient(prefs.lastRemoteIp, pin = prefs.agentClientPin)
         Thread {
-            val result = client.get("/status", 4000)
-            val json = if (result.code == 404) client.get("/info", 4000).json() else result.json()
+            val result = runCatching { connection.statistics() }
             runOnUiThread {
                 if (revision != current) return@runOnUiThread
-                val note = when {
-                    result.code == 403 -> getString(R.string.remote_pin_error)
-                    result.code == 404 -> getString(R.string.remote_old_agent)
-                    !result.ok || json == null -> getString(R.string.remote_agent_error)
-                    else -> getString(R.string.remote_updated, DateFormat.getTimeInstance().format(Date()))
+                val sample = result.getOrNull()?.let { stats.sample(it) }
+                if (sample == null || !(sample.has("ramTotal") || sample.has("cpuPercent") || sample.has("cpuState"))) {
+                    connection.close(); adb = null
+                    val error = result.exceptionOrNull()
+                    render(snapshot, lastUpdate?.let { getString(R.string.stale_adb, it) }
+                        ?: getString(R.string.live_connect_error))
+                    if (error !is DirectAdb.Authorization && error !is DirectAdb.Identity) {
+                        b.root.postDelayed(poll, if (++failures == 1) 0L else 5000L)
+                    }
+                    return@runOnUiThread
                 }
-                render(json ?: JSONObject(), note)
-                if (result.code !in listOf(403, 404)) b.root.postDelayed(poll, 2000)
+                failures = 0
+                sample.keys().forEach { key -> snapshot.put(key, sample.get(key)) }
+                lastUpdate = DateFormat.getTimeInstance().format(Date())
+                render(snapshot, getString(R.string.live_adb) + " · " + lastUpdate)
+                b.root.postDelayed(poll, 2000)
             }
         }.start()
     }
