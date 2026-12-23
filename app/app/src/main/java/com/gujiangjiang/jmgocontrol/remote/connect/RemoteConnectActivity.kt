@@ -43,15 +43,38 @@ class RemoteConnectActivity : BaseActivity() {
         b.btnScan.setOnClickListener { restartDiscovery() }
         b.btnCancel.setOnClickListener { finish() }
         b.btnReconnect.setOnClickListener { manualConnect() }
-        b.btnLast.setOnClickListener { lastConnect() }
+        renderSaved()
 
-        b.btnLast.visibility = if (prefs.lastRemoteIp.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
-        b.btnLast.text = getString(R.string.connect_last) + " · " + prefs.lastRemoteIp
+        b.btnScan.setText(R.string.search_start)
+    }
+
+    private fun renderSaved() {
+        b.savedList.removeAllViews()
+        val saved = prefs.savedDevices
+        if (saved.isEmpty()) b.savedList.addView(android.widget.TextView(this).apply { setText(R.string.saved_empty) })
+        for (item in saved) {
+            val title = if (item.model.isBlank() || item.model == item.ip) item.ip else "${item.ip}（${item.model}）"
+            b.savedList.addView(com.google.android.material.button.MaterialButton(this).apply {
+                text = title
+                isAllCaps = false
+                setOnClickListener { connect(item) }
+                setOnLongClickListener {
+                    if (!checking) androidx.appcompat.app.AlertDialog.Builder(this@RemoteConnectActivity)
+                        .setTitle(title).setNegativeButton(R.string.dialog_cancel, null)
+                        .setPositiveButton(R.string.forget_projector) { _, _ ->
+                            prefs.forget(item.ip)
+                            renderSaved()
+                            if (prefs.savedDevices.isEmpty()) restartDiscovery()
+                        }.show()
+                    true
+                }
+            })
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        restartDiscovery()
+        if (prefs.savedDevices.isEmpty()) restartDiscovery()
     }
 
     override fun onPause() {
@@ -70,12 +93,13 @@ class RemoteConnectActivity : BaseActivity() {
     private fun restartDiscovery() {
         stopDiscovery()
         val current = generation
+        b.btnScan.setText(R.string.connect_scan)
         devices.clear()
         adapter.notifyDataSetChanged()
         discovery = RemoteDiscovery(this) { dev ->
             runOnUiThread {
                 if (isFinishing || isDestroyed || current != generation) return@runOnUiThread
-                if (devices.none { it.ip == dev.ip }) {
+                if (prefs.savedDevices.none { it.ip == dev.ip } && devices.none { it.ip == dev.ip }) {
                     devices.add(dev)
                     adapter.notifyItemInserted(devices.size - 1)
                     refreshStatus()
@@ -99,7 +123,6 @@ class RemoteConnectActivity : BaseActivity() {
     private fun setChecking(value: Boolean) {
         checking = value
         b.btnScan.isEnabled = !value
-        b.btnLast.isEnabled = !value
         b.btnReconnect.isEnabled = !value
         b.ipInput.isEnabled = !value
         b.scanProgress.visibility = if (value) android.view.View.VISIBLE else android.view.View.INVISIBLE
@@ -112,16 +135,6 @@ class RemoteConnectActivity : BaseActivity() {
             return
         }
         connect(RemoteDiscovery.RemoteDevice(ip = ip, model = ip, mac = "", sn = ""))
-    }
-
-    private fun lastConnect() {
-        val ip = prefs.lastRemoteIp
-        if (ip.isEmpty()) {
-            Toast.makeText(this, R.string.connect_last_none, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val name = if (prefs.lastRemoteName.isNotEmpty()) prefs.lastRemoteName else ip
-        connect(RemoteDiscovery.RemoteDevice(ip = ip, model = name, mac = "", sn = ""))
     }
 
     /**

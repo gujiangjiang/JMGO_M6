@@ -15,7 +15,7 @@ struct HomeView: View {
                 ScrollView {
                     VStack(spacing: Design.pad) {
                         NavigationLink { RemotePadView() } label: {
-                            feature("遥控面板", "触控板、音量与文字输入", "remotecontrol")
+                            feature("遥控面板", "触控板、音量与文字输入", "dpad.fill")
                         }
                         NavigationLink { RemotePadView(startPreview: true) } label: {
                             feature("画面同步", "边看边操作 · 手机直连或远程助手", "rectangle.on.rectangle")

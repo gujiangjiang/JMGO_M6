@@ -9,6 +9,17 @@
             android:layout_width="match_parent" android:layout_height="wrap_content">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:text="@string/connect_title" android:textAppearance="?attr/textAppearanceHeadlineSmall" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="16dp" android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:text="@string/saved_projectors" />
+            <LinearLayout android:id="@+id/savedList" android:orientation="vertical"
+                android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="16dp" android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:text="@string/auto_search" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnScan"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/connect_scan" />
             <TextView android:id="@+id/scanStatus" android:layout_marginTop="8dp"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:accessibilityLiveRegion="polite" android:textColor="@color/text_secondary" />
@@ -18,9 +29,9 @@
             <androidx.recyclerview.widget.RecyclerView android:id="@+id/deviceList"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:nestedScrollingEnabled="false" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnLast"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="16dp" android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:text="@string/manual_connect" />
             <LinearLayout android:orientation="horizontal" android:gravity="center_vertical"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
                 <EditText android:id="@+id/ipInput" android:layout_weight="1"
@@ -36,9 +47,6 @@
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnCancel"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/dialog_cancel" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnScan"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/connect_scan" />
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

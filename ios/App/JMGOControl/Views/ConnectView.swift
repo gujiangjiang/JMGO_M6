@@ -15,7 +15,8 @@ struct ConnectView: View {
     @State private var found: [RemoteSession] = []
     @State private var manual = ""
     @State private var scanID = UUID()
-    @State private var scanning = true
+    @State private var scanning = false
+    @State private var searched = false
     @State private var pending: RemoteSession?
     @State private var failed = false
 
@@ -28,8 +29,21 @@ struct ConnectView: View {
                     Text("连接失败，请确认投影仪已开机并连接到同一 Wi-Fi。可重试或输入其他 IP。")
                         .foregroundStyle(.red).font(.subheadline)
                 }
-                Section {
-                    if device.hasDevice { row(device.session, recent: true) }
+                Section("已保存的投影仪") {
+                    if device.saved.isEmpty { Text("暂无已保存的设备").foregroundStyle(.secondary) }
+                    ForEach(device.saved, id: \.ip) { item in
+                        row(item, recent: item.ip == device.ip)
+                            .swipeActions {
+                                Button("删除", role: .destructive) {
+                                    device.forget(item, settings: settings)
+                                    if device.saved.isEmpty { scanID = UUID() }
+                                }
+                            }
+                    }
+                }
+                Section("自动搜索") {
+                    Button(searched ? "重新搜索" : "开始搜索") { failed = false; searched = true; scanID = UUID() }
+                        .disabled(scanning)
                     ForEach(found, id: \.ip) { row($0, recent: false) }
                     if policyDenied {
                         Text("本地网络访问受限。请在设置中允许“坚果遥控”访问本地网络。")
@@ -37,21 +51,15 @@ struct ConnectView: View {
                         HStack { ProgressView(); Text("正在搜索同一 Wi-Fi 下的投影仪…") }
                     } else if found.isEmpty, let broadcastError {
                         Text("无法发送设备发现广播（错误 \(broadcastError)）。请检查 Wi-Fi 和本地网络权限。若签名不支持广播，请手动输入投影仪 IP。")
-                    } else if found.isEmpty {
+                    } else if searched && found.isEmpty {
                         Text("未发现其他设备。请确认连接到同一 Wi-Fi，或手动输入投影仪 IP。")
                     }
-                    if policyDenied || (!scanning && found.isEmpty) {
+                    if policyDenied || (searched && !scanning && found.isEmpty) {
                         Text("若应用设置中没有权限开关，请查看“设置 → 隐私与安全性 → 本地网络”。若列表中没有坚果遥控，请连接 Wi-Fi 后重新搜索，或输入投影仪 IP 连接。")
                             .font(.footnote).foregroundStyle(.secondary)
                         Button("前往设置") {
                             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                         }
-                    }
-                } header: {
-                    HStack {
-                        Text("选择投影仪")
-                        Spacer()
-                        Button("重新搜索") { failed = false; scanID = UUID() }
                     }
                 }
                 Section("手动连接") {
@@ -68,9 +76,11 @@ struct ConnectView: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active && pending == nil { scanID = UUID() }
+            if phase == .active && pending == nil && device.saved.isEmpty { scanID = UUID() }
         }
-        .task(id: scanID) { if scenePhase == .active { await scan() } }
+        .task(id: scanID) {
+            if scenePhase == .active && (device.saved.isEmpty || searched) { await scan() }
+        }
         .task(id: pending?.ip) {
             guard let target = pending else { return }
             if await device.select(target, settings: settings) { dismiss() }
@@ -84,10 +94,7 @@ struct ConnectView: View {
         Button { pending = target } label: {
             HStack {
                 Image(systemName: "videoprojector")
-                VStack(alignment: .leading) {
-                    Text(target.displayName).font(.headline)
-                    if target.displayName != target.ip { Text(target.ip).font(.caption) }
-                }
+                Text(target.label).font(.subheadline.weight(.medium))
                 Spacer()
                 if recent { Text(device.connected ? "已连接" : "上次设备").font(.caption) }
                 Image(systemName: "chevron.right").font(.caption)
@@ -97,6 +104,7 @@ struct ConnectView: View {
 
     private func scan() async {
         let id = scanID
+        searched = true
         scanning = true
         policyDenied = false
         broadcastError = nil
@@ -127,8 +135,8 @@ struct ConnectView: View {
         }
         discovery.onDevice = { item in
             Task { @MainActor in
-                guard scanID == id, scanning, item.ip != device.ip else { return }
-                found.append(RemoteSession(ip: item.ip, name: item.model))
+                guard scanID == id, scanning, !device.saved.contains(where: { $0.ip == item.ip }) else { return }
+                found.append(RemoteSession(ip: item.ip, name: item.model, sn: item.sn))
             }
         }
         discovery.start()

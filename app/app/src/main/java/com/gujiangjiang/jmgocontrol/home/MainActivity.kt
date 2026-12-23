@@ -271,13 +271,13 @@ class MainActivity : BaseActivity() {
                     getString(R.string.entry_remote_pad),
                     getString(R.string.entry_remote_pad_sub)
                 )
+                entries += Entry("preview", R.drawable.ic_cast, getString(R.string.live_title), getString(R.string.live_sub))
                 entries += Entry(
                     "toolbox",
                     R.drawable.ic_toolbox,
                     getString(R.string.entry_toolbox),
                     getString(R.string.entry_toolbox_sub)
                 )
-                entries += Entry("preview", R.drawable.ic_cast, getString(R.string.live_title), getString(R.string.live_sub))
                 entries += Entry("status", R.drawable.ic_info, getString(R.string.remote_status), getString(R.string.remote_usage))
                 if (prefs.labUnlocked) {
                     entries += Entry(

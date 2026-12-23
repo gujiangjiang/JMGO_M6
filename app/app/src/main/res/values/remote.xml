@@ -40,4 +40,12 @@
     <string name="remote_fw">固件版本</string>
     <string name="remote_memory">内存 RAM · 已用 / 总量</string>
     <string name="remote_storage">存储 ROM · 已用 / 总量</string>
+    <string name="saved_projectors">已保存的投影仪</string>
+    <string name="saved_empty">暂无已保存的设备</string>
+    <string name="auto_search">自动搜索</string>
+    <string name="manual_connect">手动连接</string>
+    <string name="search_start">开始搜索</string>
+    <string name="forget_projector">删除</string>
+    <string name="retry_adb">重新连接</string>
+    <string name="stale_adb">刷新失败 · 上次更新 %1$s</string>
 </resources>
