@@ -1,0 +1,27 @@
+name: JMGOControl
+packages:
+  JmgoRemoteCore:
+    path: .
+targets:
+  JMGOControl:
+    type: application
+    platform: iOS
+    deploymentTarget: '26.0'
+    sources:
+      - path: App/JMGOControl
+        excludes: [Info.plist]
+      - path: ../shared/spec/commands.json
+        buildPhase: resources
+    dependencies:
+      - package: JmgoRemoteCore
+    settings:
+      base:
+        INFOPLIST_FILE: App/JMGOControl/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.gujiangjiang.JMGOControl
+        SWIFT_VERSION: '5.0'
+        TARGETED_DEVICE_FAMILY: '1,2'
+schemes:
+  JMGOControl:
+    build:
+      targets:
+        JMGOControl: all

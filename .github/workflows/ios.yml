@@ -45,16 +45,33 @@ jobs:
         working-directory: ios
         run: swift test
 
-      - name: Type-check SwiftUI app (iOS 26)
-        working-directory: ios
-        run: |
-          sdk=$(xcrun --sdk iphoneos --show-sdk-path)
-          flags=(-sdk "$sdk" -target arm64-apple-ios26.0 -swift-version 5 -parse-as-library)
-          xcrun swiftc "${flags[@]}" -emit-module -module-name JmgoRemoteCore \
-            -emit-module-path "$RUNNER_TEMP/JmgoRemoteCore.swiftmodule" Sources/JmgoRemoteCore/*/*.swift
-          xcrun swiftc "${flags[@]}" -typecheck -I "$RUNNER_TEMP" \
-            App/JMGOControl/*.swift App/JMGOControl/*/*.swift
-
       # 共享 JSON 规格与 Android 常量一致性校验
       - name: Verify shared spec vs Android
         run: python3 tools/verify_shared_spec.py
+
+      - name: Build unsigned iOS 26 app
+        working-directory: ios
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+          xcodebuild -project JMGOControl.xcodeproj -scheme JMGOControl \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO build
+
+      - name: Package unsigned IPA
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir Payload
+          app=Payload/JMGOControl.app
+          ditto DerivedData/Build/Products/Release-iphoneos/JMGOControl.app "$app"
+          test -x "$app/JMGOControl"
+          plutil -lint "$app/Info.plist"
+          cmp "$GITHUB_WORKSPACE/shared/spec/commands.json" "$app/commands.json"
+          zip -qry JMGOControl-unsigned.ipa Payload
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: JMGOControl-unsigned
+          path: ${{ runner.temp }}/JMGOControl-unsigned.ipa
+          if-no-files-found: error
