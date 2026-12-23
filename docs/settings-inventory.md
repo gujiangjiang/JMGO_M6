@@ -1,10 +1,9 @@
-# 桌面设置项实机清单与移植核对（JmGoOS → 坚果控制台）
+# M6 官方设置、投影管家与手机遥控功能对照
 
-> 目的：核对 M6 投影仪官方桌面（`com.jmgo.launcher` / JmGoOS）内置的全部设置项，
-> 是否已完整移植到仓库自研 App `app/`（本机模式）。全部结论以**实机核对**为准。
+> §1–2 汇总官方资源和实机观察；§3 按 Android、iOS 源码核对实现，§4–5 记录固件接口。
 >
 > 证据来源：
-> - 实机截图：桌面「设置」主页面及逐项子页面（见临时目录 `launcher_check/*.png`）；
+> - 实机截图：桌面「设置」主页面及逐项子页面（历史临时文件，未入库）；
 > - launcher 资源：`assets/res/language/zh-rCN.json`（键值）、`assets/res/main/setting_mainpage/*.png`（主页面图标）、
 >   `assets/res/Json/setting_attribute_config.json`（按机型的可见项开关，`JmGO_M6` / `cvt_mt5863_cn_64_n`）；
 > - launcher dex：`Lorg/cocos2dx/cpp/HolatekOSManagerHelper;`（Holatek 封装）、
@@ -37,7 +36,7 @@
 
 ### 2.1 Wi-Fi（`assets/res/setting/wifi`）
 - 开启无线（开关）
-- 当前 WIFI：RONGCITY-3-3403（实机状态）
+- 显示当前连接的 Wi-Fi
 - 选取附近 WIFI（扫描列表，含信号强度）
 - 添加网络（输入 SSID）
 - 有线网络连接时提示「请先断开有线网络再连接到 Wi-Fi」
@@ -50,7 +49,7 @@
 - 底层：launcher 内嵌 `com.jmgo.setting.bluetooth.*`（`LocalBluetoothManager`/`BluetoothEventManager` 等，
   即标准 `BluetoothAdapter` + `createBond` 流程）。
 - 实机注意：本设备 `settings get secure bluetooth_on` = `null`、`global bluetooth_on` = `0`，
-  系统 `Bluetooth Service not connected`（该 MTK 固件默认未启用蓝牙栈，与 `TV_BT_MODE`=bt/android 双栈有关）。
+  系统 `Bluetooth Service not connected`（仅反映采样时状态，原因未确认）。
 
 ### 2.3 信号源（`assets/res/setting/signal`）
 - 当前信号源：本地 / HDMI1 / HDMI2（AV 依据 `setjson_av`，M6 不在列表 → 不显示）
@@ -66,7 +65,7 @@
 - 仅关闭光源（`OnlyClosePower`，`setjson_shutlight` 含 M6；底层 `setDlpPowerState(false)` → `set(0,121,0)` + `set(0,120,0)`）
 - 省电模式（`power_saving_mode`，仅部分机型）
 
-### 2.6 图像（`assets/res/setting/graphic`）
+### 2.6 图像（`assets/res/setting/graphic`，含跨机型资源，M6 可见性见 §1）
 - 亮度 / 对比度（`lightteness_contrast_ratio`、`contrast_ratio`）
 - 宽高比（`aspect_ratio`：16:10/16:9/4:3）
 - 数字变焦（`digital_zoom`，遥控器方向键缩放）
@@ -104,7 +103,7 @@
 
 ### 2.13 主题壁纸 / 屏幕保护 / 意见反馈
 - 主题壁纸（`theme_skin`，精选/普通/自定义主题包，本地资源，无法简单经系统 API 移植）
-- 屏幕保护（`screensaver`，屏保主题，`ISettings.getDreamInfos/setActiveDream`，事务码见 §4）
+- 屏幕保护（`screensaver`，屏保主题，`ISettings.getDreamInfos/setActiveDream`，§4 未列出这两个事务码）
 - 意见反馈（`information_feedback`，上传到坚果服务器，与账号体系绑定）
 
 ### 2.14 版本升级（`assets/res/setting/sysupdate`）
@@ -115,43 +114,35 @@
 - 底层：`com.jmgo.update`（`UpdateService`/`OtaUpgradeUtils`，在线地址 `http://jmgo.holatek.cn/server`）+
   `ISettings.updateOta(path)`（事务码 8）/ `hasUpdate()`（事务码 7）。
 
-## 3. 与自研 App（`app/`）的逐项对照
+## 3. 当前应用覆盖范围
 
-已实现（App 已有，且命令/通道一致）：
+### 手机工具箱（Android 和 iOS）
 
-| 桌面项 | App 位置 | 备注 |
+通过网络 ADB 授权，独立于管家和 PIN。依据 [命令生成器](../tools/render_adb_tools.py) 的 `guard`、`hardware`、`dreams`、`pages`、`bootList` 和两端 `AdbTool.kt`、`ADBTools.swift`。硬件、系统屏保和开机接收器操作核对型号 `JmGO_M6` 与构建号 `1.0.53`。
+
+| 项目 | 实现和限制 |
+|---|---|
+| 光机亮度、风扇 | `0/100`、`0/112` 均提供自动、低、中、高。亮度 4 仅识别。详见[固件核对](settings-api.md)。 |
+| 声音、开机信号源 | 声音模式、SPDIF、声音输出、开机默认信号源。即时切源由管家一般设置提供。 |
+| 开机启动 | 列出第三方应用的 `BOOT_COMPLETED` 接收器，按组件启停；不能涵盖应用的所有启动途径。 |
+| Android 系统屏保 | 开关及休眠、底座触发条件。实际显示还需要有效的 Dream 服务。 |
+| 官方页面 | Wi-Fi、配件配对、输入法、语言、升级、投屏打开相应应用页面。壁纸和坚果屏保主题仅打开桌面设置入口，再用遥控器选择。 |
+| 应用管理 | 安装 APK、[重置安装限制](install-limit.md)均走授权 ADB。重置会清除安装器全部数据。 |
+
+### 投影管家（Android server）
+
+手机「高级设置」要求助手开启并通过 PIN 鉴权。`AgentService.kt` 的 `/info` 提供 `settingsPages`，`POST /settings/open?page=...` 接受以下六个页面名。页面显示在投影仪上，手机用遥控面板继续操作。
+
+| page | 管家页面 | 代码提供的功能 |
 |---|---|---|
-| 亮度/对比度 | 一般设置 `luminance`/`contrast` | `get/set(0,100/101)` 同源 |
-| 图像模式 | 一般设置 `video_mode` | `set(0,102)` |
-| 自动梯形校正 | 一般设置 `trap_auto` | `set(0,105)` |
-| 投影方式（吊装/背投） | 一般设置 `proj_mode` | `set(0,108)` ordinal，含吊装/背投 |
-| 手动梯形校正 | 高级设置 `trap_hand` | `set(0,106)` |
-| 宽高比 | 高级设置 `aspect` | `set(0,103)` |
-| 数码变焦 | 高级设置 `digital_zoom` | `set(0,104)` |
-| 声音模式/SPDIF/声音输出 | 一般/高级设置 | `set(1,404/408/421)` |
-| 信号源/开机默认信号源 | 一般/高级设置 | `set(1,403/424)` |
-| 媒体音量/静音 | 一般设置 | AudioManager（标准） |
-| 开机自动对焦 | 一般设置 `focus_auto` | `set(0,150)` |
-| 定时关机 | 一般设置 `timer_shutdown` | `set(0,129)` |
-| DLP/MCU 版本、SN、电池、供电 | 实验室设置 | `getString(0,126/127/147)` 等 |
-| 重启/关机 | 实验室设置 `shutdown` + 工具箱 | `set(0,122,0)` |
-| 恢复默认设置 | 实验室设置 `restore` | `set(0,124,0)` |
+| `general` | 一般设置 | 亮度、对比度、图像模式、自动梯形、投影方式、声音、音量、信号源、定时关机等。通用对焦项不代表 M6 支持电子调焦。 |
+| `advanced` | 高级设置 | 数码变焦、手动梯形、画面比例、开机信号源、SPDIF、声音输出、低功耗、蓝牙模式读取 |
+| `bluetooth` | 蓝牙 | 开关、扫描、配对，依赖系统蓝牙服务 |
+| `power` | 电源管理 | 关闭光源（120/121）、重启和关机（事务 20/12） |
+| `clean` | 一键清理 | 查询 34/35，清理任务和缓存 42/33；未见单独删除安装包的调用 |
+| `device` | 关于设备 | 型号、版本、序列号、内存与存储等 |
 
-未移植（缺失或仅部分）：
-
-| 桌面项 | App 现状 | 说明 |
-|---|---|---|
-| **Wi-Fi 管理**（开关/扫描/连接/添加网络） | ❌ 缺失 | 需新页面（标准 `WifiManager`） |
-| **蓝牙**（开关/扫描/配对/设备名） | ❌ 缺失 | 需新页面（`BluetoothAdapter`） |
-| **检测更新 / 下载 ROM / 本地升级** | ❌ 缺失 | 复用官方 `com.jmgo.update` 页面 + `ISettings.hasUpdate/updateOta` |
-| **一键清理**（内存/缓存/安装包） | ❌ 缺失 | `ISettings.cleanAllTask/clearAllAppCache/queryToatalCache/countNeedClearAppBili` |
-| **风扇控制**（自动/1/2/3 档） | ❌ 缺失 | `set(0,112)`，常量 `FAN_SPEED` 已定义但无 UI |
-| **语言设置 / 输入法** | ⚠️ 仅 App 自身界面语言 | `ISettings.setLanguageCommen/setInputMethod` 未接入 |
-| **仅关闭光源** | ⚠️ 有「立即关机」无「关光源」 | `set(0,120/121,0)` |
-| **还原出厂** | ⚠️ 有恢复默认(DLP) 无整机还原 | `ISettings.restoreFactory` 未接入 |
-| **关于设备**（型号/SN/内存/存储） | ⚠️ 分散在实验室 | 需汇总页 |
-| 主题壁纸 / 屏幕保护 / 意见反馈 | ❌ 不做 | 与账号/本地主题绑定，无法经系统 API 移植 |
-| 开机启动自启列表 | ❌ 不做（可做 `setComponentEnable`） | 见 §5 讨论 |
+管家本机另有无线网络、风扇、系统升级（检查更新、打开官方升级首页、还原出厂）、语言和输入法。实验室中的 DLP 恢复默认（124）与系统还原出厂（事务 2）作用不同。依据 `settings/spec/SettingsPages.kt` 与 `settings/system/` 下各 Activity。未见自研意见反馈页面。
 
 ## 4. `ISettings`（com.jmgo.systemapi.SettingService）事务码速查
 
@@ -187,9 +178,7 @@
 | … | `setLanguageCommen` / `setTimeZone` / `onDateSet` / `onTimeSet` / `setKeySoundState` | 均存在 |
 
 > 绑定方式：`Intent("com.jmgo.systemapi.SettingService").setPackage("com.jmgo.systemapi")`；
-> 服务 `onBind` 无包名校验（反编译确认），普通 App 可绑定。
-> 服务端运行在 `sharedUserId=android.uid.system` 进程，清缓存/清理任务/还原出厂等由服务端以系统权限执行，
-> 第三方 App 调用者本身无需系统权限 —— 这是移植的可行路径。
+> 反编译记录中 `onBind` 未见包名校验，服务声明 `android.uid.system`。不同调用者能否绑定、各事务能否执行仍需分别验证。
 
 ## 5. Holatek 命令补充确认（实机/框架反编译）
 
@@ -199,16 +188,9 @@
 - 低功耗模式 `DLP_LOW_POWER_MODE`=132（0 正常 / 1 低功耗），launcher 通过 Handler 延迟写入。
 - 3D：`TV_CMD_3D_DISPLAY_MODE_DB`=400、`3DTO2D`=401；`noneed3d` 含 M6 之外的机型，M6 无 3D 入口。
 
-## 6. 结论
+## 6. 真机验证范围（M6 1.0.53）
 
-1. 桌面设置中**可直接移植到自研 App 且未实现**的主要是用户点名的五项：
-   **WiFi、蓝牙、检测更新（在线/本地升级、下载 ROM）、一键清理、风扇控制**；
-   以及语言/输入法、仅关闭光源、还原出厂、关于设备汇总。
-2. 主题壁纸 / 屏幕保护 / 意见反馈 / 坚果同屏 / 开机启动自启列表与官方账号、本地主题资源绑定，
-   不作为设置项移植；其中开机启动自启列表可用 `setComponentEnable` 实现（待评估）。
-3. 移植方案（v0.3.0）：
-   - 新增「系统设置」分组（本机模式主界面），内置：无线网络 / 蓝牙 / 系统升级 / 一键清理 / 风扇管理 / 语言和输入法 / 电源管理 / 关于设备；
-   - WiFi 走标准 `WifiManager`；蓝牙走 `BluetoothAdapter`；
-   - 升级走官方 `com.jmgo.update` 的 `HolaUpdateActivity`/`HolaLocalUpdateActivity`（完整在线/本地升级流程）；
-   - 一键清理走 `ISettings`（33/34/35/42/22）；还原出厂走 `ISettings.restoreFactory`(2)；
-   - 风扇走 `set(0,112)`；仅关闭光源走 `set(0,120/121,0)`。
+- 已读取亮度和风扇模式，均为自动；命令 167 返回 65，表示服务计算的 PWM 占空比。未切档或测量转速。
+- 按 `bootList` 的筛选条件发现 3 个第三方开机接收器。系统屏保配置指向未安装的时钟组件，查询到的服务仅有 `com.android.dreams.basic/.Colors`。这些是本次设备快照。
+- 官方 `HolaUpdateActivity` 可从外部打开，本地升级子页不能直接启动。蓝牙服务采样时未连接。未验证完整升级、蓝牙配对或清理效果。
+- 上述核对未执行 APK 安装、清数据或开机组件切换。安装器补丁的历史测试另见[安装限制记录](install-limit.md)。

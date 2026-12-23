@@ -6,10 +6,10 @@
 #
 # 注意: 枚举常量的具体数值未在 dex 中保留（<clinit> 在 boot 镜像构建时被移除，
 #       值已固化进 boot-framework.art）。带 = 的数字为本仓库从 launcher
-#       反汇编实测确认的值；其余可在真机用 getParametersMin/Max(cmd) 探测。
+#       反汇编取得的编号。框架 min/max 不能证明实际取值范围，见 docs/settings-api.md §7。
 
-## DLP 命令（service = 0，光机/MCU 侧）——实测值
-DLP_CMD_LUMINANCE            = 100   # 亮度
+## DLP 命令（service = 0，光机/MCU 侧）——静态定位
+DLP_CMD_LUMINANCE            = 100   # M6 1.0.53：0 自动、1 低、2 中、3 高、4 用户（仅识别）
 DLP_CMD_CONTRAST             = 101   # 对比度
 DLP_CMD_VIDEO_MODE           = 102   # 图像模式（DLP 侧）
 DLP_CMD_ASPECT_RATIO         = 103   # 画面比例
@@ -20,7 +20,7 @@ DLP_CMD_PROJECTION_MODEL     = 108   # 投影方式（值=DLP_VAL_PROJECTION_MOD
 DLP_CMD_COLOR_R              = 109   # 红色（getArray/setArray 亦用 109 传 [R,G,B]）
 DLP_CMD_COLOR_G              = 110   # 绿色（参数上限 getParametersMax(110)）
 DLP_CMD_COLOR_B              = 111   # 蓝色（参数上限 getParametersMax(111)）
-DLP_CMD_FAN_SPEED            = 112   # 风扇档位
+DLP_CMD_FAN_SPEED            = 112   # M6 1.0.53：0 自动、1 低、2 中、3 高；167 读取计算占空比
 DLP_CMD_AC_DC_STATE          = 115   # 交直流/供电状态（名字取自 launcher getAcDcState）
 DLP_CMD_BATTERY_POWER        = 116   # 电池电量
 DLP_CMD_POWER_ON_DLP         = 120   # 光机开（与 121 成对）
@@ -83,7 +83,7 @@ GPIO_CMD_POWER
 IIC_CMD_INDEX_HEADSET
 DEV_CMD_INDEX_AUTOMOTOR_ALINE
 
-## TV 命令（service = 1，MTK 中间件侧）——实测值
+## TV 命令（service = 1，MTK 中间件侧）——静态定位
 TV_CMD_3D_DISPLAY_MODE_DB                = 400
 TV_CMD_3DTO2D_MODE_DB                    = 401
 TV_CMD_INPUTSOURCE                       = 403
@@ -127,7 +127,7 @@ UPDATE_CMD_SET_RECOVERY_FLAG
 
 # ============================================================
 # 取值枚举（HolatekOSConfig$* 值类）——选项清单
-# （数值=声明序 ordinal，具体值可在真机读回验证）
+# （以下为字段名，排列顺序不代表服务取值；亮度编号见上方 100）
 
 DLP_VAL_PROJECTION_MODEL:      FRONT / FRONT_CEILING / REAR / REAR_CEILING        # 正投/吊装正投/背投/吊装背投
 DLP_VAL_VIDEO_MODE:            BRIGHT / GAME / MOVIE / PC / USER                  # 亮度/游戏/电影/PC/用户

@@ -1,19 +1,19 @@
 # 设置项 API 逆向（自开发设置 App 指南）
 
 > 目标：用一个自己开发的 App 替代/补充 JMGO M6 的设置界面。
-> 本文给出**全部可编程设置项**、实现通道与调用方式，全部基于本固件逆向结论。
+> 记录已定位的设置接口。框架常量、桌面资源、服务分派、真机读数与写入效果分别核对。
 
 ## 1. 有三条 API 通道
 
 | 通道 | 访问方式 | 覆盖范围 | 第三方 App 可用性 |
 |---|---|---|---|
-| **A. `android.app.HolatekOSManager`**（框架系统服务） | `context.getSystemService("holatekos_mananger")` | **投影仪硬件全部设置**：亮度/对比度/RGB/图像模式/画面比例/数码变焦/投影方式/梯形校正/风扇/对焦/光机电源/温度/定时关机/3D/声音/输入源/工厂模式/SN/MAC/MCU 等 | 服务未剥离；launcher（普通 app 进程）即这样取用 → **预期可用**（权限校验未发现，需真机验证） |
-| **B. `com.jmgo.systemapi.SettingService`**（AIDL 绑定） | `bindService(action="com.jmgo.systemapi.SettingService", pkg="com.jmgo.systemapi")` → `ISettings` | 系统级杂项：语言/时区/时间/输入法/音量/以太网/静态IP/热点/ADB开关/静默安装/清缓存/恢复出厂/重启关机/默认桌面等 | 服务有 name 校验逻辑待测；launcher 即这样绑定 |
-| **C. 标准 Android API** | 常规 SDK | WiFi/蓝牙/音量/显示/应用管理 | 完全可用（部分需系统权限，见下） |
+| **A. `android.app.HolatekOSManager`**（框架系统服务） | `context.getSystemService("holatekos_mananger")` | **框架中的硬件相关接口**：亮度/对比度/RGB/图像模式/画面比例/数码变焦/投影方式/梯形校正/风扇/对焦/光机电源/温度/定时关机/3D/声音/输入源/工厂模式/SN/MAC/MCU 等 | 服务未剥离；launcher（普通 app 进程）即这样取用 → **预期可用**（权限校验未发现，需真机验证） |
+| **B. `com.jmgo.systemapi.SettingService`**（AIDL 绑定） | `bindService(action="com.jmgo.systemapi.SettingService", pkg="com.jmgo.systemapi")` → `ISettings` | 系统级杂项：语言/时区/时间/输入法/音量/以太网/静态IP/热点/ADB开关/静默安装/清缓存/恢复出厂/重启关机/默认桌面等 | launcher 使用此绑定方式，第三方调用权限待测 |
+| **C. 标准 Android API** | 常规 SDK | WiFi/蓝牙/音量/显示/应用管理 | 受系统权限和服务状态限制 |
 
 外加两条**广播**（内核/框架自定义）：`android.intent.action.auto_adjust`（一键自动校正/对焦）、`android.intent.action.HOLATEK_DLP_POWER_ON`、`android.intent.action.HOLATEK_ONE_KEY_THREED`。
 
-## 2. 通道 A：`HolatekOSManager` 完整 API（核心）
+## 2. 通道 A：`HolatekOSManager` API（核心）
 
 取用方式（任何 App）：
 
@@ -36,18 +36,18 @@ int   getState();   int reset();   int setEnable(boolean);
 
 `service` 取值（`HolatekOSConfig.Service`）：**0 = DLP**（光机/MCU，必用）、1 = TV（MTK 中间件）、2 = UPDATE。
 
-### 2.1 已实测确认的 command 表（从 launcher `.so`+`dex` 逆向，含实测值）
+### 2.1 命令表（静态分析，真机读取见 §7）
 
 | 设置项 | service | command | 说明 / 取值 |
 |---|---|---|---|
 | **亮度** | 0 | **100** | M6 1.0.53：0 自动、1 低、2 中、3 高、4 用户模式（仅识别）。见下文固件核对。 |
 | 对比度 | 0 | 101 | `DLP_CMD_CONTRAST` |
 | 图像模式 | 0 | 102 | `DLP_CMD_VIDEO_MODE`（或经由 140 的 `video_model`） |
-| 画面比例 | 0 | 103 | `DLP_CMD_ASPECT_RATIO`：0=4:3, 1=16:9, 2=16:10（ordinal） |
+| 画面比例 | 0 | 103 | 早期枚举推断为 4:3、16:9、16:10；`SettingsPages.kt` 按 16:10、16:9、4:3 对应 0、1、2。实际映射待验证。 |
 | 数码变焦 | 0 | 104 | `DLP_CMD_DIGITAL_ZOOM`（Big 变焦=142） |
 | **自动梯形校正** | 0 | 105 | `DLP_CMD_TRAPEZOID_AUTO`：0/1 |
 | **手动梯形校正** | 0 | 106 | `DLP_CMD_TRAPEZOID_HAND`；范围 `getParametersMin/Max(106)` |
-| （位置/K 角） | 0 | 107 或 108 | 108=投影方式（见下）；107 与 108 相近，试 `getParametersMin/Max` 探测 |
+| 位置/K 角 | 0 | 待确认 | 未确认 107 的含义；108 已用于投影方式。 |
 | **投影方式** | 0 | **108** | `DLP_CMD_PROJECTION_MODEL`；值= 枚举 ordinal：**0=正投(FRONT), 1=吊装正投(FRONT_CEILING), 2=背投(REAR), 3=吊装背投(REAR_CEILING)**；`setHang(true)` 即切到 1/3 |
 | 亮度 RGB 三色 | 0 | **109**（数组） | `int[3]` = {R,G,B}；`getArray/setArray(0,109,...)`；单色上限用 `getParametersMax(109/110/111)`（红/绿/蓝） |
 | 绿/蓝参数 | 0 | 110/111 | 见上 |
@@ -91,44 +91,11 @@ int   getState();   int reset();   int setEnable(boolean);
 - **TV 侧其它**：`TV_CMD_BRIGHTNESS/CONTRAST/HUE/SATURARION/SHARPNESS/BASS/TREBLE/SOUND_BALANCE`（对 TV 输入的画质/音效，与 0/100 的 DLP 亮度不同）、`TV_CMD_COLOR_TEMP`、`TV_CMD_PICTURE_MODE`、`TV_CMD_ARC_TYPE`、`TV_CMD_DLC`、`TV_CMD_POWER_TIMER`、`TV_CMD_LRVIEWSWITCH`（左右视角）、`TV_CMD_RESTORE_TO_DEFAULT`、`TV_CMD_3D_*`、`TV_CMD_INPUT_SOURCE_STATUS`、`TV_CMD_SELF_3D_ADAPTIVE_DETECT`
 - **UPDATE 服务(2)**：`UPDATE_CMD_GET/SET_FACTORY_FLAG`、`GET/SET_RECOVERY_FLAG`、`GET_LASTWORKTIME`
 
-> 探测方法：对未知 command 调 `getParametersMin(cmd)/getParametersMax(cmd)`（返回 0 区间=无效），或 `get(0, cmd)` 看返回值是否合理。
+> `getParametersMin/Max` 只提供框架常量，不能据此断定命令有效性、单位或可写范围。示例见 §7 的 100 和 112。
 
 ## 3. 自开发 App 的调用方式（含可直接用的代码）
 
-由于 `HolatekOSManager` 在 boot 类路径（`boot.oat` 内，`/system/framework/com.jmgo.android.jar` 是空壳），**编译期用反射调用最稳**（无需额外 jar）：
-
-```java
-public class HolatekApi {
-    private final Object m;                 // android.app.HolatekOSManager
-    private final java.lang.reflect.Method mGet, mSet, mGetStr;
-
-    public HolatekApi(Context ctx) throws Exception {
-        m = ctx.getSystemService("holatekos_mananger");
-        Class<?> c = Class.forName("android.app.HolatekOSManager");
-        mGet    = c.getMethod("get", int.class, int.class);
-        mSet    = c.getMethod("set", int.class, int.class, int.class);
-        mGetStr = c.getMethod("getString", int.class, int.class);
-    }
-    public int  get(int svm, int cmd)                 { return (Integer) mGet.invoke(m, svm, cmd); }
-    public int  set(int svm, int cmd, int v)          { return (Integer) mSet.invoke(m, svm, cmd, v); }
-    public String getString(int svm, int cmd)         { return (String) mGetStr.invoke(m, svm, cmd); }
-
-    // 常用封装
-    public int  brightness()                          { return get(0, 100); }
-    public void setBrightness(int v)                  { set(0, 100, v); }
-    public int  fan()                                 { return get(0, 112); }
-    public void setFan(int v)                         { set(0, 112, v); }
-    public int  projMode()                            { return get(0, 108); }        // 0正投 1吊装 2背投 3吊装背投
-    public void setProjMode(int v)                    { set(0, 108, v); }
-    public int  autoTrapezoid()                       { return get(0, 105); }
-    public void setAutoTrapezoid(boolean on)          { set(0, 105, on?1:0); }
-    public int  manualTrapezoidRangeMax()             { return (Integer) invokeParams("getParametersMax", 106); }
-    public void setManualTrapezoid(int v)             { set(0, 106, v); }
-    public void oneKeyAutoAdjust()                    { ctx.sendBroadcast(new Intent("android.intent.action.auto_adjust")); }
-}
-```
-
-> 也可做成 **priv-app**（放入 system/priv-app 并刷入本仓库重打包的 OTA）获得 `WRITE_SECURE_SETTINGS` 等权限，部分设置会更稳。
+投影仪端通过反射访问系统服务。可直接参照 [HolatekApi.kt](../app/app/src/server/java/com/gujiangjiang/jmgocontrol/holatek/HolatekApi.kt) 的 `create`、`get`、`set`、`min` 和 `max`。服务不可用或调用失败时需处理空值，不能按模式 0 解读。手机端可用操作见[设置对照](settings-inventory.md)。
 
 ## 4. 通道 B：`com.jmgo.systemapi.SettingService`（系统杂项）
 
@@ -143,21 +110,21 @@ bindService(i, conn, BIND_AUTO_CREATE);   // ISettings (AIDL, 描述符 "com.jmg
 语言/时间/输入法 `setLanguage(Commen) / setTimeZone / onDateSet / onTimeSet`；
 音量 `adjustVolume / setVolumeTo / setSoundMute`（`setKeySoundState`）；
 系统 `enableAdb / restoreFactory / shutdonw / reStart / updateOta / clearAllAppCache / clearPkgData / cleanAllTask / formatSdcard / mount/unmountVolume / installApk / uninstallPkg / setLauncher(getLauncher 默认桌面) / setComponentEnable / setDefaultDataSubId` 等。
-（完整清单见 `docs/install-limit.md` 同源的 TRANSACTION 列表或反编译 `apks/SystemApi.apk`。）
+常用事务码见[设置清单 §4](settings-inventory.md)及 [txcodes.json](../shared/spec/txcodes.json)。
 
 ## 5. 通道 C：标准 Android（WiFi / 蓝牙等）
 
 | 设置 | API | 需要的权限 |
 |---|---|---|
-| **WiFi 开关/连接/扫描** | `WifiManager`（`setWifiEnabled`, `startScan`, `addNetwork+connect` on API24） | `ACCESS_WIFI_STATE` + `CHANGE_WIFI_STATE`（普通权限，声明即得）——**可完全自己实现** |
+| **WiFi 开关/连接/扫描** | `WifiManager` | API 24 下声明 `ACCESS_WIFI_STATE`、`CHANGE_WIFI_STATE`，扫描结果还受定位权限和系统设置限制。 |
 | 热点/AP | `WifiManager.setWifiApEnabled`（隐藏，需 `WRITE_SETTINGS`+系统 UID） | 或走通道 B `setWifiApEnable` |
 | 静态 IP | `WifiConfiguration.ipAssignment` 或通道 B `setStaticIp` | 普通（连接配置） |
-| **蓝牙开关/扫描/配对** | `BluetoothAdapter.enable/startDiscovery`；配对 `createBond`（隐藏）；连接 A2DP/HID 用对应 Profile Proxy | `BLUETOOTH`+`BLUETOOTH_ADMIN` 普通即可开关与扫描；`createBond` 为隐藏 API（反射可用）；部分操作需 `BLUETOOTH_PRIVILEGED`（signature\|priv）。JMGO 整套蓝牙 UI（`com.jmgo.setting.bluetooth.*`）就在 launcher 内，可直接参考其做法 |
+| **蓝牙开关/扫描/配对** | `BluetoothAdapter`、`BluetoothDevice.createBond()`（API 19 起公开） | API 24 下需 `BLUETOOTH`、`BLUETOOTH_ADMIN`，发现设备还涉及定位权限和服务状态。 |
 | 蓝牙"工作模式" | 通道 A `get(1, 427)`（bt / android 两套栈） | — |
 | 系统音量 | `AudioManager`（普通）或通道 B `setVolumeTo` | 普通 |
 | 屏幕亮度（Android 层面）| `Settings.System.SCREEN_BRIGHTNESS` | `WRITE_SETTINGS`（API23+需用户授权）——但投影**灯泡亮度用通道 A 的 0/100** |
 | 输入源切换 | 通道 A `set(1,403,v)` | — |
-| 应用自启管理 | `pm disable/enable`（需 root）；JMGO 侧未见独立"自启白名单"服务，`select 默认信号源=开机自启` 即通道 A `1/424`；launcher 的 `com.jmgo.processmanagement` 仅用于内存清理 | root 或 priv-app |
+| 应用自启管理 | 手机工具箱仅切换第三方开机接收器；命令 `1/424` 控制开机信号源 | M6 1.0.53 授权 ADB shell 具备组件管理权限，未真机切换 |
 | 恢复出厂 | 通道 B `restoreFactory`（或 `MASTER_CLEAR` 广播，需系统权限）| signature\|priv |
 | 关机/重启 | 通道 A `set(0,122,0)`（关机）、`reStart`（通道 B）| — / priv |
 
@@ -167,8 +134,8 @@ bindService(i, conn, BIND_AUTO_CREATE);   // ISettings (AIDL, 描述符 "com.jmg
    `adb shell service list | grep holatek` → 应看到 **holatekOSService/holatekos_mananger**。
 2. 读取 `get(0,100)` 和 `get(0,112)` 的模式编号，按下文核对。
 3. `getParametersMin/Max` 是框架常量，不能直接用来生成这两项的滑条。
-4. 若反射调用抛 `SecurityException`，改造成 priv-app（系统签名本仓库已具备 testkey 重签能力，见 `docs/repack.md`）后放 `system/priv-app` 再试。
-5. 广播类：`am broadcast -a android.intent.action.auto_adjust` 观察是否触发自动校正（需在连接 ADB 的 Linux world/Android 侧）。
+4. 若反射调用抛 `SecurityException`，记录调用身份和所需权限，停止写入。
+5. 广播 `android.intent.action.auto_adjust` 的实际效果取决于硬件支持。
 
 ## 7. 证据与环境（便于复核）
 
@@ -192,7 +159,7 @@ bindService(i, conn, BIND_AUTO_CREATE);   // ISettings (AIDL, 描述符 "com.jmg
 4. **亮度**：`getLuminaceValue`（原拼写，`0x27db5c`）读取 `dlpBrightness`，默认 0。`setLuminaceValue`（`0x2809cc`）分派 0–4，0 调 `setAutoLuminaceMode`（`0x27ecf4`），读取供电状态和电量。服务常量 `LUMINANCE_MODE_AUTO/LOW/MIDDLE/HIGH/USER` 分别为 0/1/2/3/4。内部还有 5、6，但外部 setter 无对应分支。客户端仅提供 0–3，避免覆盖用户模式或使用未经验证的参数。
 
 只读复核：`adb shell service call holatekos_mananger 1 i32 0 i32 <cmd>`，112、100、167 的 Parcel 第二个字分别是 `00000000`、`00000000`、`00000041`（十进制 65）。没有在真机切档。手动低档会影响散热，亮度写入会改变持久化模式；回读只验证服务记录的档位。
-- 行为与 command 值：`apks/JmGoOS.apk` 内 `lib/armeabi/libcocos2dlua.so` 的 `HolatekOSManagerHelper::*` + classes.dex 的 `org.cocos2dx.cpp.HolatekOSManagerHelper`（本文表格即逐一反汇编所得）。
+- 行为与 command 值：[从镜像提取](unpack.md)的 `JmGoOS.apk` 内 `lib/armeabi/libcocos2dlua.so` 的 `HolatekOSManagerHelper::*` + classes.dex 的 `org.cocos2dx.cpp.HolatekOSManagerHelper`（本文表格即逐一反汇编所得）。
 - 完整命令枚举：`artifacts/settings/holatek-commands.txt`。
 
 ## 8. 注意事项
