@@ -1,0 +1,103 @@
+package com.gujiangjiang.jmgocontrol.remote.toolbox
+
+import android.os.Bundle
+import android.view.View
+import android.widget.*
+import com.gujiangjiang.jmgocontrol.R
+import com.gujiangjiang.jmgocontrol.remote.adb.AdbTool
+import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
+import com.gujiangjiang.jmgocontrol.threading.onUi
+import java.io.ByteArrayOutputStream
+import java.util.ArrayDeque
+
+class AdbLogsActivity : ToolPage() {
+    override val heading = R.string.adb_logs
+    private val lines = ArrayDeque<String>()
+    private lateinit var output: TextView
+    private lateinit var toggle: Button
+    private lateinit var buffer: Spinner
+    private lateinit var level: Spinner
+    @Volatile private var current: DirectAdb? = null
+    private val redraw = Runnable { render() }
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        val controls = LinearLayout(this)
+        buffer = controls.choice(AdbTool.buffers, R.string.adb_buffer)
+        level = controls.choice(AdbTool.levels, R.string.adb_priority)
+        level.setSelection(2)
+        toggle = Button(this).apply {
+            setText(R.string.adb_logs_start)
+            setOnClickListener { if (current == null) start() else stop() }
+        }
+        controls.addView(toggle)
+        page.addView(controls)
+        output = TextView(this).apply {
+            setTextIsSelectable(true); textSize = 12f; typeface = android.graphics.Typeface.MONOSPACE
+            setTextColor(getColor(R.color.text_primary)); isSaveEnabled = false
+        }
+        page.addView(ScrollView(this).apply { addView(output) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        status.setText(R.string.adb_logs_notice)
+        val restart = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, v: View?, index: Int, id: Long) {
+                if (current != null) { stop(); start() }
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+        buffer.onItemSelectedListener = restart
+        level.onItemSelectedListener = restart
+    }
+
+    override fun render() {
+        if (!::output.isInitialized) return
+        page.removeCallbacks(redraw)
+        output.text = synchronized(lines) { lines.filter { it.contains(filter, true) }.joinToString("\n") }
+        if (current != null) {
+            output.post { (output.parent as? ScrollView)?.fullScroll(View.FOCUS_DOWN) }
+            page.postDelayed(redraw, 350)
+        }
+    }
+
+    private fun start() {
+        val adb = DirectAdb(session.ip)
+        val operation = AdbTool.logs(buffer.selectedItem.toString(), level.selectedItem.toString())
+        val stream = ArrayDeque<String>()
+        current = adb
+        synchronized(lines) { lines.clear() }
+        toggle.setText(R.string.adb_logs_stop)
+        status.setText(R.string.adb_logs_notice)
+        render()
+        Thread {
+            val partial = ByteArrayOutputStream()
+            runCatching {
+                adb.use {
+                    adb.tool(operation) { data ->
+                        for (byte in data) {
+                            if (byte.toInt() == 10) {
+                                stream.addLast(partial.toString("UTF-8")); partial.reset()
+                            } else if (partial.size() < 4096) partial.write(byte.toInt())
+                        }
+                        synchronized(lines) {
+                            if (current === adb) {
+                                lines.addAll(stream)
+                                while (lines.size > 400) lines.removeFirst()
+                            }
+                        }
+                        stream.clear()
+                    }
+                }
+            }
+            onUi(this) { if (current === adb) { stop(); status.setText(R.string.adb_error) } }
+        }.start()
+    }
+
+    private fun stop() {
+        val previous = current
+        current = null
+        previous?.close()
+        toggle.setText(R.string.adb_logs_start)
+        render()
+    }
+
+    override fun onStop() { stop(); super.onStop() }
+}

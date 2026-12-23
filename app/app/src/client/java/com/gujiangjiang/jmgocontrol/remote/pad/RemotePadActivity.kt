@@ -15,6 +15,7 @@ import com.gujiangjiang.jmgocontrol.home.MainActivity
 import com.gujiangjiang.jmgocontrol.remote.connect.RemoteConnectActivity
 import com.gujiangjiang.jmgocontrol.remote.status.StatusActivity
 import com.gujiangjiang.jmgocontrol.remote.toolbox.RemoteToolboxActivity
+import com.gujiangjiang.jmgocontrol.remote.toolbox.AdvancedSettingsActivity
 import com.gujiangjiang.jmgocontrol.settings.appsettings.AppSettingsActivity
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -140,7 +141,12 @@ class RemotePadActivity : BaseActivity() {
         b.header.more.setOnClickListener { anchor ->
             PopupMenu(this, anchor).apply {
                 menu.add(R.string.entry_toolbox).setOnMenuItemClickListener {
-                    startActivity(Intent(this@RemotePadActivity, RemoteToolboxActivity::class.java)); true
+                    startActivity(Intent(this@RemotePadActivity, RemoteToolboxActivity::class.java)
+                        .putExtra(EXTRA_IP, ip).putExtra(EXTRA_NAME, name)); true
+                }
+                menu.add(R.string.advanced_settings).setOnMenuItemClickListener {
+                    startActivity(Intent(this@RemotePadActivity, AdvancedSettingsActivity::class.java)
+                        .putExtra(EXTRA_IP, ip).putExtra(EXTRA_NAME, name)); true
                 }
                 menu.add(R.string.remote_status).setOnMenuItemClickListener {
                     startActivity(Intent(this@RemotePadActivity, StatusActivity::class.java)); true

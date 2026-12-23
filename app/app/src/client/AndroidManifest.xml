@@ -33,6 +33,9 @@
             android:name=".remote.toolbox.RemoteToolboxActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
+        <activity android:name=".remote.toolbox.AdvancedSettingsActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="false" />
+        <activity android:name=".remote.toolbox.AdbLogsActivity" android:exported="false" />
+        <activity android:name=".remote.toolbox.AdbAppsActivity" android:exported="false" />
 
         <activity
             android:name=".remote.toolbox.RemoteFilesActivity"

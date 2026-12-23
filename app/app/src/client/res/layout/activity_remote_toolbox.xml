@@ -76,90 +76,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <Button android:id="@+id/connectAssistant" android:text="@string/connect_assistant"
-            android:layout_width="match_parent" android:layout_height="wrap_content" />
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_entry"
-            android:orientation="vertical"
-            android:padding="14dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/tb_brightness"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:id="@+id/tbBrightValue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/accent"
-                    android:textSize="15sp" />
-            </LinearLayout>
-
-            <SeekBar
-                android:id="@+id/tbBright"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/rowInstall"
-            style="@style/SettingRow"
-            android:layout_marginTop="8dp">
-
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_agent" />
-
-            <LinearLayout style="@style/SettingRowTexts">
-
-                <TextView
-                    style="@style/SettingRowTitle"
-                    android:text="@string/tb_install" />
-
-                <TextView
-                    style="@style/SettingRowSub"
-                    android:text="@string/tb_install_sub" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/rowPkgReset"
-            style="@style/SettingRow"
-            android:layout_marginTop="8dp">
-
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_settings" />
-
-            <LinearLayout style="@style/SettingRowTexts">
-
-                <TextView
-                    style="@style/SettingRowTitle"
-                    android:text="@string/tb_pkgreset" />
-
-                <TextView
-                    style="@style/SettingRowSub"
-                    android:text="@string/tb_pkgreset_sub" />
-            </LinearLayout>
-        </LinearLayout>
-
         <LinearLayout
             android:id="@+id/rowFiles"
             style="@style/SettingRow"
@@ -183,6 +99,20 @@
             </LinearLayout>
         </LinearLayout>
 
+        <LinearLayout android:id="@+id/rowLogs" style="@style/SettingRow" android:layout_marginTop="10dp">
+            <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_info" />
+            <LinearLayout style="@style/SettingRowTexts">
+                <TextView style="@style/SettingRowTitle" android:text="@string/adb_logs" />
+                <TextView style="@style/SettingRowSub" android:text="@string/adb_logs_sub" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/rowApps" style="@style/SettingRow" android:layout_marginTop="10dp">
+            <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_apps" />
+            <LinearLayout style="@style/SettingRowTexts">
+                <TextView style="@style/SettingRowTitle" android:text="@string/adb_apps" />
+                <TextView style="@style/SettingRowSub" android:text="@string/adb_apps_sub" />
+            </LinearLayout>
+        </LinearLayout>
         <TextView
             android:id="@+id/tbStatus"
             android:layout_width="match_parent"

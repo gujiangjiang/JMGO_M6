@@ -71,6 +71,142 @@
     "en": "Done",
     "zh": "已执行"
   },
+  "adb_all": {
+    "en": "All",
+    "zh": "全部"
+  },
+  "adb_apps": {
+    "en": "App management",
+    "zh": "应用管理"
+  },
+  "adb_apps_sub": {
+    "en": "Inspect packages, install APKs and manage user apps",
+    "zh": "查看应用详情、安装 APK 和管理用户应用"
+  },
+  "adb_buffer": {
+    "en": "Buffer",
+    "zh": "日志类型"
+  },
+  "adb_clear": {
+    "en": "Clear data",
+    "zh": "清空数据"
+  },
+  "adb_confirm": {
+    "en": "%1$s: %2$s\nProjector: %3$s\nUninstalling or clearing data permanently removes app data.",
+    "zh": "%1$s：%2$s\n目标投影仪：%3$s\n卸载或清空数据后，应用数据无法恢复。"
+  },
+  "adb_disable": {
+    "en": "Disable app",
+    "zh": "停用应用"
+  },
+  "adb_disabled": {
+    "en": "Disabled",
+    "zh": "已停用"
+  },
+  "adb_done": {
+    "en": "Done",
+    "zh": "操作成功"
+  },
+  "adb_enable": {
+    "en": "Enable app",
+    "zh": "启用应用"
+  },
+  "adb_error": {
+    "en": "Operation failed. Check the connection, debugging authorization and device permissions.",
+    "zh": "操作失败，请检查网络调试授权、连接和设备权限。"
+  },
+  "adb_files_note": {
+    "en": "Shared storage · No overwrites · 128 MiB per file",
+    "zh": "共享存储 · 上传不覆盖同名文件 · 单文件上限 128 MiB"
+  },
+  "adb_filter": {
+    "en": "Filter by keyword",
+    "zh": "筛选关键词"
+  },
+  "adb_first": {
+    "en": "Installed",
+    "zh": "首次安装"
+  },
+  "adb_guide": {
+    "en": "ADB only. Enable network debugging and approve the connection on the projector.",
+    "zh": "仅需 ADB。请开启投影仪的网络调试并在投影仪上确认授权。"
+  },
+  "adb_install": {
+    "en": "Install APK",
+    "zh": "安装 APK"
+  },
+  "adb_install_confirm": {
+    "en": "Install or update %2$s on %1$s? Only continue if you trust the source.",
+    "zh": "在 %1$s 上安装或更新 %2$s？请确认安装包来源可信。"
+  },
+  "adb_logs": {
+    "en": "Live logs",
+    "zh": "实时日志"
+  },
+  "adb_logs_notice": {
+    "en": "Logs may contain private data. They are displayed temporarily on this screen.",
+    "zh": "日志可能包含隐私信息，仅在本页临时显示。"
+  },
+  "adb_logs_start": {
+    "en": "Start",
+    "zh": "开始"
+  },
+  "adb_logs_stop": {
+    "en": "Stop",
+    "zh": "停止"
+  },
+  "adb_logs_sub": {
+    "en": "Filter by buffer, minimum priority and keyword",
+    "zh": "按缓冲区、最低级别和关键词筛选"
+  },
+  "adb_package": {
+    "en": "Package name",
+    "zh": "包名"
+  },
+  "adb_priority": {
+    "en": "Minimum priority",
+    "zh": "最低级别"
+  },
+  "adb_protected": {
+    "en": "System apps and JMGO Manager are read-only.",
+    "zh": "系统应用和投影管家仅供查看"
+  },
+  "adb_size": {
+    "en": "APK size",
+    "zh": "APK 大小"
+  },
+  "adb_size_error": {
+    "en": "Choose a file up to 128 MiB",
+    "zh": "请选择不超过 128 MiB 的文件"
+  },
+  "adb_system": {
+    "en": "System apps",
+    "zh": "系统应用"
+  },
+  "adb_uninstall": {
+    "en": "Uninstall app",
+    "zh": "卸载应用"
+  },
+  "adb_updated": {
+    "en": "Last updated",
+    "zh": "最后更新"
+  },
+  "adb_user": {
+    "en": "User apps",
+    "zh": "用户应用"
+  },
+  "adb_version": {
+    "en": "Version",
+    "zh": "版本"
+  },
+  "advanced_guide": {
+    "en": "1. Install JMGO Projector Manager (server) on the projector and join the same Wi-Fi.\n2. Open App settings → Remote assistant service on the projector and note the six-digit PIN.\n3. Pair below to access brightness and other advanced controls.",
+    "zh": "1. 在投影仪上安装坚果投影管家（server），并连接同一 Wi-Fi。\n2. 在管家中打开「应用设置 → 远程助手服务」，记下 6 位 PIN。\n3. 点下方按钮配对，即可使用亮度等扩展功能。"
+  },
+  "advanced_settings": {
+    "en": "Advanced settings",
+    "zh": "高级设置"
+  },
   "agent_channel_name": {
     "en": "Remote assistant",
     "zh": "远程助手"
@@ -344,8 +480,8 @@
     "zh": "已发现 %1$d 台设备"
   },
   "connect_hint": {
-    "en": "Basic controls work out of the box. Enable Remote assistant on the projector for brightness, app installation and files.",
-    "zh": "基本遥控无需额外安装。亮度、应用推送和文件管理需要投影仪端开启远程助手。"
+    "en": "Basic controls work directly. Toolbox requires ADB authorization. Advanced settings require the server app on the projector.",
+    "zh": "遥控可直接使用。工具箱需要 ADB 授权，高级设置需要在投影仪安装 server 版。"
   },
   "connect_last": {
     "en": "Last device",
@@ -488,8 +624,8 @@
     "zh": "%1$d 档"
   },
   "feature_summary": {
-    "en": "Control the projector over Wi-Fi with the D-pad, touchpad or mouse. Hold a direction to repeat or hold Home for the system shortcut. Live view, screenshots and device status use ADB. Enable Remote assistant on the projector for brightness, app installation and file management.",
-    "zh": "通过同一 Wi-Fi 使用方向键、触控板或鼠标遥控投影仪。长按方向键可连发，按住主页键可调用系统长按操作。画面同步、截图和设备状态使用 ADB。亮度、安装和文件管理需要在投影仪上开启远程助手。"
+    "en": "Control the projector over Wi-Fi with the D-pad, touchpad or mouse. Hold a direction to repeat or hold Home for the system shortcut. Live view, screenshots, device status, files, logs and app management use ADB. Enable Remote assistant for advanced settings.",
+    "zh": "通过同一 Wi-Fi 使用方向键、触控板或鼠标遥控投影仪。按住方向键可连发，长按主页可调用系统快捷操作。画面同步、截图、设备状态、文件、日志与应用管理使用 ADB。高级设置需要在投影仪开启远程助手。"
   },
   "feature_title": {
     "en": "Features",

@@ -1,7 +1,5 @@
 package com.gujiangjiang.jmgocontrol.remote.toolbox
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.LayoutInflater
@@ -14,14 +12,13 @@ import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivityRemoteFilesBinding
 import com.gujiangjiang.jmgocontrol.databinding.ItemFileBinding
-import com.gujiangjiang.jmgocontrol.remote.agent.AgentClient
+import com.gujiangjiang.jmgocontrol.remote.adb.AdbTool
+import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
+import androidx.activity.result.contract.ActivityResultContracts
 import com.gujiangjiang.jmgocontrol.remote.session.RemoteSession
 import com.gujiangjiang.jmgocontrol.threading.onUi
 import com.gujiangjiang.jmgocontrol.ui.Formatters
 import com.gujiangjiang.jmgocontrol.ui.Ui
-import org.json.JSONArray
-import java.io.File
-import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -32,11 +29,29 @@ class RemoteFilesActivity : BaseActivity() {
     private lateinit var prefs: AppPrefs
     private lateinit var session: RemoteSession
     private var currentPath = "/sdcard"
-    private val items = ArrayList<FileItem>()
+    private val items = ArrayList<AdbTool.Item>()
     private lateinit var adapter: FileAdapter
     private var loading = false
 
-    data class FileItem(val name: String, val dir: Boolean, val size: Long, val mtime: Long)
+    private var pending: AdbTool.Item? = null
+    private val export = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val item = pending
+        pending = null
+        if (uri != null && item != null) transfer { adb, folder ->
+            checkNotNull(contentResolver.openOutputStream(uri)).use { out ->
+                AdbTool.download(adb, "$folder/${item.name}", item.size, out)
+            }
+        }
+    }
+    private val upload = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) transfer { adb, folder ->
+            val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) else null
+            } ?: "upload.bin"
+            val bytes = checkNotNull(contentResolver.openInputStream(uri)).use { AdbTool.readFile(it) }
+            AdbTool.upload(adb, folder, name, bytes)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,161 +64,72 @@ class RemoteFilesActivity : BaseActivity() {
             prefs
         )
 
-        adapter = FileAdapter(items) { onItem(it) }
+        adapter = FileAdapter(items) { item ->
+            if (!loading) when {
+                item.dir -> load("$currentPath/${item.name}")
+                item.size > AdbTool.LIMIT -> Toast.makeText(this, R.string.adb_size_error, Toast.LENGTH_LONG).show()
+                else -> {
+                    pending = item
+                    runCatching { export.launch(item.name) }.onFailure { error(it) }
+                }
+            }
+        }
         b.fsList.layoutManager = GridLayoutManager(this, Ui.span(this))
         b.fsList.adapter = adapter
 
-        b.fsUp.setOnClickListener { goUp() }
+        b.fsUp.setOnClickListener { if (currentPath != "/sdcard") load(currentPath.substringBeforeLast('/')) }
         b.fsRefresh.setOnClickListener { load(currentPath) }
-        b.fsUpload.setOnClickListener { pickUpload() }
+        b.fsUpload.setOnClickListener { if (!loading) runCatching { upload.launch(arrayOf("*/*")) }.onFailure { error(it) } }
 
         load(currentPath)
     }
 
-    private fun client(): AgentClient = session.client(prefs.agentClientPin)
+    private fun error(t: Throwable) {
+        Toast.makeText(this, if (t is IllegalArgumentException) R.string.adb_size_error else R.string.adb_error,
+            Toast.LENGTH_LONG).show()
+    }
+
+    private fun transfer(work: (DirectAdb, String) -> Unit) {
+        if (loading) return
+        loading = true
+        val folder = currentPath
+        b.fsPath.setText(R.string.tb_working)
+        Thread {
+            val result = runCatching { DirectAdb(session.ip).use { work(it, folder) } }
+            onUi(this) {
+                loading = false
+                b.fsPath.text = folder
+                result.onFailure { error(it) }.onSuccess {
+                    Toast.makeText(this, R.string.adb_done, Toast.LENGTH_SHORT).show()
+                    load(folder)
+                }
+            }
+        }.start()
+    }
 
     private fun load(path: String) {
         if (loading) return
         loading = true
-        b.fsPath.text = path
+        b.fsPath.setText(R.string.reading)
         Thread {
-            val r = client().get("/files?path=" + URLEncoder.encode(path, "UTF-8"), 15000)
-            val j = r.json()
+            val result = runCatching { DirectAdb(session.ip).use { AdbTool.files(it, path) } }
             onUi(this) {
                 loading = false
-                if (j == null) {
-                    Toast.makeText(
-                        this,
-                        getString(R.string.fs_fail, r.error ?: r.text().take(120)),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@onUi
+                result.onFailure { error(it) }.onSuccess { rows ->
+                    currentPath = path
+                    items.clear(); items.addAll(rows)
+                    adapter.notifyDataSetChanged()
+                    if (items.isEmpty()) Toast.makeText(this, R.string.fs_empty, Toast.LENGTH_SHORT).show()
                 }
-                currentPath = j.optString("path", path)
                 b.fsPath.text = currentPath
-                items.clear()
-                val arr: JSONArray = j.optJSONArray("items") ?: JSONArray()
-                for (i in 0 until arr.length()) {
-                    val o = arr.optJSONObject(i) ?: continue
-                    items.add(
-                        FileItem(
-                            name = o.optString("name"),
-                            dir = o.optBoolean("dir"),
-                            size = o.optLong("size"),
-                            mtime = o.optLong("mtime")
-                        )
-                    )
-                }
-                adapter.notifyDataSetChanged()
-                if (items.isEmpty()) {
-                    Toast.makeText(this, R.string.fs_empty, Toast.LENGTH_SHORT).show()
-                }
+                b.fsUp.isEnabled = currentPath != "/sdcard"
             }
-        }.apply { isDaemon = true }.start()
-    }
-
-    private fun goUp() {
-        if (currentPath == "/" || currentPath.isEmpty()) return
-        val parent = currentPath.trimEnd('/').substringBeforeLast('/', "/")
-        load(if (parent.isEmpty()) "/" else parent)
-    }
-
-    private fun onItem(item: FileItem) {
-        if (item.dir) {
-            load(currentPath.trimEnd('/') + "/" + item.name)
-        } else {
-            download(item)
-        }
-    }
-
-    private fun download(item: FileItem) {
-        Toast.makeText(this, getString(R.string.fs_downloading, item.name), Toast.LENGTH_SHORT).show()
-        Thread {
-            val full = currentPath.trimEnd('/') + "/" + item.name
-            val r = client().get("/file?path=" + URLEncoder.encode(full, "UTF-8"), 120000)
-            if (!r.ok || r.body.isEmpty()) {
-                onUi(this) {
-                    Toast.makeText(
-                        this,
-                        getString(R.string.fs_fail, r.error ?: r.text().take(120)),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-                return@Thread
-            }
-            val dir = getExternalFilesDir("downloads") ?: filesDir
-            val f = File(dir, item.name)
-            f.writeBytes(r.body)
-            onUi(this) {
-                Toast.makeText(
-                    this,
-                    getString(R.string.fs_saved, f.absolutePath),
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }.apply { isDaemon = true }.start()
-    }
-
-    private fun pickUpload() {
-        try {
-            val i = Intent(Intent.ACTION_GET_CONTENT).apply {
-                type = "*/*"
-                addCategory(Intent.CATEGORY_OPENABLE)
-            }
-            startActivityForResult(i, REQ_UPLOAD)
-        } catch (t: Throwable) {
-            Toast.makeText(this, R.string.tb_pick_fail, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQ_UPLOAD || resultCode != RESULT_OK) return
-        val uri: Uri = data?.data ?: return
-        Toast.makeText(this, R.string.fs_uploading, Toast.LENGTH_SHORT).show()
-        Thread {
-            try {
-                val resolver = contentResolver
-                val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
-                var fileName = "upload.bin"
-                resolver.query(uri, null, null, null, null)?.use { c ->
-                    val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (idx >= 0 && c.moveToFirst()) fileName = c.getString(idx) ?: fileName
-                }
-                val r = client().post(
-                    "/upload?path=" + URLEncoder.encode(currentPath, "UTF-8") +
-                        "&name=" + URLEncoder.encode(fileName, "UTF-8"),
-                    bytes
-                )
-                val j = r.json()
-                val ok = j?.optBoolean("ok") ?: false
-                onUi(this) {
-                    Toast.makeText(
-                        this,
-                        getString(
-                            if (ok) R.string.fs_upload_ok else R.string.fs_fail,
-                            j?.optString("path") ?: (r.error ?: "")
-                        ),
-                        Toast.LENGTH_LONG
-                    ).show()
-                    if (ok) load(currentPath)
-                }
-            } catch (t: Throwable) {
-                onUi(this) {
-                    Toast.makeText(
-                        this,
-                        getString(R.string.fs_fail, t.message ?: t.javaClass.simpleName),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-        }.apply { isDaemon = true }.start()
+        }.start()
     }
 
     private class FileAdapter(
-        private val items: List<FileItem>,
-        private val onClick: (FileItem) -> Unit
+        private val items: List<AdbTool.Item>,
+        private val onClick: (AdbTool.Item) -> Unit
     ) : RecyclerView.Adapter<FileAdapter.VH>() {
 
         class VH(val b: ItemFileBinding) : RecyclerView.ViewHolder(b.root)
@@ -233,6 +159,5 @@ class RemoteFilesActivity : BaseActivity() {
     companion object {
         const val EXTRA_IP = "ip"
         const val EXTRA_NAME = "name"
-        private const val REQ_UPLOAD = 2102
     }
 }
