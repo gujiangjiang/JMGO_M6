@@ -39,13 +39,15 @@ def main() -> int:
         (JAVA / 'remote/adb/DirectAdb.kt', JAVA / 'remote/pad/ScreenPreview.kt'),
         (ROOT / 'ios/Sources/JmgoRemoteCore/ADB/DirectADB.swift', ROOT / 'ios/App/JMGOControl/Views/ScreenPreview.swift')
     ]:
-        for path, keys in [(transport, ('port', 'capture', 'video', 'videoHD', 'status', 'maxFrameBytes')),
-                           (view, ('standardWidth', 'intervalMs'))]:
-            source = path.read_text(encoding='utf-8')
-            for key in keys:
-                value = json.dumps(preview[key])
-                if not re.search(r'(?<!\d)' + re.escape(value) + r'(?!\d)', source):
-                    errors.append(f'{path.name} 与 preview.json {key}={value} 不一致')
+        source = transport.read_text(encoding='utf-8')
+        for key in ('port', 'capture', 'video', 'videoHD', 'status', 'maxFrameBytes'):
+            value = json.dumps(preview[key])
+            if not re.search(r'(?<!\d)' + re.escape(value) + r'(?!\d)', source):
+                errors.append(f'{transport.name} 与 preview.json {key}={value} 不一致')
+        panel = view.read_text(encoding='utf-8')
+        if preview['streamOnly'] and ('AgentClient' in panel or 'fallback' in panel or
+                                      not re.search(r'\.(video|frames)\(', panel)):
+            errors.append(f'{view.name} 应直接使用 ADB 视频流')
     mouse = json.loads((SPEC / 'mouse.json').read_text(encoding='utf-8'))
     if read_kotlin_constants(JAVA / 'remote/protocol/Anymote.kt').get('BTN_MOUSE') != str(mouse['button']):
         errors.append('mouse.json 与 Android BTN_MOUSE 不一致')
