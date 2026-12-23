@@ -23,7 +23,12 @@
 
 `artifacts/file-listing.txt:362` 可确认 M6 固件包含 `/bin/screenrecord`，尚未确认该版本支持原始 H.264 输出或上述编码参数。双端按 `shared/spec/preview.json` 请求 `screenrecord` 将码流写入标准输出，不在投影仪保存视频文件。每段最长 120 秒，正常结束后在同一 ADB 连接重新开流，衔接处可能短暂停顿。Android 切换全屏会重建视频输出，截图时也会中断视频流。关闭或暂停会断开手机连接，投影仪端编码器退出时机由固件决定。
 
-Android `remote/adb/LiveDecoder.kt` 将 Annex B 分包组帧，使用 MediaCodec 输出到 TextureView，在解码器支持时启用低延迟选项。iOS `JmgoRemoteCore/ADB/LiveVideo.swift` 使用 VideoToolbox 实时解码，待显示队列只保留最新一帧。视频模式不加固定帧间等待。两档均无音频，受保护内容可能黑屏。点「截图」会重新获取**此刻**的原尺寸 PNG，通过系统文件选择器保存。
+Android `remote/adb/LiveDecoder.kt` 将 Annex B 分包组帧，使用 MediaCodec 输出到 TextureView，在解码器支持时启用低延迟选项。iOS `JmgoRemoteCore/ADB/LiveVideo.swift` 使用 VideoToolbox 实时解码，待显示队列只保留最新一帧。视频模式不加固定帧间等待。两档均无音频，受保护内容可能黑屏。
+
+画面同步和工具箱中的「截图」都会重新获取**此刻**的原尺寸 PNG，直接保存到手机的「坚果遥控器」相册。即使预览已暂停，截取的也是投影仪当前画面。
+
+- Android `remote/ScreenshotAlbum.kt`：保存到 `Pictures/坚果遥控器/`。Android 10 及以上使用 MediaStore；旧版需允许写入存储，保存后通知系统扫描。
+- iOS `Models/ScreenshotAlbum.swift`：允许完全访问照片后，应用可查找或创建专用相册。有限访问或仅允许添加时，截图保存到照片图库。若拒绝写入，可在系统设置中更改照片权限后重试。
 
 **真机验收**：用菜单滚动或连续移动鼠标观察延迟和错误提示，分别测试标准、高清，保持播放超过两分钟检查续流。随后测试暂停、恢复、切换全屏、保存 PNG 和切后台；核对 PNG 尺寸与投影仪实际输出。测量端到端延迟可用另一台设备同时拍摄投影画面和手机预览，按相同画面变化的帧差换算。离线解码的帧数不能代表 M6 的帧率和延迟。
 
