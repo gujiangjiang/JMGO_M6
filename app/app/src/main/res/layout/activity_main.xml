@@ -10,13 +10,6 @@
             android:layout_height="?attr/actionBarSize" android:background="@color/bg"
             app:title="@string/app_name" app:titleTextColor="@color/text_primary"
             app:titleTextAppearance="@style/ToolbarTitle">
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/deviceButton" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_gravity="end|center_vertical"
-                android:maxWidth="148dp" android:maxLines="1" android:ellipsize="end"
-                android:textAllCaps="false" android:textColor="@color/teal" android:visibility="gone"
-                app:icon="@drawable/ic_wifi" app:iconTint="@color/teal" app:iconSize="18dp"
-                app:backgroundTint="@color/teal_container" />
         </com.google.android.material.appbar.MaterialToolbar>
 
         <ScrollView android:id="@+id/welcome" android:layout_width="match_parent"

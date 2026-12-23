@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="56dp"
+    android:gravity="center_vertical" android:orientation="horizontal">
+    <ImageButton android:id="@+id/settings" android:layout_width="48dp" android:layout_height="48dp"
+        android:contentDescription="@string/entry_app_settings" android:src="@drawable/ic_settings"
+        android:background="?attr/selectableItemBackgroundBorderless" />
+    <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/deviceButton" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_gravity="center"
+                android:maxWidth="210dp" android:maxLines="1" android:ellipsize="end"
+                android:textAllCaps="false" android:textColor="@color/teal"
+                app:icon="@drawable/ic_wifi" app:iconTint="@color/teal" app:iconSize="18dp"
+                app:backgroundTint="@color/teal_container" />
+    </FrameLayout>
+    <ImageButton android:id="@+id/more" android:layout_width="48dp" android:layout_height="48dp"
+        android:contentDescription="@string/nav_section_more" android:src="@drawable/ic_more"
+        android:background="?attr/selectableItemBackgroundBorderless" />
+</LinearLayout>

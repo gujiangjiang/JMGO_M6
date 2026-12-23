@@ -1,5 +1,14 @@
 package com.gujiangjiang.jmgocontrol.remote.pad
 
+import android.content.Intent
+import android.widget.PopupMenu
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import com.gujiangjiang.jmgocontrol.home.MainActivity
+import com.gujiangjiang.jmgocontrol.remote.connect.RemoteConnectActivity
+import com.gujiangjiang.jmgocontrol.remote.status.StatusActivity
+import com.gujiangjiang.jmgocontrol.remote.toolbox.RemoteToolboxActivity
+import com.gujiangjiang.jmgocontrol.settings.appsettings.AppSettingsActivity
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -27,6 +36,22 @@ class RemotePadActivity : BaseActivity() {
     private var client: AnymoteClient? = null
     private var ip: String = ""
     private var name: String = ""
+    private lateinit var connState: TextView
+    private lateinit var deviceName: TextView
+    private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK) {
+            startActivity(Intent(this, RemotePadActivity::class.java))
+            finish()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (prefs.mode != AppPrefs.MODE_REMOTE || prefs.lastRemoteIp.isBlank()) {
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+        }
+    }
 
     /** 是否支持电子调焦（由 sysconfig.device 等判定，见 RemoteCapabilities） */
     private var focusSupported = true
@@ -68,15 +93,24 @@ class RemotePadActivity : BaseActivity() {
         name = intent.getStringExtra(EXTRA_NAME) ?: prefs.lastRemoteName
         if (name.isEmpty()) name = ip
 
-        b.deviceName.text = name
-        b.connState.text = getString(R.string.pad_connecting, ip)
-        b.btnReconnect.setOnClickListener { connect() }
+        deviceName = TextView(this).apply { text = name }
+        connState = TextView(this)
+        b.header.deviceButton.setOnClickListener { picker.launch(Intent(this, RemoteConnectActivity::class.java)) }
+        b.header.settings.setOnClickListener { startActivity(Intent(this, AppSettingsActivity::class.java)) }
+        b.header.more.setOnClickListener { anchor ->
+            PopupMenu(this, anchor).apply {
+                menu.add(R.string.entry_toolbox).setOnMenuItemClickListener {
+                    startActivity(Intent(this@RemotePadActivity, RemoteToolboxActivity::class.java)); true
+                }
+                menu.add(R.string.remote_status).setOnMenuItemClickListener {
+                    startActivity(Intent(this@RemotePadActivity, StatusActivity::class.java)); true
+                }
+                menu.add(R.string.fs_refresh).setOnMenuItemClickListener { connect(); true }
+            }.show()
+        }
         val preview = ScreenPreview(this, ip)
         val column = b.modes.root.parent as LinearLayout
-        if (column.parent is android.widget.ScrollView) {
-            column.addView(preview, column.indexOfChild(b.modes.root))
-        } else b.keyRows.addView(preview)
-        if (savedInstanceState == null && intent.getBooleanExtra("preview", false)) preview.choose()
+        column.addView(preview, column.indexOfChild(b.modes.root))
 
         focusSupported = RemoteCapabilities.isFocusSupported(name, null)
         bindDpad()
@@ -108,21 +142,26 @@ class RemotePadActivity : BaseActivity() {
         val current = ++generation
         stopRepeat()
         if (ip.isEmpty()) {
-            b.connState.text = getString(R.string.pad_closed, "未指定设备")
+            connState.text = getString(R.string.pad_closed, "未指定设备")
             return
         }
         client?.disconnect()
-        b.connState.text = getString(R.string.pad_connecting, ip)
+        connState.text = getString(R.string.pad_connecting, ip)
+        b.header.deviceButton.text = connState.text
         client = AnymoteClient(
             onReady = {
                 runOnUiThread {
-                    if (current == generation) b.connState.text = getString(R.string.pad_ready)
+                    if (current == generation) {
+                        connState.setText(R.string.pad_ready)
+                        b.header.deviceButton.text = name
+                        b.header.deviceButton.contentDescription = getString(R.string.connect_ok, name, ip)
+                    }
                 }
             },
             onData = { type, data ->
                 if (type == "volume") {
                     runOnUiThread {
-                        if (current == generation) b.connState.text = getString(R.string.pad_volume, data)
+                        if (current == generation) connState.text = getString(R.string.pad_volume, data)
                     }
                 } else if (type == "sysconfig") {
                     runOnUiThread {
@@ -134,7 +173,9 @@ class RemotePadActivity : BaseActivity() {
                 runOnUiThread {
                     if (current == generation) {
                         stopRepeat()
-                        b.connState.text = getString(R.string.pad_closed, reason)
+                        connState.text = getString(R.string.pad_closed, reason)
+                        b.header.deviceButton.setText(R.string.status_offline)
+                        b.header.deviceButton.contentDescription = connState.text
                     }
                 }
             }
@@ -146,7 +187,7 @@ class RemotePadActivity : BaseActivity() {
             val o = JSONObject(json)
             val model = o.optString("product_model", "")
             val device = o.optString("device", "")
-            if (model.isNotBlank()) b.deviceName.text = model
+            if (model.isNotBlank()) deviceName.text = model
             val supported = RemoteCapabilities.isFocusSupported(model.ifBlank { name }, device)
             if (supported != focusSupported) {
                 focusSupported = supported

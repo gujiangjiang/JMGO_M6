@@ -21,7 +21,6 @@ import com.gujiangjiang.jmgocontrol.core.LabUnlockTracker
 import com.gujiangjiang.jmgocontrol.databinding.ActivityMainBinding
 import com.gujiangjiang.jmgocontrol.remote.connect.RemoteConnectActivity
 import com.gujiangjiang.jmgocontrol.remote.pad.RemotePadActivity
-import com.gujiangjiang.jmgocontrol.remote.status.StatusActivity
 import com.gujiangjiang.jmgocontrol.remote.protocol.AnymoteClient
 import com.gujiangjiang.jmgocontrol.remote.toolbox.RemoteToolboxActivity
 import com.gujiangjiang.jmgocontrol.settings.LocalSettingsActivity
@@ -44,7 +43,6 @@ class MainActivity : BaseActivity() {
             prefs.mode = AppPrefs.MODE_REMOTE
             deviceReachable = true
             justConnected = true
-            render()
         }
     }
     private var seenLang = ""
@@ -77,7 +75,6 @@ class MainActivity : BaseActivity() {
         toggle.syncState()
 
         b.list.layoutManager = GridLayoutManager(this, Ui.span(this))
-        b.deviceButton.setOnClickListener { showPicker() }
         b.connectButton.setOnClickListener { showPicker() }
 
         b.navView.setNavigationItemSelectedListener { item ->
@@ -133,6 +130,11 @@ class MainActivity : BaseActivity() {
         requestStorageIfNeeded()
         if (!justConnected) refreshDeviceStatus()
         justConnected = false
+    }
+
+    override fun onPause() {
+        checkId++
+        super.onPause()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -214,13 +216,15 @@ class MainActivity : BaseActivity() {
 
         val online = !local && deviceReachable == true
         b.bottomNav.visibility = if (local) View.VISIBLE else View.GONE
-        b.deviceButton.visibility = if (online) View.VISIBLE else View.GONE
-        b.list.visibility = if (local || online) View.VISIBLE else View.GONE
-        b.welcome.visibility = if (local || online) View.GONE else View.VISIBLE
+        b.list.visibility = if (local) View.VISIBLE else View.GONE
+        b.welcome.visibility = if (local) View.GONE else View.VISIBLE
         val name = prefs.lastRemoteName.ifBlank { prefs.lastRemoteIp }
         if (online) {
-            b.deviceButton.text = name
-            b.deviceButton.contentDescription = getString(R.string.connect_ok, name, prefs.lastRemoteIp)
+            if (!isFinishing) {
+                openPad()
+                finish()
+            }
+            return
         } else if (!local) {
             val checking = deviceReachable == null && prefs.lastRemoteIp.isNotEmpty()
             b.connectButton.isEnabled = !checking
@@ -260,32 +264,6 @@ class MainActivity : BaseActivity() {
                     getString(R.string.entry_lab),
                     getString(R.string.entry_lab_sub_unlocked)
                 )
-            }
-        } else {
-            val reachable = deviceReachable == true
-            if (reachable) {
-                entries += Entry(
-                    "remote",
-                    R.drawable.ic_remote,
-                    getString(R.string.entry_remote_pad),
-                    getString(R.string.entry_remote_pad_sub)
-                )
-                entries += Entry("preview", R.drawable.ic_cast, getString(R.string.live_title), getString(R.string.live_sub))
-                entries += Entry(
-                    "toolbox",
-                    R.drawable.ic_toolbox,
-                    getString(R.string.entry_toolbox),
-                    getString(R.string.entry_toolbox_sub)
-                )
-                entries += Entry("status", R.drawable.ic_info, getString(R.string.remote_status), getString(R.string.remote_usage))
-                if (prefs.labUnlocked) {
-                    entries += Entry(
-                        "lab",
-                        R.drawable.ic_lab,
-                        getString(R.string.entry_lab),
-                        getString(R.string.entry_lab_sub_remote)
-                    )
-                }
             }
         }
         entries += Entry(
@@ -386,10 +364,6 @@ class MainActivity : BaseActivity() {
                     showLabRemoteDialog()
                 }
             }
-            "remote" -> openPad()
-            "preview" -> startActivity(Intent(this, RemotePadActivity::class.java).putExtra("preview", true))
-            "status" -> startActivity(Intent(this, StatusActivity::class.java))
-            "toolbox" -> openToolbox()
             else -> Toast.makeText(this, R.string.wip, Toast.LENGTH_SHORT).show()
         }
     }

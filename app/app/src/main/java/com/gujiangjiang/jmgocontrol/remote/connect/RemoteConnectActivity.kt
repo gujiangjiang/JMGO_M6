@@ -139,10 +139,7 @@ class RemoteConnectActivity : BaseActivity() {
         connect(RemoteDiscovery.RemoteDevice(ip = ip, model = ip, mac = "", sn = ""))
     }
 
-    /**
-     * 连接设备（前置条件流程）：连通性测试通过后保存设备并返回主菜单，
-     * 由主菜单展示设备名与 IP，用户再选择「遥控面板 / 工具箱」。
-     */
+    /** 测试通过后保存设备，通知调用方进入或更新遥控面板。 */
     private fun connect(dev: RemoteDiscovery.RemoteDevice) {
         if (checking) return
         stopDiscovery()
