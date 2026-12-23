@@ -97,7 +97,9 @@ public final class DirectADB: @unchecked Sendable {
         deadline = .now() + 10
         stream &+= 1
         try sendPacket("OPEN", stream, 0, Data((name + "\0").utf8))
-        let open = try receive()
+        var open = try receive()
+        // 部分旧版 adbd 会在上一条命令结束后再发 CLSE；只跳过已结束流的迟到关闭包。
+        while open.name == "CLSE", open.b > 0, open.b < stream { open = try receive() }
         guard open.name == "OKAY", open.b == stream, open.a != 0 else { throw ADBError.response }
         var bytes = Data()
         while true {

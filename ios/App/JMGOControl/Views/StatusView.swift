@@ -12,9 +12,6 @@ struct StatusView: View {
     var body: some View {
         List {
             Section {
-                Button("重新连接") { attempt += 1 }
-            } footer: { Text("ADB 直连 · 仅在可信网络中允许调试授权。") }
-            Section {
                 meter("CPU", data["cpuPercent"] as? Int, cpuNote)
                 capacity("内存 RAM", "ram")
                 capacity("存储 ROM", "rom")
@@ -28,10 +25,15 @@ struct StatusView: View {
             }.textSelection(.enabled)
         }
         .navigationTitle("设备状态")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("刷新", systemImage: "arrow.clockwise") { attempt += 1 }
+            }
+        }
         .task(id: phase == .active ? attempt : -1) {
             guard phase == .active else { return }
             var stats = ADBStats()
-            note = "正在连接，请在投影仪上确认调试授权…"
+            note = lastUpdate == nil ? "正在读取…" : "正在刷新…"
             var failures = 0
             while !Task.isCancelled {
                 let connection = DirectADB(ip: device.ip)
@@ -40,25 +42,26 @@ struct StatusView: View {
                     while !Task.isCancelled {
                         let text = try await connection.statistics()
                         guard !Task.isCancelled else { return }
-                        let sample = stats.sample(text)
-                        guard sample["ramTotal"] != nil || sample["cpuPercent"] != nil || sample["cpuState"] != nil
-                        else { throw ADBError.response }
-                        data.merge(sample) { _, new in new }
+                        let sample = stats.sample(text, preserving: data)
+                        guard !sample.isEmpty else { throw ADBError.response }
+                        data = sample
                         failures = 0
                         let time = Date.now.formatted(date: .omitted, time: .standard)
                         lastUpdate = time
-                        note = "ADB 直连 · \(time)"
+                        note = "更新于 \(time)"
                         try await Task.sleep(for: .seconds(2))
                     }
                 } catch {
                     guard !Task.isCancelled else { return }
-                    note = lastUpdate.map { "刷新失败 · 上次更新 \($0)" } ?? "请检查网络调试和授权"
                     switch error {
-                    case ADBError.authorization, ADBError.identity: return
+                    case ADBError.authorization: note = "请在投影仪上确认调试授权后刷新"; return
+                    case ADBError.identity: note = "请解锁手机后刷新"; return
                     default: break
                     }
                     failures += 1
-                    if failures > 1 { try? await Task.sleep(for: .seconds(5)) }
+                    if failures == 1 { continue }
+                    note = lastUpdate.map { "刷新失败 · 上次更新 \($0)" } ?? "请检查网络调试和授权"
+                    try? await Task.sleep(for: .seconds(5))
                 }
             }
         }

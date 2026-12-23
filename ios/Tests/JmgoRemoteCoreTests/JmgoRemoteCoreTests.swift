@@ -2,6 +2,21 @@ import XCTest
 @testable import JmgoRemoteCore
 
 final class JmgoRemoteCoreTests: XCTestCase {
+    func testStatusRefresh() {
+        var stats = ADBStats()
+        let info = "M6\n7\n1\nSN\n"
+        let first = stats.sample(info + "cpu 10 0 0 90 0")
+        XCTAssertEqual(first["cpuState"] as? String, "sampling")
+        XCTAssertTrue(stats.sample("", preserving: first).isEmpty)
+        let next = stats.sample(info + "cpu 27 0 0 173 0", preserving: first)
+        XCTAssertEqual(next["cpuPercent"] as? Int, 17)
+        XCTAssertNil(next["cpuState"])
+        let reset = stats.sample(info + "cpu 1 0 0 2 0", preserving: next)
+        XCTAssertNil(reset["cpuPercent"])
+        let memory = stats.sample(info + "MemTotal: 20 kB\nMemAvailable: 10 kB", preserving: next)
+        XCTAssertEqual(memory["cpuState"] as? String, "unavailable")
+        XCTAssertNil(memory["cpuPercent"])
+    }
 
     func testSavedProjectors() throws {
         var saved = [RemoteSession]()

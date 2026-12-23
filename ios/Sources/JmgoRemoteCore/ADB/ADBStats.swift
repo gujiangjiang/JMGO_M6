@@ -4,7 +4,7 @@ public struct ADBStats {
     private var last: (total: Int64, idle: Int64)?
     public init() {}
 
-    public mutating func sample(_ text: String) -> [String: Any] {
+    public mutating func sample(_ text: String, preserving previous: [String: Any] = [:]) -> [String: Any] {
         let lines = text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         var result: [String: Any] = [:]
         for (key, value) in zip(["model", "android", "firmware", "sn"], lines) where !value.isEmpty {
@@ -39,6 +39,12 @@ public struct ADBStats {
         if let total, let available, total >= available {
             result["ramTotal"] = total * 1024; result["ramUsed"] = (total - available) * 1024
         }
-        return result
+        guard result["ramTotal"] != nil || result["romTotal"] != nil || result["cpuPercent"] != nil || result["cpuState"] != nil else { return [:] }
+        // 设备信息可以沿用；CPU 状态和百分比必须来自同一次读数。
+        var snapshot = previous
+        snapshot["cpuPercent"] = nil
+        snapshot["cpuState"] = nil
+        if result["cpuPercent"] == nil && result["cpuState"] == nil { result["cpuState"] = "unavailable" }
+        return snapshot.merging(result) { _, new in new }
     }
 }
