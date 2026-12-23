@@ -28,6 +28,8 @@ public final class RemoteDiscovery {
     public static let discoveryPort: UInt16 = 9101
 
     public var onDevice: ((RemoteDevice) -> Void)?
+    /// 后台线程回调；授权后重试成功时清除之前的发送错误。
+    public var onBroadcastError: ((Int32?) -> Void)?
 
     private var thread: Thread?
 
@@ -41,14 +43,18 @@ public final class RemoteDiscovery {
 
     private func loop() {
         let fd = socket(AF_INET, SOCK_DGRAM, 0)
-        guard fd >= 0 else { return }
+        guard fd >= 0 else { onBroadcastError?(errno); return }
         defer { close(fd) }
         var seen = Set<String>()
         var timeout = timeval(tv_sec: 0, tv_usec: 500_000)
-        guard setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size)) == 0 else { return }
+        guard setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size)) == 0 else {
+            onBroadcastError?(errno); return
+        }
 
         var on: Int32 = 1
-        setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &on, socklen_t(MemoryLayout<Int32>.size))
+        guard setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &on, socklen_t(MemoryLayout<Int32>.size)) == 0 else {
+            onBroadcastError?(errno); return
+        }
         setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &on, socklen_t(MemoryLayout<Int32>.size))
 
         let payload = "discover _anymote._tcp 9101\n"
@@ -58,7 +64,8 @@ public final class RemoteDiscovery {
         while !Thread.current.isCancelled {
             if Date().timeIntervalSince(lastSend) > 3.0 {
                 lastSend = Date()
-                sendBroadcast(fd, payload)
+                let error = sendBroadcast(fd, payload)
+                onBroadcastError?(error)
             }
             if let (ip, text) = receive(fd, &buf) {
                 if seen.insert(ip).inserted {
@@ -68,17 +75,19 @@ public final class RemoteDiscovery {
         }
     }
 
-    private func sendBroadcast(_ fd: Int32, _ text: String) {
+    private func sendBroadcast(_ fd: Int32, _ text: String) -> Int32? {
         var addr = sockaddr_in()
+        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
         addr.sin_family = sa_family_t(AF_INET)
         addr.sin_port = in_port_t(RemoteDiscovery.discoveryPort).bigEndian
         addr.sin_addr.s_addr = inet_addr("255.255.255.255")
         let bytes = Array(text.utf8)
-        bytes.withUnsafeBytes { raw in
-            guard let base = raw.baseAddress else { return }
-            withUnsafePointer(to: &addr) { sa in
+        return bytes.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return EINVAL }
+            return withUnsafePointer(to: &addr) { sa in
                 let len = socklen_t(MemoryLayout<sockaddr_in>.size)
-                _ = sendto(fd, base, bytes.count, 0, UnsafeRawPointer(sa).assumingMemoryBound(to: sockaddr.self), len)
+                let sent = sendto(fd, base, bytes.count, 0, UnsafeRawPointer(sa).assumingMemoryBound(to: sockaddr.self), len)
+                return sent < 0 ? errno : nil
             }
         }
     }

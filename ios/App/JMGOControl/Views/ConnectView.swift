@@ -1,11 +1,17 @@
 import SwiftUI
 import Network
+import UIKit
+import dnssd
 import JmgoRemoteCore
 
 struct ConnectView: View {
     @EnvironmentObject private var device: RemoteDeviceModel
     @EnvironmentObject private var settings: SettingsStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+    @State private var policyDenied = false
+    @State private var broadcastError: Int32?
     @State private var found: [RemoteSession] = []
     @State private var manual = ""
     @State private var scanID = UUID()
@@ -25,10 +31,19 @@ struct ConnectView: View {
                 Section {
                     if device.hasDevice { row(device.session, recent: true) }
                     ForEach(found, id: \.ip) { row($0, recent: false) }
-                    if scanning {
+                    if policyDenied {
+                        Text("本地网络访问受限。请在设置中允许“坚果遥控”访问本地网络。")
+                    } else if scanning {
                         HStack { ProgressView(); Text("正在搜索同一 Wi-Fi 下的投影仪…") }
+                    } else if found.isEmpty, let broadcastError {
+                        Text("无法发送设备发现广播（错误 \(broadcastError)）。请检查 Wi-Fi 和本地网络权限。若签名不支持广播，请手动输入投影仪 IP。")
                     } else if found.isEmpty {
-                        Text("未发现其他设备，请检查本地网络权限或手动连接。")
+                        Text("未发现其他设备。请确认连接到同一 Wi-Fi，或手动输入投影仪 IP。")
+                    }
+                    if policyDenied || (!scanning && found.isEmpty) {
+                        Button("前往设置") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        }
                     }
                 } header: {
                     HStack {
@@ -50,7 +65,10 @@ struct ConnectView: View {
             .navigationTitle("连接设备").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
         }
-        .task(id: scanID) { await scan() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active && pending == nil { scanID = UUID() }
+        }
+        .task(id: scanID) { if scenePhase == .active { await scan() } }
         .task(id: pending?.ip) {
             guard let target = pending else { return }
             if await device.select(target, settings: settings) { dismiss() }
@@ -78,8 +96,32 @@ struct ConnectView: View {
     private func scan() async {
         let id = scanID
         scanning = true
+        policyDenied = false
+        broadcastError = nil
         found.removeAll()
+        // 指定服务的 Bonjour 浏览可触发本地网络授权，不依赖原始 UDP 广播能力。
+        // M6 仍通过专有的 9101 应答识别，不能把 browser.ready 当作授权成功。
+        let browser = NWBrowser(for: .bonjour(type: "_anymote._tcp", domain: "local."), using: .tcp)
+        browser.stateUpdateHandler = { state in
+            Task { @MainActor in
+                guard scanID == id, scanning else { return }
+                switch state {
+                case .waiting(.dns(let code)), .failed(.dns(let code)):
+                    policyDenied = code == kDNSServiceErr_PolicyDenied
+                case .ready: policyDenied = false
+                default: break
+                }
+            }
+        }
+        browser.start(queue: .main)
+        defer { browser.cancel() }
         let discovery = RemoteDiscovery()
+        discovery.onBroadcastError = { error in
+            Task { @MainActor in
+                guard scanID == id, scanning else { return }
+                broadcastError = error
+            }
+        }
         discovery.onDevice = { item in
             Task { @MainActor in
                 guard scanID == id, scanning, item.ip != device.ip else { return }

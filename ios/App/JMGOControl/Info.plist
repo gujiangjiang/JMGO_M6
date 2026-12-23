@@ -39,6 +39,10 @@
     <!-- 局域网发现（iOS 14+ 本地网络权限提示） -->
     <key>NSLocalNetworkUsageDescription</key>
     <string>需要访问局域网以发现并连接你的 JMGO 投影仪。</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_anymote._tcp</string>
+    </array>
 
     <key>UILaunchScreen</key>
     <dict/>
