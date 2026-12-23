@@ -55,10 +55,19 @@ struct RemotePadView: View {
                 Button { picker = true } label: {
                     HStack(spacing: 5) {
                         Circle().fill(ready ? Color.green : Color.orange).frame(width: 8, height: 8)
-                        Text(ready ? device.name : connState).font(.subheadline).lineLimit(1).frame(maxWidth: 140)
+                        VStack(spacing: 1) {
+                            Text(ready ? device.name : connState).font(.subheadline.weight(.medium))
+                            Text(verbatim: "\(device.ip):\(AnymoteClient.defaultPort)")
+                                .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                        .lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: 140)
                         Image(systemName: "chevron.down").font(.caption2)
                     }
-                }.buttonStyle(.glass).accessibilityLabel("\(device.name)，\(connState)，切换设备")
+                    .padding(.horizontal, 12).frame(height: 44)
+                    .glassEffect(.regular.interactive(), in: .capsule).contentShape(Capsule())
+                }.buttonStyle(.plain)
+                    .accessibilityLabel("\(device.name)，\(connState)，切换设备")
+                    .accessibilityValue(Text(verbatim: "\(device.ip):\(AnymoteClient.defaultPort)"))
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("更多", systemImage: "ellipsis") {
