@@ -49,6 +49,7 @@ jobs:
         run: |
           python3 tools/verify_shared_spec.py
           python3 tools/render_languages.py --check
+          python3 tools/render_adb_tools.py --check
 
       - name: Build unsigned iOS 26 app
         id: app

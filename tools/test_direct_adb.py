@@ -32,6 +32,7 @@ def program(port):
     port_expr = f'UInt16({SPEC["port"]})'
     assert port_expr in direct
     return '\n'.join([identity, direct.replace(port_expr, f'UInt16({port})'),
+                      (CORE / 'ADBCommands.swift').read_text(), (CORE / 'ADBTools.swift').read_text(),
                       (CORE / 'ADBStats.swift').read_text(), (CORE / 'LiveVideo.swift').read_text(), '''
 let client = DirectADB(ip: "127.0.0.1")
 for _ in 0..<2 {
@@ -58,6 +59,16 @@ for hd in [false, true] {
 let invalid = LiveDecoder { _ in fatalError("invalid frame") }
 try invalid.append(Data("unsupported option".utf8))
 do { try invalid.finish(); fatalError("invalid video accepted") } catch ADBError.response {}
+let files = try await client.files("/sdcard")
+precondition(files.count == 2 && files[0].dir && files[1].name == "a'b.txt")
+let bytes = try await client.download("/sdcard/a'b.txt", size: files[1].size)
+precondition(bytes == Data([0, 10, 255]))
+try await client.upload(Data(repeating: 1, count: 4100), directory: "/sdcard", name: "test.bin")
+let apps = try await client.packages()
+precondition(apps.count == 2 && apps[0].system && apps[1].disabled)
+do { try await client.change(apps[0], action: .clear); fatalError("system package") } catch ADBError.response {}
+try await client.change(apps[1], action: .enable)
+do { _ = try DirectADB.quoted("/sdcard/../data"); fatalError("invalid file") } catch ADBError.response {}
 do { _ = try await client.screenshot(); fatalError("invalid checksum accepted") }
 catch ADBError.response { print("loopback OK") }
 '''.replace('IMAGE', base64.b64encode(PNG).decode())])
@@ -118,18 +129,35 @@ class DirectTest(unittest.TestCase):
                                                     'DER', '-inkey', str(pub), '-in', str(sig)])
                 self.assertEqual(verified, bytes.fromhex('3021300906052b0e03021a05000414') + b'a' * 20)
             self.send('CNXN', 0x01000000, 4096, b'device::\0')
-            for stream, key in enumerate(['capture', 'capture', 'status', 'status', 'video', 'videoHD', 'capture'], 1):
-                self.assertEqual(self.read('OPEN', stream, 0), SPEC[key].encode() + b'\0')
+            tools = {
+                'list': (b"exec:cd '/sdcard'", b"0 123\ndFolder\x003 124\nfa'b.txt\x00OK"),
+                'file': (b"exec:cat '/sdcard/a'\\''b.txt'", b'\x00\n\xffOK'),
+                'upload': (b'exec:set -C', b'OK'),
+                'packages': (b'exec:pm list packages -3', b'package:z.test\n:system\npackage:android\n:disabled\npackage:z.test\n:end\n'),
+                'enable': (b'exec:pm list packages -3 z.test', b'Package z.test new state: enabled\n'),
+            }
+            for stream, key in enumerate(['capture', 'capture', 'status', 'status', 'video', 'videoHD', *tools, 'capture'], 1):
+                service = self.read('OPEN', stream, 0)
+                if key in tools:
+                    self.assertTrue(service.startswith(tools[key][0]), service)
+                else:
+                    self.assertEqual(service, SPEC[key].encode() + b'\0')
                 if stream == 4:
                     self.send('CLSE', 10, stream - 1)
                 self.send('OKAY', 10, stream)
-                if stream == 7:
+                if key == 'upload':
+                    for length in [4096, 4]:
+                        self.assertEqual(self.read('WRTE', stream, 10), b'\x01' * length)
+                        self.send('OKAY', 10, stream)
+                if stream == 7 + len(tools):
                     self.send('WRTE', 10, stream, PNG, corrupt=True)
                     break
                 cpu = 'cpu 1 0 0 3 0' if stream == 3 else 'cpu 2 0 0 6 0'
                 stats = f'M6\n7\nfw\nserial\n{cpu}\nMemTotal: 1000 kB\nMemAvailable: 300 kB\ndisk 1000 800 200 80% /data\n'
                 data = PNG if key == 'capture' else stats.encode()
-                if key.startswith('video'):
+                if key in tools:
+                    parts = (tools[key][1][:1], tools[key][1][1:])
+                elif key.startswith('video'):
                     size = 1 if key == 'video' else 23
                     parts = [VIDEO[i:i+size] for i in range(0, len(VIDEO), size)]
                 else:

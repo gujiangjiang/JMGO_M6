@@ -66,13 +66,15 @@ public final class DirectADB: @unchecked Sendable {
         }
         _ = try await request(command, consume: consume)
     }
-    private func request(_ name: String, consume: ((Data) throws -> Void)? = nil) async throws -> Data {
-        try await withTaskCancellationHandler(operation: {
+    func request(_ name: String, consume: ((Data) throws -> Void)? = nil,
+                 input: Data? = nil, timeout: Int = 10) async throws -> Data {
+        guard name.utf8.count < 4096 else { throw ADBError.response }
+        return try await withTaskCancellationHandler(operation: {
             try await withCheckedThrowingContinuation { continuation in
                 queue.async {
                     do {
                         if self.fd < 0 { try self.connect() }
-                        continuation.resume(returning: try self.readStream(name, consume: consume))
+                        continuation.resume(returning: try self.readStream(name, consume: consume, input: input, timeout: timeout))
                     } catch { self.cancel(); continuation.resume(throwing: error) }
                 }
             }
@@ -122,15 +124,25 @@ public final class DirectADB: @unchecked Sendable {
         guard reply.name == "CNXN" else { throw ADBError.authorization }
     }
 
-    private func readStream(_ name: String, consume: ((Data) throws -> Void)?) throws -> Data {
-        deadline = .now() + 10
+    private func readStream(_ name: String, consume: ((Data) throws -> Void)?, input: Data?, timeout: Int) throws -> Data {
+        deadline = .now() + .seconds(timeout)
         stream &+= 1
         try sendPacket("OPEN", stream, 0, Data((name + "\0").utf8))
         var open = try receive()
         // 部分旧版 adbd 会在上一条命令结束后再发 CLSE；只跳过已结束流的迟到关闭包。
         while open.name == "CLSE", open.b > 0, open.b < stream { open = try receive() }
         guard open.name == "OKAY", open.b == stream, open.a != 0 else { throw ADBError.response }
+        if let input {
+            for offset in stride(from: 0, to: input.count, by: 4096) {
+                deadline = .now() + .seconds(timeout)
+                let part = input.subdata(in: offset..<min(offset + 4096, input.count))
+                try sendPacket("WRTE", stream, open.a, part)
+                let ack = try receive()
+                guard ack.name == "OKAY", ack.b == stream, ack.a == open.a else { throw ADBError.response }
+            }
+        }
         var bytes = Data()
+        let limit = name == Self.capture ? 16777216 : (timeout == 10 ? 65536 : 4194304)
         while true {
             let packet = try receive()
             guard packet.a == open.a, packet.b == stream else { throw ADBError.response }
@@ -141,11 +153,11 @@ public final class DirectADB: @unchecked Sendable {
                 else { throw ADBError.response }
                 return bytes
             }
-            guard packet.name == "WRTE", bytes.count + packet.body.count <= (name == Self.capture ? 16777216 : 65536)
+            guard packet.name == "WRTE", bytes.count + packet.body.count <= limit
             else { throw ADBError.response }
             try sendPacket("OKAY", stream, open.a)
             if let consume {
-                deadline = .now() + 10
+                deadline = .now() + .seconds(timeout)
                 try consume(packet.body)
             } else { bytes.append(packet.body) }
         }

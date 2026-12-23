@@ -66,15 +66,33 @@ internal class DirectAdb(private val ip: String) : Closeable {
         request(if (hd) VIDEO_HD else VIDEO, consume)
     }
 
-    private fun request(service: String, consume: ((ByteArray) -> Unit)? = null): ByteArray {
+    internal fun tool(operation: AdbTool, data: ByteArray? = null, output: ((ByteArray) -> Unit)? = null) =
+        request(operation.service, output, data, operation.timeout)
+
+    private fun request(service: String, consume: ((ByteArray) -> Unit)? = null,
+                        data: ByteArray? = null, timeout: Long = 10): ByteArray {
+        require(service.toByteArray().size < 4096)
         if (!socket.isConnected) connect()
-        deadline = System.nanoTime() + 10_000_000_000L
+        fun reset() { deadline = System.nanoTime() + timeout * 1_000_000_000L }
+        reset()
         stream++
         send("OPEN", stream, 0, (service + "\u0000").toByteArray())
-        val open = receive()
+        var open = receive()
+        while (open.name == "CLSE" && open.b in 1 until stream) open = receive()
         check(open.name == "OKAY" && open.a != 0 && open.b == stream)
+        if (data != null) {
+            var offset = 0
+            while (offset < data.size) {
+                reset()
+                val end = minOf(offset + 4096, data.size)
+                send("WRTE", stream, open.a, data.copyOfRange(offset, end))
+                val ack = receive()
+                check(ack.name == "OKAY" && ack.b == stream && ack.a == open.a)
+                offset = end
+            }
+        }
         val output = ByteArrayOutputStream()
-        val limit = if (service == CAPTURE) 16777216 else 65536
+        val limit = if (service == CAPTURE) 16777216 else if (timeout != 10L) 4194304 else 65536
         while (true) {
             val packet = receive()
             check(packet.a == open.a && packet.b == stream)
@@ -86,7 +104,7 @@ internal class DirectAdb(private val ip: String) : Closeable {
             check(packet.name == "WRTE" && output.size() + packet.body.size <= limit)
             send("OKAY", stream, open.a)
             if (consume != null) {
-                deadline = System.nanoTime() + 10_000_000_000L
+                reset()
                 consume(packet.body)
             } else output.write(packet.body)
         }

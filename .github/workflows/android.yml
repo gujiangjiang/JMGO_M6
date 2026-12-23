@@ -42,6 +42,7 @@ jobs:
       - name: Verify shared resources
         run: |
           python3 tools/render_languages.py --check
+          python3 tools/render_adb_tools.py --check
           python3 tools/check_android_ui.py
 
       - name: Set up JDK 17
