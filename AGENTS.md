@@ -1,6 +1,6 @@
 # AGENTS.md — 环境约定与协作注意事项
 
-本项目是对 JMGO M6 官方固件（`update_jmgo.zip`）的分析与定制记录。任何 AI/协作者（含 opencode）在修改本仓库前必须遵守以下约定。
+本项目包含 JMGO M6 官方固件（`update_jmgo.zip`）的分析与定制记录、Android 手机端和投影仪端、iOS 遥控端及共享资源。任何 AI/协作者（含 opencode）在修改本仓库前必须遵守以下约定。
 
 ## 0. 最高原则
 
@@ -17,7 +17,7 @@
 - **无 brew / 无 JRE / 无 7z / 无 wget；外网受限但 pip 可用**（已验证可安装
   `unicorn`、`pycryptodome` 等纯 wheel 包）：优先用仓库内 `tools/` 的纯 Python 实现，
   确需时再 pip 装。
-- 修改 ext4 镜像（增删文件）需要 Linux 环境的 `debugfs`/挂载；macOS 上只做**读取**与**打包/签名**。
+- 增删 ext4 文件使用 Linux 环境的 `debugfs`/挂载；macOS 可读取、打包、签名及使用下列已校验的等长原位补丁工具处理离线镜像副本。
 - 本机可用：`llvm-objdump`（反汇编）、`strings`、`bsdtar`（cpio）、`openssl`。
 
 ## 2. 目录约定
@@ -28,16 +28,16 @@
 | `tools/` | 已验证的 Python 工具链 | 是 |
 | `artifacts/` | 小体积原始件（prop/证书/清单/校验值） | 是（单文件 <5MB） |
 | `apks/` | 需要溯源/修改的官方 APK 备份 | 是（单文件 <20MB） |
-| `app/` | 自研 Android 应用（Kotlin，Gradle 8/AGP 8，minSdk 24，双 flavor：standard/system） | 是（源码；构建产物不入库） |
+| `app/` | 自研 Android 应用（Kotlin，Gradle 8/AGP 8，minSdk 23，双 flavor：client/server，见 `app/app/build.gradle`） | 是（源码；构建产物不入库） |
 | `ios/` | iOS 遥控端（Swift Package 纯逻辑层 + SwiftUI App 源码） | 是（源码；`.build` 等产物不入库） |
-| `shared/` | 跨端共享数据规格（`spec/*.json` 命令码/事务码/设置项） | 是 |
+| `shared/` | `spec/` 命令、事务、设置、画面和鼠标规格，`i18n/` 文案，`artwork/` 图标 | 是 |
 | `work/`（仓库外） | 解包中间产物、镜像等大文件 | 否 |
 
 ## 2.1 App 构建约定（改 `app/` 前必读）
 
 - **无本地 Android SDK 环境**：依赖 GitHub Actions 构建（`.github/workflows/android.yml`）。
-  推送到 `main` 且改动 `app/**` 自动构建并签名（AOSP testkey，CI 会校验其与
-  `artifacts/certs/testkey.x509.pem` 公钥一致）；打 `app-v*` tag 自动发 Release。
+  推送到 `main` 且改动 `app/**`、`shared/i18n/**`、`shared/artwork/**` 或该工作流时自动构建并签名（AOSP testkey，CI 会校验其与
+  `artifacts/certs/testkey.x509.pem` 公钥一致）；推送 `app-v*` tag 时联合构建 Android 和 iOS，校验成功后发布 Release。
 - **无法登录 GitHub 时**：CI 失败会把日志推到 `ci-err` 分支（`git fetch origin ci-err` 查看），
   用于排查编译错误。
 - 修改 app 代码前请在本地做「XML 可解析 + @string/@drawable 引用存在 + Kotlin 括号平衡」自检；
@@ -47,15 +47,11 @@
 ## 2.2 iOS 构建约定（改 `ios/` / `shared/` 前必读）
 
 - **本机仅有 Command Line Tools（无 iOS SDK）**：`ios/Sources/JmgoRemoteCore` 纯逻辑层
-  可用 `swift build`/`swift test` 本地编译验证；SwiftUI App 层需完整 Xcode，由 CI 验证
-  （`.github/workflows/ios.yml`，macOS runner 跑 `swift build` + `swift test` +
-  `tools/verify_shared_spec.py` 规格一致性校验）。
-- **跨端数据真相在 `shared/spec/*.json`**：Android 常量与 JSON 由 `tools/verify_shared_spec.py`
-  双向比对；改命令码/事务码/设置项时**先改 JSON，再同步 Android `HolatekCmd`/`SettingApi`/`SettingsPages`**。
+  可用 `swift build --package-path ios` 本地编译；XCTest 和 SwiftUI App 需完整 Xcode。`.github/workflows/ios.yml` 执行构建、测试、共享资源检查，并通过 XcodeGen 和 `ios/project.yml` 构建未签名 IPA。
+- **跨端规格在 `shared/spec/*.json`**：改命令码/事务码/设置项时**先改 JSON，再同步 Android `HolatekCmd`/`SettingApi`/`SettingsPages`**。`tools/verify_shared_spec.py` 核对 JSON 中声明的命令、事务常量及部分画面和鼠标规格；`settings.json` 与 `SettingsPages` 仍需人工对照。ADB 命令和文案分别用 `tools/render_adb_tools.py`、`tools/render_languages.py` 生成，提交前分别加 `--check` 校验。
 - 改动 `ios/**` 或 `shared/**` 且推送到 `main` 会自动触发 iOS workflow；也可
   `gh workflow run "iOS Core" --ref main` 手动触发。
-- iOS 版是 Android **遥控模式**（手机端）的移植；投影仪本机设置（依赖 Android 系统服务）
-  在 iOS 上不可用。
+- iOS 对应 Android `client`。两端工具箱直连授权 ADB；高级设置经助手打开投影仪端页面。Android `server` 的本机服务和页面只在投影仪运行。
 
 ## 3. 工具链要点（改工具前先读）
 
@@ -82,7 +78,7 @@
 
 ## 4. 修改 APK 的注意点
 
-- `apks/JmGoOS.apk` >20MB **未入库**（可用 tools 从官方包提取）。其余 JMGO 应用已入库。
+- `JmGoOS.apk`、`QyPlayerActivity.apk`、`jgmusicplayer.apk` 和三方预装 APK 未入库，清单与提取说明见 `apks/README.md`。
 - `AndroidManifest.xml` 是 AXML 二进制：用 `tools/axml.py` 解析；修改会破坏 APK 签名（系统应用走 platform 签名校验的场景需注意，本机 testkeys 可重签为 platform 签名）。
 - 官方 APK 均可用 AOSP testkey 重签（`signapk` 或本仓库思路）。
 

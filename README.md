@@ -1,8 +1,20 @@
-# JMGO M6 (坚果 M6) 固件分析与定制
+# JMGO M6（坚果 M6）遥控、投影管家与固件分析
 
-对官方最后版本固件 `update_jmgo.zip`（Android 7.0 / MTK mt5863，构建号 1.0.53，2019-06-10）的完整分析、解包/重打包工具链与定制记录。
+仓库包含 Android / iOS 手机遥控器、Android 投影仪管理应用，以及官方固件 `update_jmgo.zip`（Android 7.0 / MTK mt5863，构建号 1.0.53）的分析与离线工具。
 
 > 本项目所有操作均针对**自有设备**的官方固件进行个人研究与备份，请遵守当地法律与厂商条款。
+
+## 使用遥控器和投影管家
+
+从 [Releases](https://github.com/gujiangjiang/JMGO_M6/releases) 选择对应版本，或在 [Actions](https://github.com/gujiangjiang/JMGO_M6/actions) 下载成功构建的产物。下表描述 `main` 的功能，旧发布版可能不同。
+
+| 使用场景 | 安装与连接 |
+|---|---|
+| 手机遥控 | Android 6.0+ 安装 `*-client.apk`；iPhone / iPad 需要 iOS 26+，`*-unsigned.ipa` 需自行签名。与 M6 接入同一可信局域网，搜索设备或输入 IP。基本遥控使用预装 GoogleRemote。 |
+| 画面同步、设备状态、工具箱 | 在投影仪授权网络 ADB。可截图、传文件、看日志、管理应用、安装 APK、重置安装限制和使用部分投影仪设置。无需安装管家。 |
+| 投影仪本机管理、手机高级设置 | 投影仪安装 `*-server.apk`。手机打开管家页面需 server 0.13.0+，开启远程助手并用 6 位 PIN 配对，再用遥控面板操作。 |
+
+详见 [应用说明](docs/app.md)、[iOS 安装与构建](ios/App/README.md)、[画面同步](docs/remote-preview.md)和[设置项对照](docs/settings-inventory.md)。仅使用遥控器和管家无需刷机。
 
 ## 设备速览
 
@@ -14,8 +26,8 @@
 | 构建 | `1.0.53`，编译于 2019-06-10，**userdebug + test-keys** |
 | 固件包 | `update_jmgo.zip`（556 MB，Md5 `4800aa07821c285423fcba24bbe5c8e8`） |
 | 签名 | AOSP 公开测试密钥（testkey，serial `936eacbe07f201df`）→ **可自行重签** |
-| Root | 自带 `/xbin/su`（setuid）+ busybox + `ro.debuggable=1`（adb root 可用） |
-| 防刷校验 | 无 dm-verity、无 AVB（system/boot 可自由修改） |
+| ADB | `ro.adb.secure=1`，TCP 5555；实机授权后普通 shell 为 `uid=2000` |
+| 分区校验 | [fstab](artifacts/fstab.mt5863) 中 `/system` 无 `verify`，`/linux_rootfs` 和 `/3rd` 有 `verify`；OTA 另有整包签名校验 |
 
 ## 仓库结构
 
@@ -23,6 +35,7 @@
 .
 ├── README.md               # 本文件
 ├── AGENTS.md               # AI/协作者环境约定与注意事项
+├── .github/workflows/      # Android、iOS 构建与联合发布
 ├── docs/
 │   ├── device.md           # 设备树、分区表、挂载与固件组成
 │   ├── unpack.md           # 固件解包（OTA → 系统镜像 → 文件）
@@ -36,36 +49,45 @@
 │   ├── pkg-format.md       # upgrade.pkg 包格式（MTK DLM 容器，含真样本验证）
 │   ├── pkg-build.md        # 自制/改装救砖包（密钥机制、装配、上机验证）
 │   ├── settings-api.md     # 设置项 API 逆向（自开发设置 App 指南）
+│   ├── settings-inventory.md # 官方页面与双端实现对照
 │   ├── remote-control.md   # 局域网遥控协议逆向（坚果控 App ↔ Anymote）
+│   ├── remote-preview.md   # 画面同步、遥控操作与设备状态
+│   ├── ios.md              # iOS 架构、共享规格和验证边界
 │   └── app.md              # 坚果遥控与坚果投影管家使用与实现说明
-├── app/                    # 自研 Android 应用（本机设置 + 局域网遥控，CI 构建）
+├── app/app/src/            # Android：client 手机端、server 投影仪端、main 公共代码
+├── ios/                    # Package.swift 与 XcodeGen project.yml
+│   ├── App/                # SwiftUI 应用、安装与构建说明
+│   ├── Sources/            # JmgoRemoteCore：遥控协议、ADB、助手客户端等
+│   └── Tests/              # Swift 核心库测试
+├── shared/                 # spec 规格、i18n 文案、artwork 图标
 ├── tools/                  # 已验证的 Python 工具链（详见 docs）
 ├── artifacts/              # 小体积原始件：prop、fstab、证书、清单、校验值
 └── apks/                   # JMGO 官方 APK 备份（用于解包/修改溯源）
 ```
 
-## 快速开始
+## 固件离线分析快速开始
+
+在仓库根目录执行，准备与[校验记录](artifacts/sha256sums.txt)一致的 `update_jmgo.zip`，使用空的 `work/extracted` 目录。镜像与解包产物请勿提交。
 
 ```bash
 # 1) 解包官方包 → 得到 system.img（raw ext4）
-python3 tools/sdat2img.py extracted/system.transfer.list extracted/system.new.dat system.img
+mkdir -p work/extracted
+unzip update_jmgo.zip system.transfer.list system.new.dat -d work/extracted
+python3 tools/sdat2img.py work/extracted/system.transfer.list work/extracted/system.new.dat work/system.img
 
 # 2) 浏览/提取镜像内文件（免挂载，macOS 可用）
-python3 tools/ext4.py system.img ls /app
-python3 tools/ext4.py system.img get /build.prop build.prop
+python3 tools/ext4.py work/system.img ls /app
+python3 tools/ext4.py work/system.img get /build.prop work/build.prop
 
-# 3) 修改镜像后（需 Linux + e2fsprogs）重打包并重签
-python3 tools/repack_ota.py update_jmgo.zip system_mod.img update_jmgo_mod.zip testkey.pk8 artifacts/certs/testkey.x509.pem
-
-# 4) 校验（等同于设备端 recovery 的验签逻辑）
-python3 tools/verify_ota.py update_jmgo_mod.zip artifacts/certs/testkey.x509.pem
+# 3) 离线核对官方包签名、证书与条目摘要
+python3 tools/verify_ota.py update_jmgo.zip artifacts/certs/testkey.x509.pem
 ```
 
 ## 关键结论（TL;DR）
 
-- 官方包中 `system.new.dat` 实际是**完整 raw ext4 镜像**（截掉尾部零块），`system.transfer.list` 为 **v4 格式**，语义已完全逆向并在本仓库工具中复现（重建镜像与原图逐字节一致）。
+- `system.new.dat` 是按 `system.transfer.list` v4 的 `new` 区间拼接的数据。按目标块号还原并处理 `zero/erase` 后得到 raw ext4 镜像，详见[解包指南](docs/unpack.md)。
 - 整包为 **SignApk whole-file 签名**，密钥为 **AOSP testkey（公开）**：`/system/etc/security/otacerts.zip` 即 `testkey.x509.pem`。只要拿到公开的 `testkey.pk8` 即可重签；recovery 验签先于写入，验签失败不会写盘。
-- 只修改 system（可选 boot）时几乎无变砖风险；**不要碰 uboot/uenv/tz 等底层分区**（保留原 `updater-script` 即可）。
+- **完整 OTA 会写入底层分区**：[原始脚本](artifacts/updater-script) 在 system 后还写 boot、uboot、uenv、tz、AQ、pq、rootfs 和 adsp。即使只改 system 内容，断电或包不匹配仍可能导致设备无法启动。不要改动底层刷写逻辑。
 - 桌面 `com.jmgo.launcher`（JmGoOS）为 Cocos2d-x + LuaJIT 应用，设置项内置其中，由 `/etc/jmgodefault.dat` 指定为默认 launcher（无标准 HOME intent）。
 - 预装应用位于 `/system/preinstall`（乐播投屏、WPS、优酷 CIBN），首次开机由 `com.jmgo.update` 静默安装。
 - 自定义应用安装约 10 个后提示"应用过多"：限制在自研 `PackageInstaller`（Holatek）的 `canInstallApp()`（SharedPreferences `apps/list`，阈值 10，adb 绕过）。
@@ -79,17 +101,12 @@ python3 tools/verify_ota.py update_jmgo_mod.zip artifacts/certs/testkey.x509.pem
   追加块、AES-128-CBC 校验链、逐字段+模拟执行验证）见
   [upgrade.pkg 包格式](docs/pkg-format.md)，自制/改装救砖包见
   [自制 DLM 救砖包指南](docs/pkg-build.md)（含设备版本密钥提取与装配工具）。
-- **设置项可由自开发 App 接管**：框架层内置 `android.app.HolatekOSManager`
-  （`getSystemService("holatekos_mananger")`，命令表见 [设置项 API 文档](docs/settings-api.md)），
-  亮度/风扇/投影方式/梯形校正/对焦/光机电源等全部可编程；系统杂项走
-  `com.jmgo.systemapi.SettingService`；WiFi/蓝牙用标准 Android API。
-- **局域网遥控协议已完整逆向**（坚果控 App ↔ 预装 GoogleRemote/Anymote）：
+- **M6 1.0.53 设置**：[系统服务](docs/settings-api.md)以模式编号控制光机亮度和风扇。两者的 `0` 都是自动，`1/2/3` 是低/中/高。已核对固件和真机读数，未在真机逐档写入验证。M6 不支持电子调焦。
+- **局域网遥控协议**（坚果控 App ↔ 预装 GoogleRemote/Anymote）：
   UDP 9101 发现 + TCP 9005 protobuf（length-delimited）按键注入，无鉴权；
   设备端取 SN 用 `HolatekOSManager.getString(0, 147)`，与设置 API 命令表相互印证。
   见 [局域网遥控协议逆向](docs/remote-control.md)（含最小 Python 客户端）。
-- **已基于上述结论开发自研 App**（`app/`，本机设置 + 手机遥控 + 远程工具箱）：
-  手机 `client` 与投影仪 `server` 分别打包、minSdk 23、AOSP testkey 平台签名（与官方 ROM 同证书，解锁系统级能力），
-  GitHub Actions 自动构建并在打 tag 时发布 Release。见 [自研 App 文档](docs/app.md)。
+- [构建与发布](docs/app.md)：Android 两个 APK 由 CI 使用 AOSP testkey 签名。推送 `app-v*` 标签时，工作流在两端构建和附件校验成功后联合发布 APK、未签名 IPA 和校验清单。
 
 ## 文档索引
 
@@ -105,6 +122,8 @@ python3 tools/verify_ota.py update_jmgo_mod.zip artifacts/certs/testkey.x509.pem
 - [upgrade.pkg 包格式（MTK DLM 容器，含真样本验证）](docs/pkg-format.md)
 - [自制 DLM 救砖包指南](docs/pkg-build.md)（密钥机制/改装/装配/上机验证）
 - [设置项 API 逆向（自开发设置 App 指南）](docs/settings-api.md)
+- [官方设置与管家、工具箱功能对照](docs/settings-inventory.md)
+- [iOS 架构与共享规格](docs/ios.md) · [iOS 安装与构建](ios/App/README.md)
 - [局域网遥控协议逆向（Anymote 发现/控制/最小客户端）](docs/remote-control.md)
 - [手机遥控：鼠标、文字、ADB 直连画面同步和设备状态](docs/remote-preview.md)
 - [坚果遥控与坚果投影管家](docs/app.md)（本机设置 + 遥控 + 工具箱，CI 构建）
