@@ -7,47 +7,40 @@ import android.graphics.SurfaceTexture
 import android.view.Surface
 import android.view.TextureView
 import android.view.Gravity
-import android.text.InputType
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.gujiangjiang.jmgocontrol.R
-import com.gujiangjiang.jmgocontrol.core.AppPrefs
-import com.gujiangjiang.jmgocontrol.remote.agent.AgentClient
 import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
 import com.gujiangjiang.jmgocontrol.remote.adb.LiveDecoder
 import com.gujiangjiang.jmgocontrol.remote.status.StatusActivity
 import java.util.concurrent.Executors
 
 class PreviewState : ViewModel() {
-    var source: AgentClient? = null
     var direct = false
     var original = false
-    var smooth = true
     var playing = false
     var png: ByteArray? = null
 }
 
 /** 每个面板只用一个取帧线程；暂停或更换来源后丢弃迟到的帧。 */
-internal class ScreenPreview(private val host: RemotePadActivity, private val ip: String,
-                             private val prefs: AppPrefs) : LinearLayout(host), DefaultLifecycleObserver {
+internal class ScreenPreview(private val host: RemotePadActivity, private val ip: String) : LinearLayout(host), DefaultLifecycleObserver {
     private val worker = Executors.newSingleThreadExecutor()
     private val image = ImageView(host)
     private val panel = FrameLayout(host)
     private var texture: TextureView? = null
-    private var fallback = false
     private val note = TextView(host).apply { gravity = android.view.Gravity.CENTER }
     private val buttons = LinearLayout(host)
+    private val toggle: Button
+    private val quality: Button
     private val pause: Button
     private lateinit var shot: Button
     private var expanded: ImageView? = null
     private var dialog: Dialog? = null
     private val state = ViewModelProvider(host)[PreviewState::class.java]
-    private var source by state::source
     private var direct by state::direct
     private var adb: DirectAdb? = null
     private var active = false
@@ -80,7 +73,12 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
             addView(button, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         }
         val links = LinearLayout(host)
-        links.key(R.string.live_title) { choose() }
+        toggle = links.key(R.string.live_title) { choose() }
+        quality = links.key(if (state.original) R.string.quality_hd else R.string.quality_standard) {
+            state.original = !state.original
+            qualityLabel()
+            if (playing && shot.isEnabled) fetch(false)
+        }
         links.key(R.string.remote_status) { host.startActivity(Intent(host, StatusActivity::class.java)) }
         addView(links)
         image.setBackgroundColor(android.graphics.Color.BLACK)
@@ -93,63 +91,28 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         shot = buttons.key(R.string.live_shot) { fetch(true) }
         buttons.key(R.string.live_full) { expand() }
         addView(buttons)
-        if (source == null && !direct) select(null, false) else play(playing)
+        updateControls()
+        play(playing)
         host.lifecycle.addObserver(this)
     }
 
+    private fun qualityLabel() {
+        quality.setText(if (state.original) R.string.quality_hd else R.string.quality_standard)
+    }
+
+    private fun updateControls() {
+        toggle.setText(if (direct) R.string.live_close else R.string.live_title)
+        for (v in listOf(panel, note, buttons, quality)) v.visibility = if (direct) VISIBLE else GONE
+    }
+
     fun choose() {
-        AlertDialog.Builder(host).setTitle(R.string.live_title)
-            .setItems(arrayOf(host.getString(R.string.live_adb), host.getString(R.string.live_agent), host.getString(R.string.live_close))) { _, index ->
-                when (index) {
-                    0 -> configure(true)
-                    1 -> configure(false)
-                    else -> select(null, false)
-                }
-            }.show()
-    }
-
-    private fun configure(adb: Boolean) {
-        val fields = LinearLayout(host).apply { orientation = VERTICAL }
-        val quality = CheckBox(host).apply { setText(R.string.live_original); isChecked = state.original }
-        val smooth = CheckBox(host).apply {
-            setText(R.string.live_smooth)
-            isChecked = adb && state.smooth
-            if (isChecked) quality.setText(R.string.live_hd)
-            setOnCheckedChangeListener { _, enabled -> quality.setText(if (enabled) R.string.live_hd else R.string.live_original) }
-        }
-        if (adb) fields.addView(smooth)
-        fields.addView(quality)
-        val code = EditText(host).apply {
-            setHint(R.string.tb_pin_hint)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            if (!adb) setText(prefs.agentClientPin)
-        }
-        if (!adb) fields.addView(code)
-        val prompt = AlertDialog.Builder(host).setTitle(R.string.live_title)
-            .setMessage(if (adb) R.string.live_tip else R.string.tb_pin_msg).setView(fields)
-            .setPositiveButton(R.string.dialog_ok, null).setNegativeButton(R.string.dialog_cancel, null).show()
-        prompt.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val token = code.text.toString().trim()
-            if (!adb && token.isEmpty()) code.error = code.hint
-            else {
-                state.original = quality.isChecked
-                if (adb) state.smooth = smooth.isChecked
-                if (!adb) prefs.agentClientPin = token
-                select(if (adb) null else AgentClient(ip, pin = token), adb)
-                prompt.dismiss()
-            }
-        }
-    }
-
-    private fun select(client: AgentClient?, adb: Boolean) {
         disconnect()
-        source = client
+        direct = !direct
         pause.isEnabled = true
         shot.isEnabled = true
-        direct = adb
         image.setImageDrawable(null)
-        for (v in listOf(panel, note, buttons)) v.visibility = if (client == null && !adb) GONE else VISIBLE
-        play(client != null || adb)
+        updateControls()
+        play(direct)
     }
 
     private fun disconnect() {
@@ -166,12 +129,11 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         revision++
         removeCallbacks(tick)
         pause.setText(if (start) R.string.live_pause else R.string.live_resume)
-        fallback = false
         if (!start) {
             texture?.bitmap?.let { image.setImageBitmap(it) }
             disconnect()
         }
-        note.setText(if (direct) R.string.live_adb else R.string.live_agent)
+        note.setText(R.string.live_adb)
         if (active && start) fetch(false)
     }
 
@@ -209,8 +171,9 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
                                 dialog?.dismiss()
                                 note.setText(if (e is DirectAdb.Identity) R.string.live_identity else R.string.live_denied)
                             } else {
-                                fallback = true
-                                fetch(false)
+                                play(false)
+                                dialog?.dismiss()
+                                note.setText(R.string.live_connect_error)
                             }
                         }
                     } finally { surface.release(); connection.close() }
@@ -232,20 +195,18 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     }
 
     private fun fetch(full: Boolean) {
-        val client = source
-        if (client == null && !direct) return
+        if (!direct) return
         if (texture != null) { revision++; disconnect() }
-        if (!full && direct && state.smooth && !fallback) {
+        if (!full) {
             disconnect()
             stream()
             return
         }
-        if (direct && adb == null) {
+        if (adb == null) {
             note.setText(R.string.live_wait)
             adb = DirectAdb(ip)
         }
         val connection = adb
-        val original = full || state.original
         removeCallbacks(tick)
         val id = ++revision
         if (full) { shot.isEnabled = false; pause.isEnabled = false }
@@ -253,11 +214,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
             if (id != revision) return@execute
             var error = R.string.live_error
             val bytes = try {
-                if (connection != null) connection.screenshot() else {
-                    val r = checkNotNull(client).get(if (original) "/screenshot" else "/screenshot?preview=1", 8000)
-                    if (r.code == 403) error = R.string.live_auth
-                    if (r.ok) r.body else null
-                }
+                checkNotNull(connection).screenshot()
             } catch (e: Exception) {
                 error = when (e) {
                     is DirectAdb.Authorization -> R.string.live_denied
@@ -272,7 +229,6 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
                 if (options.outWidth !in 1..4096 || options.outHeight !in 1..4096) return@let null
                 options.inJustDecodeBounds = false
                 options.inSampleSize = 1
-                while (!original && options.outWidth / options.inSampleSize > 800) options.inSampleSize *= 2
                 BitmapFactory.decodeByteArray(it, 0, it.size, options)
             }
             host.runOnUiThread {
@@ -284,7 +240,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
                     note.setText(error)
                     dialog?.dismiss()
                 } else {
-                    note.setText(if (fallback) R.string.live_fallback else if (direct) R.string.live_adb else R.string.live_agent)
+                    note.setText(R.string.live_adb)
                     image.setImageBitmap(bitmap)
                     expanded?.setImageBitmap(bitmap)
                     if (full) {

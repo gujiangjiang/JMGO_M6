@@ -18,7 +18,7 @@ struct HomeView: View {
                             feature("遥控面板", "触控板、音量与文字输入", "dpad.fill")
                         }
                         NavigationLink { RemotePadView(startPreview: true) } label: {
-                            feature("画面同步", "边看边操作 · 手机直连或远程助手", "rectangle.on.rectangle")
+                            feature("画面同步", "ADB 直连 · 流畅模式", "rectangle.on.rectangle")
                         }
                         NavigationLink { ToolboxView() } label: {
                             feature("工具箱", "亮度、截屏与应用推送", "wrench.and.screwdriver")
@@ -26,7 +26,7 @@ struct HomeView: View {
                         NavigationLink { StatusView() } label: {
                             feature("设备状态", "CPU、内存、存储与设备信息", "chart.bar.fill")
                         }
-                        Text("使用工具箱或查看实时状态前，请在投影仪上开启远程助手。")
+                        Text("画面同步和设备状态使用 ADB。请仅在可信网络中允许调试授权。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
