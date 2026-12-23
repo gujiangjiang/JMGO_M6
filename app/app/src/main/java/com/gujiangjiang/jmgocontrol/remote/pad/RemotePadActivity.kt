@@ -180,6 +180,7 @@ class RemotePadActivity : BaseActivity() {
         client?.disconnect()
         connState.text = getString(R.string.pad_connecting, ip)
         b.header.deviceButton.text = connState.text
+        b.header.deviceButton.contentDescription = connState.text
         client = AnymoteClient(
             onReady = {
                 runOnUiThread {

@@ -316,7 +316,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
             host.requestedOrientation = if (fullscreen) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else originalOrientation
         }
         // 脱离滚动容器只展示画面，返回时插回原位置。
-        val content = host.findViewById<ViewGroup>(android.R.id.content)
+        val content = checkNotNull(host.findViewById<ViewGroup>(android.R.id.content))
         revision++; disconnect(); removeCallbacks(tick)
         if (!wasDetached) {
             column = parent as LinearLayout
