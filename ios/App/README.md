@@ -42,7 +42,7 @@ ios/
 2. `project.yml` 已配置本地 `JmgoRemoteCore` 包、`Info.plist` 和亮度控制所需的 `shared/spec/commands.json`。在 Signing & Capabilities 中选择开发团队并按需修改 Bundle ID。
 3. 真机 UDP 广播发现需要 Apple 批准的 Multicast Networking 权限，并在签名配置中启用 `com.apple.developer.networking.multicast`。没有此权限时，可在允许本地网络访问后输入投影仪 IP 直连。
 
-`Views/HomeView.swift` 只在收到 `sysconfig` 后显示功能菜单；点右上角设备名可重新选择。`Views/ConnectView.swift` 搜索 9 秒后停止，保留上次设备和手动连接。交互参考 [Apple TV 遥控器的设备选择流程](https://support.apple.com/zh-cn/108778)。
+`Views/HomeView.swift` 连接成功后直接显示 `RemotePadView`，点顶栏中间的设备名可重新选择，右上角「更多」提供工具箱、设备状态和刷新。`Views/ConnectView.swift` 搜索 9 秒后停止，保留上次设备和手动连接。画面同步、全屏防误触和系统画中画的操作与验收见[画面同步](../../docs/remote-preview.md)。
 
 ## iOS 26 液态玻璃
 
