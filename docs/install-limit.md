@@ -95,7 +95,7 @@ boolean canInstallApp(...) {
 
 重置将停止 `com.android.packageinstaller` 并清除它的全部应用数据，包括计数和偏好。先核对设备和操作提示，避免在安装过程中执行。重置后限制逻辑仍在，计数可能再次达到上限。
 
-## 4. 永久修复（已在本仓库验证）
+## 4. 1.0.53 安装器补丁（历史验证范围见下文）
 
 把 `0x48928c` 的 `cbnz w0, +0xe0` 改为无条件跳转 `b +0xe0`：
 **无论检查结果如何，UI 安装始终放行**（调用保留，副作用不变；错误界面成为死代码）。
@@ -106,7 +106,7 @@ offset 0x48928c: 00 07 00 35  (cbnz w0, #+0xe0)
                  38 00 00 14  (b #+0xe0)
 ```
 
-- 不改 APK → **不动签名**（该 APK 由厂商私有密钥签名，重签会失去系统权限，故此法最优）
+- 不改 APK → **不动签名**（仅改动独立的 odex 文件）
 - 不改 dex/校验和 → 补丁信息、odex-APK 一致性检查（按 APK 内 dex 校验）不受影响
 - .text 代码区无完整性校验 → 可直接改
 
@@ -117,7 +117,7 @@ offset 0x48928c: 00 07 00 35  (cbnz w0, #+0xe0)
 python3 tools/sdat2img.py work/extracted/system.transfer.list \
                          work/extracted/system.new.dat work/system.img
 
-# 2) 原位打补丁（带上下文校验，非 1.0.53 版会拒绝）
+# 2) 原位打补丁（带上下文校验，仅适用已核对的 1.0.53 样本）
 python3 tools/patch_pkginstaller_odex.py --in-img work/system.img
 #    或先单独产出 odex 再替换（apks/PackageInstaller.odex.patched 已提供）
 

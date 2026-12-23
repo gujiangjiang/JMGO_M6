@@ -19,35 +19,8 @@
 | 原始 `lib/libjavacrypto.so`（111228 B） | `fc136049e89354ad15b44ba00ade31bc27abe8ef0353e8ddf747ffa99adff5c1` |
 | 补丁 `lib_libjavacrypto.so.patched` | `cd95dd426baea48dff4d1418dc17483e8511c7017580c894df503fb92ae4e7f2` |
 
-## 应用方式
+## 适用范围
 
-优先用工具现场生成/写入，保证上下文校验（非 1.0.53 会拒绝）：
+以上校验值对应 1.0.53 样本。请先在离线副本上核对原文件的架构、大小和 SHA256。`tools/patch_tls_curves.py` 校验指令上下文，不能单凭该检查判定其他系统版本兼容。
 
-```bash
-# 写入 system.img（原位，macOS 可做）
-python3 tools/patch_tls_curves.py --in-img work/system.img
-
-# 或对单独提取的库文件打补丁
-python3 tools/patch_tls_curves.py libjavacrypto.so libjavacrypto.patched.so
-```
-
-已刷好系统的设备可直接用本目录产物覆盖（需 root，操作前先备份原文件）：
-
-```bash
-adb root
-adb push lib64_libjavacrypto.so.patched /data/local/tmp/libjavacrypto.so.64new
-adb push lib_libjavacrypto.so.patched   /data/local/tmp/libjavacrypto.so.32new
-adb shell 'mount -o remount,rw /system && \
-  cp /system/lib64/libjavacrypto.so /data/local/tmp/lib64_libjavacrypto.so.orig && \
-  cp /system/lib/libjavacrypto.so    /data/local/tmp/lib_libjavacrypto.so.orig && \
-  cp /data/local/tmp/libjavacrypto.so.64new /system/lib64/libjavacrypto.so && \
-  cp /data/local/tmp/libjavacrypto.so.32new /system/lib/libjavacrypto.so && \
-  chmod 644 /system/lib64/libjavacrypto.so /system/lib/libjavacrypto.so && \
-  sync && mount -o remount,ro /system'
-adb reboot
-```
-
-回滚：把备份的两个 `*.orig` 拷回原路径并 `adb reboot`（或重刷官方包）。
-
-> 提示：本目录的 `.patched` 是构建 `1.0.53` 的二进制，与 `tools/patch_tls_curves.py`
-> 生成结果逐字节一致（`cmp` 已校验）；其它构建请以工具上下文校验为准。
+历史真机结果与限制见 [TLS 测试记录](../../docs/tls-curves.md)。替换系统库可能导致系统无法启动，授权 ADB 不代表已取得系统分区写权限。完整 OTA 的写入范围见[刷机风险](../../docs/flash.md)。

@@ -21,10 +21,10 @@
 | 项目 | 值 |
 |---|---|
 | 型号 | JmGO_M6（坚果 M6 投影仪） |
-| 平台 | MediaTek MT5863（aarch64, Cortex-A53） |
+| 平台 | MediaTek MT5863（[系统属性](artifacts/build.prop)列出 arm64-v8a、armeabi-v7a、armeabi） |
 | 系统 | Android 7.0 (NRD90M)，`JmGO_mt5863_64_n` |
 | 构建 | `1.0.53`，编译于 2019-06-10，**userdebug + test-keys** |
-| 固件包 | `update_jmgo.zip`（556 MB，Md5 `4800aa07821c285423fcba24bbe5c8e8`） |
+| 固件包 | `update_jmgo.zip`（[样本 SHA-256 与 MD5](artifacts/sha256sums.txt)） |
 | 签名 | AOSP 公开测试密钥（testkey，serial `936eacbe07f201df`）→ **可自行重签** |
 | ADB | `ro.adb.secure=1`，TCP 5555；实机授权后普通 shell 为 `uid=2000` |
 | 分区校验 | [fstab](artifacts/fstab.mt5863) 中 `/system` 无 `verify`，`/linux_rootfs` 和 `/3rd` 有 `verify`；OTA 另有整包签名校验 |
@@ -37,7 +37,7 @@
 ├── AGENTS.md               # AI/协作者环境约定与注意事项
 ├── .github/workflows/      # Android、iOS 构建与联合发布
 ├── docs/
-│   ├── device.md           # 设备树、分区表、挂载与固件组成
+│   ├── device.md           # 设备信息、分区表、挂载与固件组成
 │   ├── unpack.md           # 固件解包（OTA → 系统镜像 → 文件）
 │   ├── repack.md           # 修改后重打包（镜像 → OTA → 签名）
 │   ├── ota-signature.md    # OTA 格式与 SignApk 整包签名逆向
@@ -86,17 +86,17 @@ python3 tools/verify_ota.py update_jmgo.zip artifacts/certs/testkey.x509.pem
 ## 关键结论（TL;DR）
 
 - `system.new.dat` 是按 `system.transfer.list` v4 的 `new` 区间拼接的数据。按目标块号还原并处理 `zero/erase` 后得到 raw ext4 镜像，详见[解包指南](docs/unpack.md)。
-- 整包为 **SignApk whole-file 签名**，密钥为 **AOSP testkey（公开）**：`/system/etc/security/otacerts.zip` 即 `testkey.x509.pem`。只要拿到公开的 `testkey.pk8` 即可重签；recovery 验签先于写入，验签失败不会写盘。
+- 官方 OTA 采用 SignApk 整包签名，证书与[公开的 AOSP testkey](artifacts/certs/README.md)一致。离线验签通过无法证明包来自厂商或保证设备接受。
 - **完整 OTA 会写入底层分区**：[原始脚本](artifacts/updater-script) 在 system 后还写 boot、uboot、uenv、tz、AQ、pq、rootfs 和 adsp。即使只改 system 内容，断电或包不匹配仍可能导致设备无法启动。不要改动底层刷写逻辑。
 - 桌面 `com.jmgo.launcher`（JmGoOS）为 Cocos2d-x + LuaJIT 应用，设置项内置其中，由 `/etc/jmgodefault.dat` 指定为默认 launcher（无标准 HOME intent）。
 - 预装应用位于 `/system/preinstall`（乐播投屏、WPS、优酷 CIBN），首次开机由 `com.jmgo.update` 静默安装。
 - 自定义应用安装约 10 个后提示"应用过多"：限制在自研 `PackageInstaller`（Holatek）的 `canInstallApp()`（SharedPreferences `apps/list`，阈值 10，adb 绕过）。
   已给出免刷机绕过与 4 字节 odex 补丁，见 [安装数量限制分析与修复](docs/install-limit.md)。
 - 系统 TLS（Conscrypt/BoringSSL）ClientHello 只宣告 P-256 曲线，访问使用 P-384/P-521
-  证书或 ECDHE 组的服务端时握手失败；根因与 4 字节 `libjavacrypto.so` 补丁见
+  证书或 ECDHE 组的服务端时可能握手失败；根因与 4 字节 `libjavacrypto.so` 补丁见
   [TLS 椭圆曲线限制分析与修复](docs/tls-curves.md)（已实测恢复 P-384/P-521，32/64 位均验证）。
 - U 盘 `.pkg` 救砖：设备为 MTK"双世界"架构，Linux 世界（`linux_rootfs`+`basic` 中间件）中的
-  NAV_UPDATER 开机扫描 U 盘 `upgrade.pkg`，校验后按分区表擦写并重启；与被刷的 Android 相互独立，故可救砖。
+  NAV_UPDATER 可在 Android 无法启动时尝试处理 `upgrade.pkg`，前提是引导器与 Linux 升级环境仍可运行，且包与设备兼容。无法保证恢复成功或保留数据。
   见 [U 盘救砖机制分析](docs/usb-rescue.md)；包格式（368B 头 + 60B 记录头 + `iMtK`
   追加块、AES-128-CBC 校验链、逐字段+模拟执行验证）见
   [upgrade.pkg 包格式](docs/pkg-format.md)，自制/改装救砖包见
@@ -120,13 +120,15 @@ python3 tools/verify_ota.py update_jmgo.zip artifacts/certs/testkey.x509.pem
 - [TLS 椭圆曲线限制分析与修复](docs/tls-curves.md)（P-384/P-521 补丁，含工具与产物）
 - [U 盘救砖机制分析（upgrade.pkg）](docs/usb-rescue.md)
 - [upgrade.pkg 包格式（MTK DLM 容器，含真样本验证）](docs/pkg-format.md)
-- [自制 DLM 救砖包指南](docs/pkg-build.md)（密钥机制/改装/装配/上机验证）
+- [自制 DLM 救砖包指南](docs/pkg-build.md)（历史工具记录与验证边界）
 - [设置项 API 逆向（自开发设置 App 指南）](docs/settings-api.md)
 - [官方设置与管家、工具箱功能对照](docs/settings-inventory.md)
 - [iOS 架构与共享规格](docs/ios.md) · [iOS 安装与构建](ios/App/README.md)
 - [局域网遥控协议逆向（Anymote 发现/控制/最小客户端）](docs/remote-control.md)
 - [手机遥控：鼠标、文字、ADB 直连画面同步和设备状态](docs/remote-preview.md)
 - [坚果遥控与坚果投影管家](docs/app.md)（本机设置 + 遥控 + 工具箱，CI 构建）
+
+- 附录：[APK 备份与提取](apks/README.md) · [OTA 证书](artifacts/certs/README.md) · [TLS 产物校验](artifacts/tls-curves/README.md) · [协作约定](AGENTS.md)
 
 ## 免责声明
 

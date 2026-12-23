@@ -124,30 +124,11 @@ python3 tools/patch_tls_curves.py lib/libjavacrypto.so  libjavacrypto32.patched.
 
 补丁版产物与 SHA256 见 [`artifacts/tls-curves/README.md`](../artifacts/tls-curves/README.md)。
 
-### 4.1 刷机包路线：打入 system.img 后重签 OTA
+### 4.1 离线镜像和历史真机测试
 
-与 [`docs/install-limit.md`](install-limit.md) 相同的重打包/重签/校验流程：
-`patch_tls_curves.py --in-img` → `img2sdat_v4.py` → `repack_ota.py` → `verify_ota.py`
-→ U 盘本地升级（见 [`docs/flash.md`](flash.md)）。
+离线修改前保留原镜像。重打包工具内部会生成 transfer.list 和 dat，详见[重打包指南](repack.md)。完整 OTA 涉及多个底层分区，见[刷写风险](flash.md)。
 
-### 4.2 已刷好系统的设备：直接覆盖文件（本次验证用的方式）
-
-```bash
-adb root
-adb push artifacts/tls-curves/lib64_libjavacrypto.so.patched /data/local/tmp/libjavacrypto.so.64new
-adb push artifacts/tls-curves/lib_libjavacrypto.so.patched   /data/local/tmp/libjavacrypto.so.32new
-adb shell 'mount -o remount,rw /system && \
-  cp /system/lib64/libjavacrypto.so /data/local/tmp/lib64_libjavacrypto.so.orig && \
-  cp /system/lib/libjavacrypto.so    /data/local/tmp/lib_libjavacrypto.so.orig && \
-  cp /data/local/tmp/libjavacrypto.so.64new /system/lib64/libjavacrypto.so && \
-  cp /data/local/tmp/libjavacrypto.so.32new /system/lib/libjavacrypto.so && \
-  chmod 644 /system/lib64/libjavacrypto.so /system/lib/libjavacrypto.so && \
-  sync && mount -o remount,ro /system'
-adb reboot
-```
-
-> 系统分区无 dm-verity/AVB（见 [`docs/device.md`](device.md)），可直接改；重启让 zygote
-> 重新加载新库。若不重启，已有进程仍映射旧 inode，需重启生效。
+下节记录的是历史设备上以特权替换两个架构的系统库并重启后的测试。该操作可能导致系统服务或应用无法启动。`userdebug` 和 fstab 的 `/system` 未标 `verify` 都不能保证可写、可启动或可回滚。
 
 ## 5. 验证（设备实测）
 
@@ -173,14 +154,9 @@ supported_groups: [(23, 'secp256r1'), (24, 'secp384r1'), (25, 'secp521r1')]
 
 ## 6. 风险与注意
 
-- **仅针对构建 1.0.53**：工具带上下文校验，其他构建会拒绝；`libjavacrypto.so`
-  哈希可对照 [`artifacts/tls-curves/README.md`](../artifacts/tls-curves/README.md)。
-- **重启后保留备份**：`/data/local/tmp/*.orig` 为原始文件，回滚时拷回即可；
-  也可直接重刷官方包恢复。
-- 这是持久修改 `/system`，恢复出厂设置不还原；系统 OTA 会覆盖掉。
-- 补丁后 ECDHE 优先按服务端偏好协商（BoringSSL 默认列表顺序 P-256→P-384→P-521），
-  安全强度不降级；不再仅限于 P-256。
-- 不改 APK 签名、不改 dex/odex 校验和、不改 SELinux 上下文。
+- 样本为 1.0.53；工具检查指令上下文，不能据此判断整个构建版本。原始库及修改版哈希见[产物记录](../artifacts/tls-curves/README.md)。
+- 修改 `/system` 会持续影响使用该库的进程，恢复出厂设置通常不还原系统库。需在设备外保留原文件和对应版本信息。
+- §5 仅验证列出的 TLS 互操作案例，实际协商取决于双方配置，未评估所有服务端或整体安全性。
 - `secp256k1` 等非 NIST 曲线仍不支持（BoringSSL 默认表与本机 `libcrypto` 均无），
   属预期行为。
 - 顺带记录：修复前 TLSv1.3 不可用（Android 7.0 时代 BoringSSL 无 TLS 1.3，实测
