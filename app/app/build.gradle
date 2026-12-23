@@ -11,17 +11,17 @@ android {
         applicationId "com.gujiangjiang.jmgocontrol"
         minSdk 23
         targetSdk 33
-        versionCode 19
-        versionName "0.10.0"
+        versionCode 20
+        versionName "0.11.0"
         resourceConfigurations.addAll(["zh", "en"])
     }
 
     flavorDimensions "dist"
     productFlavors {
-        standard {
+        client {
             dimension "dist"
         }
-        system {
+        server {
             dimension "dist"
         }
     }

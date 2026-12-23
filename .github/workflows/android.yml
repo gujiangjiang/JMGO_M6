@@ -62,7 +62,7 @@ jobs:
         working-directory: app
         run: |
           set -o pipefail
-          gradle assembleStandardRelease assembleSystemRelease --no-daemon --stacktrace 2>&1 | tee /tmp/build.log
+          gradle assembleClientRelease assembleServerRelease --no-daemon --stacktrace 2>&1 | tee /tmp/build.log
 
       - name: Fetch AOSP testkey and verify against ROM platform cert
         run: |
@@ -87,8 +87,8 @@ jobs:
           set -euo pipefail
           BT="$ANDROID_HOME/build-tools/34.0.0"
           mkdir -p /tmp/out
-          declare -A NAMES=( [standard]="JMGOControl-${{ steps.ver.outputs.version }}-standard.apk" [system]="JMGOControl-${{ steps.ver.outputs.version }}-system.apk" )
-          for flavor in standard system; do
+          declare -A NAMES=( [client]="JMGOControl-${{ steps.ver.outputs.version }}-client.apk" [server]="JMGOControl-${{ steps.ver.outputs.version }}-server.apk" )
+          for flavor in client server; do
             UNSIGNED="app/app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk"
             OUT="/tmp/out/${NAMES[$flavor]}"
             "$BT/zipalign" -f -p 4 "$UNSIGNED" /tmp/aligned.apk
@@ -167,7 +167,7 @@ jobs:
               raise ValueError('iOS 版本号无效')
           ipa.rename(f'JMGOControl-{version}-unsigned.ipa')
           PY
-          sha256sum "JMGOControl-$ANDROID_VERSION-standard.apk" "JMGOControl-$ANDROID_VERSION-system.apk" *.ipa > SHA256SUMS.txt
+          sha256sum "JMGOControl-$ANDROID_VERSION-client.apk" "JMGOControl-$ANDROID_VERSION-server.apk" *.ipa > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
           cat SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
 
@@ -186,5 +186,5 @@ jobs:
         run: |
           set -euo pipefail
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --generate-notes --notes 'Android 手机请下载 standard.apk，坚果 M6 投影仪请下载 system.apk。iOS 的 unsigned.ipa 未签名，安装前需自行签名。' \
+            --generate-notes --notes 'Android 手机请下载 client.apk，坚果 M6 投影仪请下载 server.apk。iOS 的 unsigned.ipa 未签名，安装前需自行签名。' \
             *.apk *.ipa SHA256SUMS.txt

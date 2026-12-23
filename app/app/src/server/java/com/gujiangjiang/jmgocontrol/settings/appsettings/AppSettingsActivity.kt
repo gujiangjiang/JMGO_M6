@@ -33,8 +33,6 @@ class AppSettingsActivity : BaseActivity() {
         setContentView(b.root)
         prefs = AppPrefs(this)
 
-        b.rowLocalMode.setOnClickListener { switchMode(AppPrefs.MODE_LOCAL) }
-        b.rowRemoteMode.setOnClickListener { switchMode(AppPrefs.MODE_REMOTE) }
         b.rowBriFloor.setOnClickListener { editBrightnessFloor() }
         b.rowLab.setOnClickListener { onLabRowClick() }
         b.rowAgent.setOnClickListener {
@@ -111,22 +109,6 @@ class AppSettingsActivity : BaseActivity() {
     }
 
     private fun render() {
-        val local = prefs.mode == AppPrefs.MODE_LOCAL
-
-        b.localModeTitle.setTextColor(getColor(if (local) R.color.accent else R.color.text_primary))
-        b.localModeSub.text = if (local) getString(R.string.as_mode_current) else ""
-        b.localModeSub.visibility = if (local) View.VISIBLE else View.GONE
-        b.rowLocalMode.setBackgroundResource(
-            if (local) R.drawable.bg_entry_active else R.drawable.bg_entry
-        )
-
-        b.remoteModeTitle.setTextColor(getColor(if (!local) R.color.accent else R.color.text_primary))
-        b.remoteModeSub.text = if (!local) getString(R.string.as_mode_current) else ""
-        b.remoteModeSub.visibility = if (!local) View.VISIBLE else View.GONE
-        b.rowRemoteMode.setBackgroundResource(
-            if (!local) R.drawable.bg_entry_active else R.drawable.bg_entry
-        )
-
         b.briFloorValue.text = prefs.brightnessFloor.toString()
         b.labValue.text =
             getString(if (prefs.labUnlocked) R.string.as_lab_unlocked else R.string.as_lab_locked)
@@ -150,14 +132,6 @@ class AppSettingsActivity : BaseActivity() {
             .getLocales(resources.configuration).get(0)
         b.langValue.text =
             if (resolved == null) langLabel else "$langLabel · ${resolved.language}"
-    }
-
-    private fun switchMode(mode: String) {
-        if (prefs.mode == mode) return
-        prefs.mode = mode
-        render()
-        val name = getString(if (mode == AppPrefs.MODE_LOCAL) R.string.mode_local else R.string.mode_remote)
-        Toast.makeText(this, getString(R.string.mode_switched, name), Toast.LENGTH_SHORT).show()
     }
 
     private fun editBrightnessFloor() {

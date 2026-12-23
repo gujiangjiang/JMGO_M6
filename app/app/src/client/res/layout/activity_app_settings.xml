@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="28dp">
+
+        <TextView
+            style="@style/SectionLabel"
+            android:text="@string/as_general_section" />
+
+        <LinearLayout
+            android:id="@+id/rowLang"
+            style="@style/SettingRow">
+
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_settings" />
+
+            <LinearLayout style="@style/SettingRowTexts">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:text="@string/as_lang" />
+
+                <TextView
+                    style="@style/SettingRowSub"
+                    android:text="@string/as_lang_sub" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/langValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/accent"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/SectionLabel"
+            android:text="@string/as_about_section" />
+
+        <LinearLayout
+            android:id="@+id/rowAbout"
+            style="@style/SettingRow">
+
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_info" />
+
+            <LinearLayout style="@style/SettingRowTexts">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:text="@string/as_about_title" />
+
+                <TextView
+                    android:id="@+id/versionValue"
+                    style="@style/SettingRowSub" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowRepo"
+            style="@style/SettingRow"
+            android:layout_marginTop="8dp">
+
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_toolbox" />
+
+            <LinearLayout style="@style/SettingRowTexts">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:text="@string/as_repo" />
+
+                <TextView
+                    style="@style/SettingRowSub"
+                    android:text="github.com/gujiangjiang/JMGO_M6" />
+            </LinearLayout>
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

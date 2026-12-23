@@ -78,7 +78,7 @@ class RemotePadActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (prefs.mode != AppPrefs.MODE_REMOTE || prefs.lastRemoteIp.isBlank()) {
+        if (prefs.lastRemoteIp.isBlank()) {
             startActivity(Intent(this, MainActivity::class.java))
             finish()
         }

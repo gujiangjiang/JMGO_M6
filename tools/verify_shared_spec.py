@@ -18,6 +18,10 @@ SPEC = ROOT / "shared" / "spec"
 JAVA = ROOT / "app" / "app" / "src" / "main" / "java" / "com" / "gujiangjiang" / "jmgocontrol"
 
 
+CLIENT = JAVA.parents[4] / "client" / JAVA.relative_to(JAVA.parents[3])
+SERVER = JAVA.parents[4] / "server" / JAVA.relative_to(JAVA.parents[3])
+
+
 def read_kotlin_constants(path: Path) -> dict:
     """从 Kotlin 文件提取 `const val NAME = value` 字典（字符串值去掉引号，便于与 JSON 对比）。"""
     out = {}
@@ -36,7 +40,7 @@ def main() -> int:
     errors = []
     preview = json.loads((SPEC / 'preview.json').read_text(encoding='utf-8'))
     for transport, view in [
-        (JAVA / 'remote/adb/DirectAdb.kt', JAVA / 'remote/pad/ScreenPreview.kt'),
+        (CLIENT / 'remote/adb/DirectAdb.kt', CLIENT / 'remote/pad/ScreenPreview.kt'),
         (ROOT / 'ios/Sources/JmgoRemoteCore/ADB/DirectADB.swift', ROOT / 'ios/App/JMGOControl/Views/ScreenPreview.swift')
     ]:
         source = transport.read_text(encoding='utf-8')
@@ -49,11 +53,11 @@ def main() -> int:
                                       not re.search(r'\.(video|frames|pixelBuffers)\(', panel)):
             errors.append(f'{view.name} 应直接使用 ADB 视频流')
     mouse = json.loads((SPEC / 'mouse.json').read_text(encoding='utf-8'))
-    if read_kotlin_constants(JAVA / 'remote/protocol/Anymote.kt').get('BTN_MOUSE') != str(mouse['button']):
+    if read_kotlin_constants(CLIENT / 'remote/protocol/Anymote.kt').get('BTN_MOUSE') != str(mouse['button']):
         errors.append('mouse.json 与 Android BTN_MOUSE 不一致')
 
     # ---- commands.json vs HolatekCmd ----
-    cmd_path = JAVA / "holatek" / "HolatekApi.kt"
+    cmd_path = JAVA / "holatek" / "HolatekCmd.kt"
     kc = read_kotlin_constants(cmd_path)
     spec = json.loads((SPEC / "commands.json").read_text(encoding="utf-8"))
 
@@ -75,7 +79,7 @@ def main() -> int:
             errors.append(f"commands.json action {a['name']} 与 Kotlin {kc.get(a['name'])} 不一致")
 
     # ---- txcodes.json vs SettingApi ----
-    tx_path = JAVA / "systemapi" / "SettingApi.kt"
+    tx_path = SERVER / "systemapi" / "SettingApi.kt"
     kt = read_kotlin_constants(tx_path)
     tx = json.loads((SPEC / "txcodes.json").read_text(encoding="utf-8"))
     for t in tx["txcodes"]:

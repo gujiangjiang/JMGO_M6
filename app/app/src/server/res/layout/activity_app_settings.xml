@@ -16,57 +16,6 @@
 
         <TextView
             style="@style/SectionLabel"
-            android:text="@string/as_mode_section" />
-
-        <LinearLayout
-            android:id="@+id/rowLocalMode"
-            style="@style/SettingRow">
-
-            <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_local" />
-
-            <LinearLayout style="@style/SettingRowTexts">
-
-                <TextView
-                    android:id="@+id/localModeTitle"
-                    style="@style/SettingRowTitle"
-                    android:text="@string/mode_local" />
-
-                <TextView
-                    android:id="@+id/localModeSub"
-                    style="@style/SettingRowSub" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/rowRemoteMode"
-            style="@style/SettingRow"
-            android:layout_marginTop="8dp">
-
-            <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_remote" />
-
-            <LinearLayout style="@style/SettingRowTexts">
-
-                <TextView
-                    android:id="@+id/remoteModeTitle"
-                    style="@style/SettingRowTitle"
-                    android:text="@string/mode_remote" />
-
-                <TextView
-                    android:id="@+id/remoteModeSub"
-                    style="@style/SettingRowSub" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <TextView
-            style="@style/SectionLabel"
             android:text="@string/as_general_section" />
 
         <LinearLayout
