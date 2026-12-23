@@ -85,7 +85,6 @@
     <string name="lang_en">English</string>
     <string name="lang_set">Language</string>
     <string name="lang_set_done">Language set</string>
-    <string name="lang_switched">Language changed</string>
     <string name="lang_system">System default</string>
     <string name="lang_zh">简体中文</string>
     <string name="no_browser">No browser available</string>

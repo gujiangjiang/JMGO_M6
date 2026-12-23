@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 设置页：模式说明 / 语言 / 远程助手 PIN。
+/// 设置页：语言 / 远程助手 PIN。
 /// 对应 Android 端 `settings/appsettings/AppSettingsActivity.kt` 的遥控部分。
 struct SettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
@@ -47,19 +47,19 @@ struct AboutView: View {
 
     var body: some View {
         ScrollView {
-        VStack(spacing: Design.pad) {
-            Image("ProjectorLogo").resizable().frame(width: 80, height: 80).clipShape(RoundedRectangle(cornerRadius: 18))
-            Text(L("app_name")).font(Design.title)
-            Text(L("about_version", Self.version))
-            Text(L("about_author"))
-            Link(L("as_repo"), destination: Self.repository)
-            Text(L("feature_title")).font(Design.headline)
-            Text(L("feature_summary"))
-                .multilineTextAlignment(.center)
-                .font(Design.caption).foregroundStyle(.secondary)
-            Button(L("about_done")) { dismiss() }.buttonStyle(.borderedProminent).padding(.top, Design.pad)
-        }
-        .padding(Design.padLarge)
+            VStack(spacing: Design.pad) {
+                Image("ProjectorLogo").resizable().frame(width: 80, height: 80).clipShape(RoundedRectangle(cornerRadius: 18))
+                Text(L("app_name")).font(Design.title)
+                Text(L("about_version", Self.version))
+                Text(L("about_author"))
+                Link(L("as_repo"), destination: Self.repository)
+                Text(L("feature_title")).font(Design.headline)
+                Text(L("feature_summary"))
+                    .multilineTextAlignment(.center)
+                    .font(Design.caption).foregroundStyle(.secondary)
+                Button(L("about_done")) { dismiss() }.buttonStyle(.borderedProminent).padding(.top, Design.pad)
+            }
+            .padding(Design.padLarge)
         }.defaultScrollAnchor(.center, for: .alignment)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(BackgroundMaterial())
