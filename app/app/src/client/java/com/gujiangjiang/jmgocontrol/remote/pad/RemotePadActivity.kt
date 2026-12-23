@@ -228,7 +228,7 @@ class RemotePadActivity : BaseActivity() {
                 runOnUiThread {
                     if (current == generation) {
                         stopRepeat()
-                        connState.text = getString(R.string.pad_closed, reason)
+                        connState.text = reason
                         b.header.deviceButton.setText(R.string.status_offline)
                         b.header.deviceButton.contentDescription = connState.text
                     }

@@ -121,8 +121,10 @@
     <string name="search_start">Start search</string>
     <string name="shot_permission">Allow storage access in Settings to save screenshots</string>
     <string name="stale_adb">Refresh failed · Last update %1$s</string>
+    <string name="status_authorize">Allow debugging on the projector, then refresh.</string>
     <string name="status_checking">Checking…</string>
     <string name="status_offline">Offline</string>
+    <string name="status_unlock">Unlock your phone, then refresh.</string>
     <string name="sys_about">About device</string>
     <string name="tb_brightness">Lamp brightness</string>
     <string name="tb_brightness_set">Brightness set to %1$d</string>

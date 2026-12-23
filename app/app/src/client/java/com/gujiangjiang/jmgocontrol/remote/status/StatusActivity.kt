@@ -28,7 +28,7 @@ class StatusActivity : BaseActivity() {
     private var lastUpdate: String? = null
     private var failures = 0
     private var adb: DirectAdb? = null
-    private val stats = AdbStats()
+    private var stats = AdbStats()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -117,6 +117,7 @@ class StatusActivity : BaseActivity() {
     private fun refresh() {
         val current = ++revision
         val connection = adb ?: DirectAdb(prefs.lastRemoteIp).also {
+            stats = AdbStats()
             adb = it
             if (lastUpdate == null) render(snapshot, getString(R.string.live_wait))
         }
@@ -125,17 +126,24 @@ class StatusActivity : BaseActivity() {
             runOnUiThread {
                 if (revision != current) return@runOnUiThread
                 val sample = result.getOrNull()?.let { stats.sample(it) }
-                if (sample == null || !(sample.has("ramTotal") || sample.has("cpuPercent") || sample.has("cpuState"))) {
+                if (sample == null || !(sample.has("ramTotal") || sample.has("romTotal") || sample.has("cpuPercent") || sample.has("cpuState"))) {
                     connection.close(); adb = null
                     val error = result.exceptionOrNull()
-                    render(snapshot, lastUpdate?.let { getString(R.string.stale_adb, it) }
-                        ?: getString(R.string.live_connect_error))
+                    render(snapshot, when (error) {
+                        is DirectAdb.Authorization -> getString(R.string.status_authorize)
+                        is DirectAdb.Identity -> getString(R.string.status_unlock)
+                        else -> lastUpdate?.let { getString(R.string.stale_adb, it) }
+                            ?: getString(R.string.live_connect_error)
+                    })
                     if (error !is DirectAdb.Authorization && error !is DirectAdb.Identity) {
                         b.root.postDelayed(poll, if (++failures == 1) 0L else 5000L)
                     }
                     return@runOnUiThread
                 }
                 failures = 0
+                snapshot.remove("cpuPercent")
+                snapshot.remove("cpuState")
+                if (!sample.has("cpuPercent") && !sample.has("cpuState")) snapshot.put("cpuState", "unavailable")
                 sample.keys().forEach { key -> snapshot.put(key, sample.get(key)) }
                 lastUpdate = DateFormat.getTimeInstance().format(Date())
                 render(snapshot, getString(R.string.live_adb) + " · " + lastUpdate)

@@ -121,8 +121,10 @@
     <string name="search_start">开始搜索</string>
     <string name="shot_permission">请在设置中允许存储权限，以保存截图</string>
     <string name="stale_adb">刷新失败 · 上次更新 %1$s</string>
+    <string name="status_authorize">请在投影仪上确认调试授权后刷新</string>
     <string name="status_checking">检测中…</string>
     <string name="status_offline">未连接</string>
+    <string name="status_unlock">请解锁手机后刷新</string>
     <string name="sys_about">关于设备</string>
     <string name="tb_brightness">光机亮度</string>
     <string name="tb_brightness_set">亮度已设置为 %1$d</string>
