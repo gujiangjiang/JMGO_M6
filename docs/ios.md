@@ -1,73 +1,38 @@
-# iOS 版（坚果遥控）设计说明
+# iOS 坚果遥控：架构与验证
 
-针对 JMGO M6 的 **iOS 手机遥控端**移植。本文说明：能复用哪些 Android 模块、如何复用
-（共享 JSON 规格）、iOS 26 液态玻璃设计、以及边界与风险。
+安装、签名和权限见 [iOS 构建说明](../ios/App/README.md)。iOS 对应 Android `client`；投影仪本机管理由 Android `server` 提供。两端独立编号，Android 版本见 [build.gradle](../app/app/build.gradle)，iOS 版本见 [Info.plist](../ios/App/JMGOControl/Info.plist)。
 
-## 1. 结论
+## 连接与功能
 
-- **可复用**：所有与 UI / 平台无关的**纯逻辑模块**（Anymote 协议、UDP 发现、Agent HTTP
-  客户端、能力判定、会话、命令码表）。其中命令码/设置项用**共享 JSON 规格**保证两端同源。
-- **不可复用（需重写）**：全部 `*Activity` / `ui/*`（Android View）——iOS 用 SwiftUI 原生
-  组件 + iOS 26 液态玻璃重写；`AppPrefs`→UserDefaults；线程样板→Swift `Task`/`.task`。
-- **iOS 无法覆盖**：投影仪**本机设置**（替代原生设置页）。它依赖 Android 系统服务
-  `HolatekOSManager`（反射）与 `SettingService`（AIDL），只能在投影仪上运行，iOS 访问不到。
-  iOS 端只能通过投影仪上已运行的 Android Agent 服务，用 HTTP 9399 间接读写参数。
-
-## 2. 模块复用映射
-
-| Android 模块 | iOS（`ios/Sources/JmgoRemoteCore`） | 复用方式 |
+| 场景 | 通道 | 代码位置（相对 `ios/`） |
 |---|---|---|
-| `remote/protocol/Anymote.kt` | `Protocol/Anymote.swift` | 逻辑手写移植，无平台依赖 |
-| `remote/protocol/AnymoteClient.kt` | `Protocol/AnymoteClient.swift` | TCP 客户端改 NWConnection，协议不变 |
-| `remote/connect/RemoteDiscovery.kt` | `Discovery/RemoteDiscovery.swift` | UDP 发现改 Darwin BSD socket（取源 IP） |
-| `remote/agent/AgentClient.kt` | `Agent/AgentClient.swift` | HTTP 改 URLSession，X-Pin 不变 |
-| `remote/pad/RemoteCapabilities.kt` | `Capability/RemoteCapabilities.swift` | 纯字符串判定，直接移植 |
-| `remote/session/RemoteSession.kt` | `Session/RemoteSession.swift` | 数据持有，直接移植 |
-| `holatek/HolatekCmd.kt` | `Spec/CommandCodes.swift` | 从 `shared/spec/commands.json` 加载 |
-| `core/AppPrefs.kt` | `Models/AppSettings.swift` | UserDefaults |
-| `ui/*`、`*Activity.kt` | `Views/*`（SwiftUI） | 重写 + 玻璃样式 |
+| 发现、连接、按键、文字、鼠标 | UDP 9101 发现，TCP 9005 连接 M6 预装服务；也可手动输入 IP | `Sources/JmgoRemoteCore/Discovery`、`Protocol`、`Session`、`Capability` |
+| 画面同步、截图、设备状态 | 授权的传统网络 ADB，TCP 5555 | `Sources/JmgoRemoteCore/ADB`、`App/JMGOControl/Views/ScreenPreview.swift`、`LivePicture.swift`、`StatusView.swift` |
+| 工具箱 | 同一套 ADB 客户端，支持文件传输、日志、应用管理、安装 APK、重置安装限制及[部分投影仪设置](settings-inventory.md) | `ADBTools.swift`、`ToolboxView.swift`、`ProjectorSettingsView.swift` |
+| 高级设置 | 投影仪安装管家并开启远程助手；HTTP 9399，使用 PIN 鉴权 | `Sources/JmgoRemoteCore/Agent/AgentClient.swift`、`ToolboxView.swift` 中的 `AdvancedSettingsView` |
 
-## 3. 共享 JSON 数据规格（两端同源）
+高级设置读取 `/info` 的 `settingsPages` 标志，受支持时通过 `POST /settings/open` 打开管家页面，返回遥控面板继续操作。亮度和风扇在工具箱内直接调节。可操作范围及真机验证进度见[应用说明](app.md)。仅在可信局域网内使用。
 
-- 位置：`shared/spec/`（`commands.json` 命令码 / `txcodes.json` 事务码 / `settings.json` 设置项）。
-- 约束：`tools/verify_shared_spec.py` 解析 Android Kotlin 常量并与 JSON 对比，不一致即报错，
-  确保 Android ↔ iOS 不会跑偏。
-- iOS 端 `CommandCodes.load(jsonData:)` 从该 JSON 加载；遥控工具箱按命令名查 `service/cmd`
-  数值发 Agent 请求（如亮度 `LUMINANCE` = service 0 / cmd 100）。
+## 界面与状态
 
-## 4. iOS 26 液态玻璃设计
+- `JMGOControlApp.swift` 注入设备与偏好对象，`@AppStorage` 保存语言和外观。`ContentView.swift` 使用 `NavigationStack`；`HomeView.swift` 按连接状态显示设备入口或 `RemotePadView`，设备选择与设置通过弹窗呈现。
+- `Theme/Glass.swift` 提供玻璃卡片和图标。App 的 [XcodeGen 配置](../ios/project.yml) 要求 iOS 26.0，支持 iPhone 与 iPad；[Swift Package](../ios/Package.swift) 的 iOS 15 / macOS 12 最低版本只适用于核心库。
+- 画中画、全屏锁定、相册权限、播放失败处理和真机验收步骤见[画面同步](remote-preview.md)。
 
-- 玻璃卡片：`Theme/Glass.swift` 的 `.glassCard()` = `ultraThinMaterial` 磨砂底 +
-  `glassEffect(.regular, in:)` 原生液态玻璃高光 + 白色细描边 + 柔和投影。
-- 图标圆底：`GlassIcon`（SF Symbol + `thinMaterial` 圆形底）。
-- 背景：`BackgroundMaterial`（琥珀金→柔青渐变），呼应 Android 版 M3 琥珀金主色。
-- 布局遵循 iOS HIG：根 Tab（遥控/连接/设置）、`NavigationStack`、`sheet` 输入弹窗、
-  `Slider` 原生、触控板用 `DragGesture`（滑动方向 + 轻点确定）。
+## 共享数据与构建
 
-## 5. 页面清单
+Android 与 iOS 分别实现网络和界面逻辑。`tools/render_adb_tools.py` 从 `shared/spec/commands.json` 取命令码，结合脚本中的可选值和页面映射生成 `AdbCommands.kt`、`ADBCommands.swift`。`shared/i18n/messages.json` 随 iOS App 打包，`Models/Language.swift` 负责读取。
 
-| 页面 | iOS 视图 | 对应 Android |
-|---|---|---|
-| 主界面（状态卡+入口） | `Views/HomeView` | `home/MainActivity`（遥控模式） |
-| 连接/发现 | `Views/ConnectView` | `remote/connect/RemoteConnectActivity` |
-| 遥控面板 | `Views/RemotePadView` | `remote/pad/RemotePadActivity` |
-| 工具箱 | `Views/ToolboxView` | `remote/toolbox/RemoteToolboxActivity` |
-| 设置 | `Views/SettingsView` | `settings/appsettings/AppSettingsActivity` |
+从仓库根目录运行：
 
-## 6. 构建与验证现状
+```bash
+swift build --package-path ios
+python3 tools/verify_shared_spec.py
+python3 tools/render_languages.py --check
+python3 tools/render_adb_tools.py --check
+python3 -B -m unittest tools.test_direct_adb
+```
 
-- 本机仅有 Command Line Tools（Swift 6.4.4），**无 iOS SDK**。
-- ✅ `swift build`：`JmgoRemoteCore` 纯逻辑库编译通过。
-- ✅ 纯逻辑自测（varint / keyMessage 往返 / 能力判定 / 命令码 JSON 加载）全部通过。
-- ⚠️ XCTest 用例需完整 Xcode（Command Line Tools 不带 XCTest）。
-- ⚠️ SwiftUI App 层需在 Xcode 中创建工程并引用本地 Package 才能编译（见 `ios/App/README.md`）。
+`verify_shared_spec.py` 检查命令码、事务码及部分画面和鼠标规格。`settings.json` 与 Android `SettingsPages.kt` 的页面、选项和风险标记需要另行核对。macOS 回环测试模拟 ADB 对端，无法验证真机权限或硬件响应。
 
-## 7. 风险与限制
-
-- **无法本地验证 UI**：液态玻璃效果、`glassEffect()` 可用性需真机 Xcode 26 验证；
-  已做降级（无 `glassEffect` 时回落为磨砂玻璃）。
-- **iOS 26 专属**：液态玻璃为 iOS 26 新特性；低版本自动降级为磨砂玻璃，不影响功能。
-- **局域网权限**：iOS 14+ 需 `NSLocalNetworkUsageDescription`；低版本需 `NSAllowsLocalNetworking`。
-- **遥控键值**：Anymote Key.Code 枚举（如设置键 145、静音 2009）与 Android 版完全一致，
-  改动需两端同步（见 docs/remote-control.md §4）。
-- **仅遥控端**：iOS 版不含本机设置；工具箱依赖投影仪端 Android Agent 服务在线。
+本机 Command Line Tools 缺少 XCTest 和 iOS SDK。完整 Xcode 可执行 `swift test --package-path ios`；[iOS Core](../.github/workflows/ios.yml) 还会生成 Xcode 工程并构建未签名 IPA。核心库构建或 Swift 语法检查通过，仍需单独验证 App 编译、签名、真机发现与交互。
