@@ -44,4 +44,7 @@
     <string name="stale_adb">刷新失败 · 上次更新 %1$s</string>
     <string name="quality_hd">高清</string>
     <string name="quality_standard">标准</string>
+    <string name="pin_count">已输入 %1$d 位，共 6 位</string>
+    <string name="pin_back">退格</string>
+    <string name="connect_assistant">连接远程助手 · 亮度、安装和文件管理</string>
 </resources>

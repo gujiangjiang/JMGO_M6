@@ -16,7 +16,7 @@ struct SettingsView: View {
                 }
 
                 Section("关于") {
-                    LabeledContent("版本", value: "0.1.0")
+                    LabeledContent("版本", value: AboutView.version)
                     Button("关于坚果遥控") { showAbout = true }
                 }
             }
@@ -24,7 +24,7 @@ struct SettingsView: View {
             .background(BackgroundMaterial())
             .sheet(isPresented: $showAbout) { AboutView() }
             .sheet(isPresented: $editPin) {
-                PinInputSheet(initial: settings.agentClientPin) { settings.agentClientPin = $0 }
+                PinInputSheet() { settings.agentClientPin = $0 }
             }
         }
     }
@@ -32,13 +32,18 @@ struct SettingsView: View {
 
 /// 关于页（玻璃卡片风格）。
 struct AboutView: View {
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: Design.pad) {
             Image(systemName: "tv.and.mediabox").font(.system(size: 56)).foregroundStyle(Design.accent)
             Text("坚果遥控").font(Design.title)
-            Text("iOS 版 · 基于 JMGO M6 项目遥控协议")
+            Text("版本 \(Self.version)")
+            Text("作者：gujiangjiang")
+            Link("项目主页", destination: URL(string: "https://github.com/gujiangjiang/JMGO_M6")!)
+            Text("遥控使用 Anymote，画面同步、截图和设备状态使用 ADB。部分工具需要投影仪开启远程助手。")
+                .multilineTextAlignment(.center)
                 .font(Design.caption).foregroundStyle(.secondary)
             Button("完成") { dismiss() }.buttonStyle(.borderedProminent).padding(.top, Design.pad)
         }

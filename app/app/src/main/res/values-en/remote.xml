@@ -44,4 +44,7 @@
     <string name="stale_adb">Refresh failed · Last update %1$s</string>
     <string name="quality_hd">HD</string>
     <string name="quality_standard">Standard</string>
+    <string name="pin_count">%1$d of 6 digits entered</string>
+    <string name="pin_back">Delete</string>
+    <string name="connect_assistant">Connect assistant for brightness, apps and files</string>
 </resources>

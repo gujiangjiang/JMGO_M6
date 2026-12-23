@@ -54,6 +54,31 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/rowShot"
+            style="@style/SettingRow"
+            android:layout_marginTop="10dp">
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_cast" />
+
+            <LinearLayout style="@style/SettingRowTexts">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:text="@string/tb_screenshot" />
+
+                <TextView
+                    style="@style/SettingRowSub"
+                    android:text="@string/tb_screenshot_sub" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <Button android:id="@+id/connectAssistant" android:text="@string/connect_assistant"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
@@ -87,29 +112,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/rowShot"
-            style="@style/SettingRow"
-            android:layout_marginTop="10dp">
-
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_cast" />
-
-            <LinearLayout style="@style/SettingRowTexts">
-
-                <TextView
-                    style="@style/SettingRowTitle"
-                    android:text="@string/tb_screenshot" />
-
-                <TextView
-                    style="@style/SettingRowSub"
-                    android:text="@string/tb_screenshot_sub" />
-            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout

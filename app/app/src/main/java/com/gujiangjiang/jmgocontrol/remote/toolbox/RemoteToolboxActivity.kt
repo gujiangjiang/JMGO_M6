@@ -17,7 +17,7 @@ import com.gujiangjiang.jmgocontrol.databinding.ActivityRemoteToolboxBinding
 import com.gujiangjiang.jmgocontrol.holatek.HolatekCmd
 import com.gujiangjiang.jmgocontrol.remote.agent.AgentClient
 import com.gujiangjiang.jmgocontrol.remote.session.RemoteSession
-import com.gujiangjiang.jmgocontrol.ui.Dialogs
+import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
 import com.gujiangjiang.jmgocontrol.threading.onUi
 import java.io.File
 import java.net.URLEncoder
@@ -43,7 +43,12 @@ class RemoteToolboxActivity : BaseActivity() {
         )
 
         b.tbDevice.text = getString(R.string.tb_device_line, session.displayName, session.ip)
-        b.tbState.text = getString(R.string.tb_connecting)
+        b.tbState.text = getString(R.string.live_adb)
+        b.connectAssistant.setOnClickListener { refreshInfo() }
+        b.tbBright.isEnabled = false
+        b.rowInstall.visibility = View.GONE
+        b.rowFiles.visibility = View.GONE
+        b.rowPkgReset.visibility = View.GONE
 
         b.rowShot.setOnClickListener { doScreenshot() }
         b.rowInstall.setOnClickListener { pickApk() }
@@ -63,7 +68,6 @@ class RemoteToolboxActivity : BaseActivity() {
             }
         })
 
-        refreshInfo()
     }
 
     private fun client(): AgentClient = session.client(prefs.agentClientPin)
@@ -73,6 +77,7 @@ class RemoteToolboxActivity : BaseActivity() {
     }
 
     private fun refreshInfo() {
+        if (prefs.agentClientPin.isBlank()) { askPin(); return }
         status(getString(R.string.tb_connecting))
         Thread {
             val ping = session.client("").get("/ping", 6000)
@@ -104,6 +109,12 @@ class RemoteToolboxActivity : BaseActivity() {
             val cur = j.optInt("brightness", floorBright)
             onUi(this) {
                 b.tbState.text = getString(R.string.tb_ready)
+                b.connectAssistant.visibility = View.GONE
+                b.tbBright.isEnabled = true
+                b.rowInstall.visibility = View.VISIBLE
+                b.rowFiles.visibility = View.VISIBLE
+                b.rowPkgReset.visibility = View.VISIBLE
+                status("")
                 b.tbBright.max = (maxBright - floorBright).coerceAtLeast(1)
                 b.tbBright.progress = (cur - floorBright).coerceIn(0, b.tbBright.max)
                 b.tbBrightValue.text = cur.toString()
@@ -114,20 +125,64 @@ class RemoteToolboxActivity : BaseActivity() {
     private fun askPin() {
         if (pinAsked) return
         pinAsked = true
-        Dialogs.input(
-            this,
-            R.string.tb_pin_title,
-            initial = prefs.agentClientPin,
-            hint = getString(R.string.tb_pin_hint),
-            numberOnly = true,
-            onOk = { text ->
-                prefs.agentClientPin = text.trim()
-                pinAsked = false
-                refreshInfo()
+        val context = this
+        val dp = resources.displayMetrics.density
+        val layout = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+        }
+        val dots = android.widget.TextView(this).apply {
+            textSize = 24f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(getColor(R.color.text_primary))
+        }
+        layout.addView(dots, -1, (60 * dp).toInt())
+        var pin = ""
+        fun render() {
+            dots.text = (0 until 6).joinToString("  ") { if (it < pin.length) "●" else "○" }
+            dots.contentDescription = getString(R.string.pin_count, pin.length)
+        }
+        render()
+        val dialog = AlertDialog.Builder(this).setTitle(R.string.tb_pin_title).setMessage(R.string.tb_pin_msg)
+            .setView(android.widget.ScrollView(this).apply { addView(layout) })
+            .setOnDismissListener { pinAsked = false }.create()
+        for (group in listOf(1,2,3,4,5,6,7,8,9,-1,0,-2).chunked(3)) {
+            val row = android.widget.LinearLayout(this)
+            layout.addView(row)
+            for (key in group) {
+                val button = com.google.android.material.button.MaterialButton(context).apply {
+                    cornerRadius = (36 * dp).toInt()
+                    insetTop = 0; insetBottom = 0
+                    setPadding(0, 0, 0, 0)
+                    isAllCaps = false
+                    textSize = if (key < 0) 13f else 25f
+                    text = when (key) {
+                        -1 -> getString(R.string.dialog_cancel)
+                        -2 -> getString(R.string.pin_back)
+                        else -> key.toString()
+                    }
+                    setOnClickListener {
+                        when (key) {
+                            -1 -> dialog.dismiss()
+                            -2 -> pin = pin.dropLast(1)
+                            else -> pin += key.toString()
+                        }
+                        render()
+                        if (pin.length == 6) {
+                            prefs.agentClientPin = pin
+                            dialog.dismiss()
+                            refreshInfo()
+                        }
+                    }
+                }
+                val size = minOf(68, (resources.displayMetrics.widthPixels / dp / 4.5).toInt())
+                row.addView(button, android.widget.LinearLayout.LayoutParams((size * dp).toInt(), (size * dp).toInt()).apply {
+                    val margin = (5 * dp).toInt()
+                    setMargins(margin, margin, margin, margin)
+                })
             }
-        ).setCancelable(false)
-            .setNegativeButton(R.string.dialog_cancel) { _, _ -> pinAsked = false }
-            .show()
+        }
+        dialog.show()
     }
 
     private fun setBrightness(v: Int) {
@@ -146,15 +201,15 @@ class RemoteToolboxActivity : BaseActivity() {
     private fun doScreenshot() {
         status(getString(R.string.tb_shot_working))
         Thread {
-            val r = client().get("/screenshot", 20000)
-            if (!r.ok || r.body.isEmpty()) {
-                status(getString(R.string.tb_fail, r.error ?: r.text().take(120)))
+            val bytes = runCatching { DirectAdb(session.ip).use { it.screenshot() } }.getOrNull()
+            if (bytes == null) {
+                status(getString(R.string.live_connect_error))
                 return@Thread
             }
             val dir = getExternalFilesDir("screenshots") ?: filesDir
             val f = File(dir, "shot-" + System.currentTimeMillis() + ".png")
-            f.writeBytes(r.body)
-            val bmp = BitmapFactory.decodeByteArray(r.body, 0, r.body.size)
+            f.writeBytes(bytes)
+            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             onUi(this) {
                 status(getString(R.string.tb_shot_saved, f.absolutePath))
                 if (bmp != null) {

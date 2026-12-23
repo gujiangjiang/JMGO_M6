@@ -11,8 +11,9 @@ struct ToolboxView: View {
     @State private var maxBright = 100
     @State private var floorBright = 8
     @State private var brightness: Double = 8
-    @State private var statusText = "连接中…"
-    @State private var pinAsked = false
+    @State private var statusText = "截图使用 ADB 直连"
+    @State private var assistantReady = false
+    @State private var connecting = false
     @State private var showPinInput = false
     @State private var showFilePicker = false
     @State private var showResetConfirmation = false
@@ -32,24 +33,30 @@ struct ToolboxView: View {
         ScrollView {
             VStack(spacing: Design.pad) {
                 statusHeader
-                if let command = Self.luminance {
-                    brightnessCard(command)
+                actionCard(title: "截图 · ADB", icon: "camera", action: doScreenshot)
+                if assistantReady {
+                    if let command = Self.luminance {
+                        brightnessCard(command)
+                    } else {
+                        Text("缺少亮度命令配置，请检查应用资源 commands.json。")
+                    }
                 } else {
-                    Text("缺少亮度命令配置，请检查应用资源 commands.json。")
+                    Button("连接远程助手", action: refreshInfo).buttonStyle(.glass).disabled(connecting)
+                    Text("光机亮度、应用推送和安装限制重置需要远程助手。")
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
-                actionGrid
+                if assistantReady { actionGrid }
             }
             .padding(Design.pad)
         }
         .background(BackgroundMaterial())
         .navigationTitle("工具箱")
         .toolbar(.hidden, for: .tabBar)
-        .onAppear(perform: refreshInfo)
         .confirmationDialog("重置安装限制将清除投影仪的安装器数据。", isPresented: $showResetConfirmation, titleVisibility: .visible) {
             Button("确认重置", role: .destructive) { confirmPkgReset() }
         }
         .sheet(isPresented: $showPinInput) {
-            PinInputSheet(initial: settings.agentClientPin) { pin in
+            PinInputSheet() { pin in
                 settings.agentClientPin = pin
                 refreshInfo()
             }
@@ -87,7 +94,6 @@ struct ToolboxView: View {
 
     private var actionGrid: some View {
         let items: [(String, String, Action)] = [
-            ("截屏", "photo", .screenshot),
             ("推送安装", "square.and.arrow.up", .install),
             ("重置安装限制", "arrow.counterclockwise", .pkgReset),
         ]
@@ -111,11 +117,10 @@ struct ToolboxView: View {
         .buttonStyle(.plain)
     }
 
-    private enum Action { case screenshot, install, pkgReset }
+    private enum Action { case install, pkgReset }
 
     private func run(_ action: Action) {
         switch action {
-        case .screenshot: doScreenshot()
         case .install: showFilePicker = true
         case .pkgReset: showResetConfirmation = true
         }
@@ -124,19 +129,23 @@ struct ToolboxView: View {
     // MARK: 网络
 
     private func refreshInfo() {
+        guard !settings.agentClientPin.isEmpty else { showPinInput = true; return }
+        connecting = true
         statusText = "连接中…"
         client.get("/info") { info in
             Task { @MainActor in
+                connecting = false
                 if info.code == 403 {
                     statusText = "需要 PIN"
-                    if !pinAsked { pinAsked = true; showPinInput = true }
+                    showPinInput = true
                     return
                 }
-                guard let j = info.json() else { statusText = "获取失败"; return }
+                guard info.ok, let j = info.json() else { statusText = "获取失败"; return }
                 maxBright = max(1, j["brightnessMax"] as? Int ?? 100)
                 floorBright = min(maxBright / 2, j["brightnessFloor"] as? Int ?? 8)
                 let cur = j["brightness"] as? Int ?? floorBright
                 brightness = Double(cur)
+                assistantReady = true
                 statusText = "就绪"
             }
         }
@@ -152,16 +161,15 @@ struct ToolboxView: View {
 
     private func doScreenshot() {
         statusText = "正在截屏…"
-        client.get("/screenshot", timeout: 20) { r in
-            Task { @MainActor in
-                guard r.ok, !r.body.isEmpty else { statusText = r.error ?? "截屏失败"; return }
-                if let img = UIImage(data: r.body) {
-                    UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
-                    statusText = "截屏已保存到相册"
-                } else {
-                    statusText = "截屏解码失败"
-                }
+        Task {
+            let adb = DirectADB(ip: device.ip)
+            defer { adb.cancel() }
+            guard let bytes = try? await adb.screenshot(), let image = UIImage(data: bytes) else {
+                statusText = "截图失败，请检查网络调试和授权"
+                return
             }
+            UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
+            statusText = "已提交截图到相册"
         }
     }
 
@@ -212,34 +220,44 @@ struct FilePicker: UIViewControllerRepresentable {
 
 /// PIN 输入弹窗。
 struct PinInputSheet: View {
-    let initial: String
     let onConfirm: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var pin = ""
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: Design.pad) {
-                SecureField("6 位 PIN", text: $pin)
-                    .keyboardType(.numberPad)
-                    .font(.system(.title2, design: .rounded))
-                    .padding(.horizontal, Design.pad)
-                Spacer()
-            }
-            .padding(.top, Design.pad)
-            .navigationTitle("输入 PIN")
-            .onAppear { pin = initial }
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("确定") {
-                        onConfirm(pin.trimmingCharacters(in: .whitespaces))
-                        dismiss()
-                    }
-                }
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
-                }
-            }
+            ScrollView {
+                VStack(spacing: 24) {
+                    Image(systemName: "lock.fill").font(.title2)
+                    Text("输入远程助手 PIN").font(.title2.bold())
+                    HStack(spacing: 16) {
+                        ForEach(0..<6, id: \.self) { index in
+                            Circle().fill(index < pin.count ? Color.primary : Color.clear)
+                                .overlay(Circle().stroke(lineWidth: 1.5)).frame(width: 14, height: 14)
+                        }
+                    }.accessibilityElement(children: .ignore).accessibilityLabel("已输入 \(pin.count) 位，共 6 位")
+                    Text("在投影仪的“应用设置 → 远程助手服务”中查看 6 位 PIN。")
+                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 12) {
+                        ForEach([1,2,3,4,5,6,7,8,9,-1,0,-2], id: \.self) { key in
+                            Button {
+                                if key == -1 { dismiss() }
+                                else if key == -2 { if !pin.isEmpty { pin.removeLast() } }
+                                else if pin.count < 6 {
+                                    pin += String(key)
+                                    if pin.count == 6 { dismiss(); onConfirm(pin) }
+                                }
+                            } label: {
+                                Group {
+                                    if key == -1 { Text("取消").font(.body) }
+                                    else if key == -2 { Image(systemName: "delete.left").accessibilityLabel("退格") }
+                                    else { Text(String(key)).font(.system(size: 30, design: .rounded)) }
+                                }.frame(width: 68, height: 68).contentShape(Circle())
+                            }.buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle)
+                        }
+                    }.frame(maxWidth: 300)
+                }.padding(24).frame(maxWidth: .infinity)
+            }.defaultScrollAnchor(.center, for: .alignment).background(BackgroundMaterial())
         }
     }
 }
