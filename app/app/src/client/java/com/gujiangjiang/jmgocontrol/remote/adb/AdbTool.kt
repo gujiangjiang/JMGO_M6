@@ -111,5 +111,47 @@ internal class AdbTool private constructor(val service: String, val timeout: Lon
         fun resetInstaller(adb: DirectAdb) {
             check(adb.text(AdbCommands.resetInstaller) == "Success")
         }
+
+        fun settings(adb: DirectAdb): Map<String, Int> {
+            val lines = adb.text(AdbCommands.readSettings).lines()
+            check(lines.last() == "END")
+            return lines.mapNotNull { line ->
+                val key = line.substringBefore('=')
+                val value = line.substringAfter('=').toIntOrNull(16) ?: return@mapNotNull null
+                if (key in AdbCommands.controls) key to value else null
+            }.toMap()
+        }
+
+        fun adjust(adb: DirectAdb, key: String, value: Int) {
+            val (command, allowed) = AdbCommands.controls.getValue(key)
+            require(value in allowed)
+            check(key in settings(adb))
+            check(adb.text(command.replace("@value@", value.toString())) == "OK")
+            check(settings(adb)[key] == value)
+        }
+
+        fun openPage(adb: DirectAdb, key: String) {
+            val result = adb.text(AdbCommands.pages.getValue(key))
+            check(result.lines().any { it.trim() == "Status: ok" })
+        }
+
+        private val receiver = Regex("[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+")
+        fun startup(adb: DirectAdb): Map<String, Boolean> {
+            val lines = adb.text(AdbCommands.bootList).lines()
+            check(lines.last() == "END")
+            return lines.dropLast(1).associate { line ->
+                val id = line.substringAfter('=')
+                check(receiver.matches(id) && line.take(2) in listOf("0=", "1="))
+                id to line.startsWith("1=")
+            }.filterKeys { !it.startsWith("com.gujiangjiang.jmgocontrol") }
+        }
+
+        fun setStartup(adb: DirectAdb, id: String, enable: Boolean) {
+            require(receiver.matches(id) && startup(adb)[id] == !enable)
+            val cmd = AdbCommands.bootChange.replace("@pkg@", id.substringBefore('/'))
+                .replace("@component@", id).replace("@action@", if (enable) "enable" else "disable")
+            check(adb.text(cmd).endsWith(if (enable) "new state: enabled" else "new state: disabled"))
+            check(startup(adb)[id] == enable)
+        }
     }
 }

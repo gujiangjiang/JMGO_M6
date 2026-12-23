@@ -9,4 +9,43 @@ enum ADBCommands {
     static let details = "exec:dumpsys package @package@ | grep -E '^[[:space:]]*(versionName|versionCode|firstInstallTime|lastUpdateTime)='\npm path @package@ | while IFS= read -r apk; do stat -c 'bytes=%s' \"${apk#package:}\"; done"
     static let change = "exec:pm list packages -3 @package@ | grep -Fxq 'package:@package@' && pm @action@ @package@ || echo FAILED"
     static let logs = "exec:logcat -v threadtime -b @buffer@ -T 150 '*:@level@'"
+    static let setFan = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 0 i32 112 i32 @value@ | grep -q '^Result: Parcel(00000000 ' && printf OK"
+    static let setLamp = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 0 i32 100 i32 @value@ | grep -q '^Result: Parcel(00000000 ' && printf OK"
+    static let setSound = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 1 i32 404 i32 @value@ | grep -q '^Result: Parcel(00000000 ' && printf OK"
+    static let setSpdif = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 1 i32 408 i32 @value@ | grep -q '^Result: Parcel(00000000 ' && printf OK"
+    static let setOutput = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 1 i32 421 i32 @value@ | grep -q '^Result: Parcel(00000000 ' && printf OK"
+    static let setSource = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nservice call holatekos_mananger 2 i32 1 i32 424 i32 @value@ | grep -q '^Result: Parcel(00000000 ' && printf OK"
+    static let setDream = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nsettings put secure screensaver_enabled @value@ && printf OK"
+    static let setSleep = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nsettings put secure screensaver_activate_on_sleep @value@ && printf OK"
+    static let setDock = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nsettings put secure screensaver_activate_on_dock @value@ && printf OK"
+    static let readSettings = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nget() { service call holatekos_mananger 1 i32 \"$1\" i32 \"$2\" | sed -n 's/^Result: Parcel(00000000 \\([0-9a-f]*\\) .*/\\1/p'; }\necho \"fan=$(get 0 112)\"\necho \"lamp=$(get 0 100)\"\necho \"sound=$(get 1 404)\"\necho \"spdif=$(get 1 408)\"\necho \"output=$(get 1 421)\"\necho \"source=$(get 1 424)\"\necho \"dream=$(settings get secure screensaver_enabled)\"\necho \"sleep=$(settings get secure screensaver_activate_on_sleep)\"\necho \"dock=$(settings get secure screensaver_activate_on_dock)\"\necho END"
+    static let openUpdate = "exec:am start -W -n com.jmgo.update/.HolaUpdateActivity"
+    static let openCast = "exec:am start -W -n com.hpplay.happyplay.aw/.WelcomeActivity"
+    static let openWifi = "exec:am start -W -n com.android.tv.settings/.connectivity.NetworkActivity"
+    static let openPair = "exec:am start -W -n com.android.tv.settings/.accessories.AddAccessoryActivity"
+    static let openKeyboard = "exec:am start -W -n com.android.tv.settings/.system.KeyboardActivity"
+    static let openLanguage = "exec:am start -W -n com.android.tv.settings/.system.LanguageActivity"
+    static let openLauncher = "exec:am start -W -a android.settings.SETTINGS -p com.jmgo.launcher"
+    static let bootList = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nusers=$(pm list packages -3) || exit 1\nactive=$(cmd package query-receivers --components -a android.intent.action.BOOT_COMPLETED) || exit 1\ndumpsys package | sed -n '/^      android.intent.action.BOOT_COMPLETED:$/,/^      [^ ]/p' | /system/bin/busybox awk 'NF==2 {print $2}'  | while read -r component; do\n  pkg=${component%/*}\n  echo \"$users\" | grep -Fxq \"package:$pkg\" || continue\n  if echo \"$active\" | grep -Fxq \"$component\"; then echo \"1=$component\"; else echo \"0=$component\"; fi\ndone\necho END"
+    static let bootChange = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\npm list packages -3 @pkg@ | grep -Fxq 'package:@pkg@' && dumpsys package @pkg@ | sed -n '/^      android.intent.action.BOOT_COMPLETED:$/,/^      [^ ]/p' | /system/bin/busybox awk 'NF==2 {print $2}'  | grep -Fxq '@component@' && pm @action@ '@component@'"
+    static let controls: [String: (String, [Int])] = [
+        "fan": (setFan, [0, 1, 2, 3]),
+        "lamp": (setLamp, [8, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100]),
+        "sound": (setSound, [0, 1, 2, 3, 4]),
+        "spdif": (setSpdif, [0, 1, 2, 3]),
+        "output": (setOutput, [0, 1]),
+        "source": (setSource, [0, 4, 5]),
+        "dream": (setDream, [0, 1]),
+        "sleep": (setSleep, [0, 1]),
+        "dock": (setDock, [0, 1]),
+    ]
+    static let pages = [
+        "update": openUpdate,
+        "cast": openCast,
+        "wifi": openWifi,
+        "pair": openPair,
+        "keyboard": openKeyboard,
+        "language": openLanguage,
+        "launcher": openLauncher,
+    ]
 }

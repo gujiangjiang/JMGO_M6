@@ -71,6 +71,13 @@ try await client.change(apps[1], action: .enable)
 try await client.resetInstaller()
 try await client.install(Data(repeating: 1, count: 4100))
 do { try await client.resetInstaller(); fatalError("failed reset accepted") } catch ADBError.response {}
+let settings = try await client.projectorSettings()
+precondition(settings["fan"] == 0 && settings["lamp"] == 80 && settings["sleep"] == 1)
+do { try await client.adjust("fan", value: 9); fatalError("invalid fan") } catch ADBError.response {}
+let startup = try await client.startup()
+precondition(startup["demo.app/.Receiver"] == false)
+try await client.adjust("fan", value: 2)
+try await client.openPage("update")
 do { _ = try DirectADB.quoted("/sdcard/../data"); fatalError("invalid file") } catch ADBError.response {}
 do { _ = try await client.screenshot(); fatalError("invalid checksum accepted") }
 catch ADBError.response { print("loopback OK") }
@@ -141,6 +148,12 @@ class DirectTest(unittest.TestCase):
                 'reset': (b'exec:pm clear com.android.packageinstaller\0', b'Success\n'),
                 'install': (b'exec:set -C', b'Success\n'),
                 'denied': (b'exec:pm clear com.android.packageinstaller\0', b'Failed\n'),
+                'controls': (b'exec:[', b'fan=00000000\nlamp=00000050\nsleep=1\nEND\n'),
+                'boot': (b'exec:[', b'0=demo.app/.Receiver\nEND\n'),
+                'before': (b'exec:[', b'fan=00000000\nEND\n'),
+                'adjust': (b'exec:[', b'OK'),
+                'after': (b'exec:[', b'fan=00000002\nEND\n'),
+                'page': (b'exec:am start -W -n com.jmgo.update/.HolaUpdateActivity', b'Status: ok\n'),
             }
             for stream, key in enumerate(['capture', 'capture', 'status', 'status', 'video', 'videoHD', *tools, 'capture'], 1):
                 service = self.read('OPEN', stream, 0)
@@ -151,6 +164,8 @@ class DirectTest(unittest.TestCase):
                 if stream == 4:
                     self.send('CLSE', 10, stream - 1)
                 self.send('OKAY', 10, stream)
+                if key == 'adjust':
+                    self.assertIn(b'holatekos_mananger 2 i32 0 i32 112 i32 2 ', service)
                 if key in ('upload', 'install'):
                     self.assertIn(b'/system/bin/busybox head -c 4100', service)
                     self.assertEqual(b'pm install -r' in service, key == 'install')

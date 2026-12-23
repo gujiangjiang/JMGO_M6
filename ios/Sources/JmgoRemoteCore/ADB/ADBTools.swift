@@ -113,4 +113,52 @@ extension DirectADB {
     public func resetInstaller() async throws {
         guard try await text(ADBCommands.resetInstaller) == "Success" else { throw ADBError.response }
     }
+
+    public static var choices: [String: [Int]] { ADBCommands.controls.mapValues { $0.1 } }
+
+    public func projectorSettings() async throws -> [String: Int] {
+        let lines = try await text(ADBCommands.readSettings).components(separatedBy: "\n")
+        guard lines.last == "END" else { throw ADBError.response }
+        var result = [String: Int]()
+        for line in lines {
+            let parts = line.components(separatedBy: "=")
+            if parts.count == 2, ADBCommands.controls[parts[0]] != nil,
+               let value = Int32(parts[1], radix: 16), value >= 0 { result[parts[0]] = Int(value) }
+        }
+        return result
+    }
+
+    public func adjust(_ key: String, value: Int) async throws {
+        guard let (command, values) = ADBCommands.controls[key], values.contains(value),
+              try await projectorSettings()[key] != nil,
+              try await text(command.replacingOccurrences(of: "@value@", with: String(value))) == "OK",
+              try await projectorSettings()[key] == value else { throw ADBError.response }
+    }
+
+    public func openPage(_ key: String) async throws {
+        guard let command = ADBCommands.pages[key],
+              try await text(command).components(separatedBy: "\n").contains("Status: ok") else { throw ADBError.response }
+    }
+
+    public func startup() async throws -> [String: Bool] {
+        let lines = try await text(ADBCommands.bootList).components(separatedBy: "\n")
+        guard lines.last == "END" else { throw ADBError.response }
+        var result = [String: Bool]()
+        for line in lines.dropLast() {
+            let id = String(line.dropFirst(2))
+            guard line.hasPrefix("0=") || line.hasPrefix("1="),
+                  id.range(of: #"\A[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+\z"#, options: .regularExpression) != nil else { throw ADBError.response }
+            if !id.hasPrefix("com.gujiangjiang.jmgocontrol") { result[id] = line.hasPrefix("1=") }
+        }
+        return result
+    }
+
+    public func setStartup(_ id: String, enable: Bool) async throws {
+        guard try await startup()[id] == !enable else { throw ADBError.response }
+        let cmd = ADBCommands.bootChange.replacingOccurrences(of: "@pkg@", with: String(id.prefix { $0 != "/" }))
+            .replacingOccurrences(of: "@component@", with: id)
+            .replacingOccurrences(of: "@action@", with: enable ? "enable" : "disable")
+        guard try await text(cmd).hasSuffix(enable ? "new state: enabled" : "new state: disabled"),
+              try await startup()[id] == enable else { throw ADBError.response }
+    }
 }
