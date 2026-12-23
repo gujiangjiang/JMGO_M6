@@ -33,7 +33,7 @@ struct RemotePadView: View {
                                   expanded: $expanded, sendKey: sendKey)
                         .frame(width: expanded ? geometry.size.width : width,
                                height: expanded ? geometry.size.height : width * 9 / 16)
-                        .clipped()
+                        .clipShape(RoundedRectangle(cornerRadius: expanded ? 0 : ProjectorCard.cornerRadius))
                     if !expanded {
                         if verticalSize == .compact {
                             HStack(alignment: .top) { controls; keypadGrid }

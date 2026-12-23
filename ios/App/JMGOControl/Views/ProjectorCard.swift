@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ProjectorCard: View {
+    static let cornerRadius: CGFloat = 22
     let model: String
     let state: String
     let start: () -> Void
@@ -49,6 +50,6 @@ struct ProjectorCard: View {
                         .frame(height: g.size.height / 3)
                 }.frame(width: g.size.width / 3)
             }
-        }.background(.thinMaterial, in: RoundedRectangle(cornerRadius: 22))
+        }.background(.thinMaterial, in: RoundedRectangle(cornerRadius: Self.cornerRadius))
     }
 }
