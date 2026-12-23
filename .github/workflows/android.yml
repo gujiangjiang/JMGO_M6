@@ -11,13 +11,26 @@ on:
     paths:
       - 'app/**'
   workflow_dispatch:
+    inputs:
+      preview_release:
+        description: '同时构建 iOS 并校验全部发布附件（不发布）'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 jobs:
+  ios:
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/app-v')) || inputs.preview_release
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ios.yml
+
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -100,13 +113,6 @@ jobs:
             /tmp/out/SHA256SUMS.txt
           if-no-files-found: error
 
-      - name: Create Release (tags app-v*)
-        if: startsWith(github.ref, 'refs/tags/app-v')
-        uses: softprops/action-gh-release@v3
-        with:
-          files: /tmp/out/*.apk
-          generate_release_notes: true
-
       - name: Upload error log to ci-err branch
         if: failure()
         continue-on-error: true
@@ -128,3 +134,57 @@ jobs:
           git add err.txt
           git commit -qm "ci error log for ${GITHUB_SHA}"
           git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-err
+
+  release:
+    needs: [build, ios]
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: JMGOControl-${{ needs.build.outputs.version }}
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: JMGOControl-unsigned
+          path: dist
+
+      - name: Verify APKs and IPA, generate SHA256SUMS
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS.txt
+          python3 - <<'PY'
+          import pathlib, plistlib, re, zipfile
+          ipa = pathlib.Path('JMGOControl-unsigned.ipa')
+          with zipfile.ZipFile(ipa) as archive:
+              if archive.testzip() is not None:
+                  raise ValueError('IPA 校验失败')
+              info = plistlib.loads(archive.read('Payload/JMGOControl.app/Info.plist'))
+          version = info['CFBundleShortVersionString']
+          if not re.fullmatch(r'[0-9]+(?:\.[0-9]+){0,2}', version):
+              raise ValueError('iOS 版本号无效')
+          ipa.rename(f'JMGOControl-{version}-unsigned.ipa')
+          PY
+          sha256sum "JMGOControl-$ANDROID_VERSION-standard.apk" "JMGOControl-$ANDROID_VERSION-system.apk" *.ipa > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          cat SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Preview release assets
+        if: inputs.preview_release
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-preview
+          path: dist/
+
+      - name: Publish Android and iOS together
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/app-v')
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --generate-notes --notes 'Android 手机请下载 standard.apk，坚果 M6 投影仪请下载 system.apk。iOS 的 unsigned.ipa 未签名，安装前需自行签名。' \
+            *.apk *.ipa SHA256SUMS.txt

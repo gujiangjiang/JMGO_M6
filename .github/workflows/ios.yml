@@ -13,6 +13,10 @@ on:
       - 'shared/**'
       - '.github/workflows/ios.yml'
   workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   build:
