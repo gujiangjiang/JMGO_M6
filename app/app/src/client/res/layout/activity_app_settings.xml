@@ -47,6 +47,35 @@
                 android:textSize="15sp" />
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/rowPin"
+            android:layout_marginTop="8dp" style="@style/SettingRow">
+
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_agent" />
+
+            <LinearLayout style="@style/SettingRowTexts">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:text="@string/agent_pin_title" />
+
+                <TextView
+                    style="@style/SettingRowSub"
+                    android:text="@string/tb_pin_title" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/pinValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/accent"
+                android:textSize="15sp" />
+        </LinearLayout>
+
         <TextView
             style="@style/SectionLabel"
             android:text="@string/as_about_section" />

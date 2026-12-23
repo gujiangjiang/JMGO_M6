@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import com.gujiangjiang.jmgocontrol.remote.toolbox.showPinPad
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import com.gujiangjiang.jmgocontrol.BuildConfig
@@ -25,6 +26,9 @@ class AppSettingsActivity : BaseActivity() {
         setContentView(b.root)
         prefs = AppPrefs(this)
 
+        b.rowPin.setOnClickListener {
+            showPinPad { pin -> prefs.agentClientPin = pin; render() }
+        }
         b.rowRepo.setOnClickListener { openRepo() }
         b.rowAbout.setOnClickListener { showAboutDialog() }
         b.rowLang.setOnClickListener { showLangDialog() }
@@ -76,6 +80,7 @@ class AppSettingsActivity : BaseActivity() {
     }
 
     private fun render() {
+        b.pinValue.text = if (prefs.agentClientPin.isBlank()) getString(R.string.tb_pin_hint) else "••••••"
         b.versionValue.text = getString(
             R.string.build_info,
             BuildConfig.VERSION_NAME,

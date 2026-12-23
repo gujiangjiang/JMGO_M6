@@ -3,7 +3,9 @@ package com.gujiangjiang.jmgocontrol.remote.status
 import android.os.Bundle
 import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.Button
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.view.Gravity
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
@@ -34,34 +36,68 @@ class StatusActivity : BaseActivity() {
         setContentView(b.root)
         b.title.setText(R.string.remote_status)
         val pad = (14 * resources.displayMetrics.density).toInt()
-        fun row(key: String, title: String, meter: Boolean = false) {
-            val label = TextView(this).apply {
-                textSize = 15f
-                setTextColor(getColor(R.color.text_primary))
-                setPadding(pad, pad, pad, pad)
-                tag = title
-            }
-            labels[key] = label
-            b.container.addView(label)
-            if (meter) {
-                val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
-                bars[key] = bar
-                b.container.addView(bar)
-            }
-        }
-        row("time", "")
-        b.container.addView(Button(this).apply {
-            setText(R.string.retry_adb)
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        b.root.removeView(b.title)
+        header.addView(b.title, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(ImageButton(this).apply {
+            setImageResource(R.drawable.pad_refresh)
+            setBackgroundResource(R.drawable.bg_key)
+            contentDescription = getString(R.string.fs_refresh)
             setOnClickListener {
                 adb?.close(); adb = null
                 failures = 0
                 b.root.removeCallbacks(poll)
+                render(snapshot, getString(R.string.status_checking))
                 refresh()
             }
-        })
+        }, LinearLayout.LayoutParams(pad * 4, pad * 4).apply { marginEnd = pad })
+        b.root.addView(header, 0)
+        fun card() = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_entry)
+            setPadding(pad, pad / 2, pad, pad)
+            b.container.addView(this, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad })
+        }
+        var panel = card()
+        fun row(key: String, title: String, meter: Boolean = false) {
+            val line = LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, pad, 0, pad / 2)
+            }
+            if (title.isNotEmpty()) line.addView(TextView(this).apply {
+                text = title
+                textSize = 14f
+                setTextColor(getColor(R.color.text_secondary))
+            }, LinearLayout.LayoutParams(0, -2, 2f))
+            val label = TextView(this).apply {
+                textSize = if (key == "time") 13f else 15f
+                gravity = if (key == "time") Gravity.START else Gravity.END
+                setTextColor(getColor(if (key == "time") R.color.teal else R.color.text_primary))
+                setTextIsSelectable(!meter && key != "time")
+            }
+            labels[key] = label
+            line.addView(label, LinearLayout.LayoutParams(0, -2, 3f))
+            panel.addView(line)
+            if (meter) {
+                val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
+                bar.progressTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.teal))
+                bars[key] = bar
+                panel.addView(bar, -1, pad)
+            }
+        }
+        row("time", "")
         row("cpu", "CPU", true)
         row("ram", getString(R.string.remote_memory), true)
         row("rom", getString(R.string.remote_storage), true)
+        panel = card()
+        panel.addView(TextView(this).apply {
+            setText(R.string.sys_about)
+            setTextColor(getColor(R.color.text_primary))
+            textSize = 18f
+            setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_projector, 0, 0, 0)
+            compoundDrawablePadding = pad
+            setPadding(0, pad, 0, pad / 2)
+        })
         row("model", getString(R.string.about_model))
         row("ip", "IP")
         row("sn", getString(R.string.about_sn))
@@ -132,7 +168,7 @@ class StatusActivity : BaseActivity() {
                 }
                 else -> if (!data.isNull(key)) data.optString(key) else if (key == "model") prefs.lastRemoteName else "—"
             }
-            label.text = if (key == "time") value else "${label.tag}    $value"
+            label.text = value
         }
     }
 }
