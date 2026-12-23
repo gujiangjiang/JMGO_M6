@@ -18,7 +18,18 @@ final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControlle
     AVPictureInPictureSampleBufferPlaybackDelegate {
     let surface = VideoSurface()
     @Published private(set) var floating = false
-    @Published var message = ""
+    private var dismissMessage: Task<Void, Never>?
+    @Published var message = "" {
+        didSet {
+            dismissMessage?.cancel()
+            guard !message.isEmpty else { return }
+            dismissMessage = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(3))
+                guard !Task.isCancelled else { return }
+                self?.message = ""
+            }
+        }
+    }
     private var controller: AVPictureInPictureController?
     private var audioActive = false
     var playback: ((Bool) -> Void)?
@@ -84,6 +95,7 @@ final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControlle
 
     func pictureInPictureControllerDidStopPictureInPicture(_ controller: AVPictureInPictureController) { releaseAudio() }
     func pictureInPictureController(_ controller: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) {
+        guard floating else { return }
         releaseAudio(); message = "无法启动画中画，请检查系统设置"
     }
     func pictureInPictureController(_ controller: AVPictureInPictureController, setPlaying playing: Bool) { playback?(playing) }
