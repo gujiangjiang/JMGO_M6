@@ -32,6 +32,7 @@ final class RemoteDeviceModel: ObservableObject {
             revision += 1
             checking = false
             connected = false
+            settings.agentClientPin = ""
             session = RemoteSession(ip: "", name: "")
         }
         persist(settings)
@@ -41,15 +42,15 @@ final class RemoteDeviceModel: ObservableObject {
         if !hasDevice, let last = saved.first(where: { $0.ip == settings.lastRemoteIP }) { session = last }
         guard hasDevice else { return }
         checking = true
-        let current = revision
-        let ok = await select(session, settings: settings)
-        if current == revision {
+        let ok = await select(session, settings: settings, restoring: true)
+        if checking {
             checking = false
             if !Task.isCancelled { connected = ok }
         }
     }
 
-    func select(_ target: RemoteSession, settings: SettingsStore) async -> Bool {
+    func select(_ target: RemoteSession, settings: SettingsStore, restoring: Bool = false) async -> Bool {
+        revision += 1
         let current = revision
         let model: String? = await withCheckedContinuation { result in
             AnymoteClient.probe(ip: target.ip) { result.resume(returning: $0) }
@@ -57,10 +58,15 @@ final class RemoteDeviceModel: ObservableObject {
         guard let model, !Task.isCancelled else { return false }
         let identity = await RemoteDiscovery.identify(ip: target.ip)
         guard !Task.isCancelled, revision == current else { return false }
-        revision += 1
-        checking = false
         let name = model.isEmpty ? (identity?.model ?? target.name) : model
-        saved.remember(RemoteSession(ip: target.ip, name: name, sn: identity?.sn ?? target.sn))
+        let reported = identity?.sn ?? ""
+        let next = RemoteSession(ip: target.ip, name: name, sn: reported.isEmpty ? target.sn : reported)
+        // DHCP 将旧地址分配给另一台机器时，不自动切换控制目标。
+        if restoring && !target.sn.isEmpty && !next.sn.isEmpty && target.sn != next.sn { return false }
+        checking = false
+        saved.remember(next)
+        let sameDevice = !session.sn.isEmpty && session.sn == saved[0].sn
+        if !sameDevice && (ip != next.ip || !session.sn.isEmpty) { settings.agentClientPin = "" }
         session = saved[0]
         persist(settings)
         connected = true

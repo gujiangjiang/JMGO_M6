@@ -135,8 +135,11 @@ struct ConnectView: View {
         }
         discovery.onDevice = { item in
             Task { @MainActor in
-                guard scanID == id, scanning, !device.saved.contains(where: { $0.ip == item.ip }) else { return }
-                found.append(RemoteSession(ip: item.ip, name: item.model, sn: item.sn))
+                guard scanID == id, scanning else { return }
+                let result = RemoteSession(ip: item.ip, name: item.model, sn: item.sn)
+                if let old = device.saved.first(where: { $0.ip == item.ip }),
+                   old.sn.isEmpty || result.sn.isEmpty || old.sn == result.sn { return }
+                found.append(result)
             }
         }
         discovery.start()

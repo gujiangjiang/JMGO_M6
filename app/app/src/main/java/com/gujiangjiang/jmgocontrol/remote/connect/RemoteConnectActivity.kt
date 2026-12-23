@@ -99,7 +99,9 @@ class RemoteConnectActivity : BaseActivity() {
         discovery = RemoteDiscovery(this) { dev ->
             runOnUiThread {
                 if (isFinishing || isDestroyed || current != generation) return@runOnUiThread
-                if (prefs.savedDevices.none { it.ip == dev.ip } && devices.none { it.ip == dev.ip }) {
+                val old = prefs.savedDevices.firstOrNull { it.ip == dev.ip }
+                if (old != null && (old.sn.isEmpty() || dev.sn.isEmpty() || old.sn.equals(dev.sn, true))) return@runOnUiThread
+                if (devices.none { it.ip == dev.ip }) {
                     devices.add(dev)
                     adapter.notifyItemInserted(devices.size - 1)
                     refreshStatus()
@@ -155,7 +157,7 @@ class RemoteConnectActivity : BaseActivity() {
                 if (isFinishing || isDestroyed || generation != current) return@runOnUiThread
                 setChecking(false)
                 if (model != null) {
-                    prefs.remember(dev.copy(model = model.ifBlank { identity?.model ?: name }, sn = identity?.sn ?: dev.sn))
+                    prefs.remember(dev.copy(model = model.ifBlank { identity?.model ?: name }, sn = identity?.sn?.ifBlank { dev.sn } ?: dev.sn))
                     setResult(RESULT_OK)
                     finish()
                 } else {

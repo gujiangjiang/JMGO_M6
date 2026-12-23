@@ -180,11 +180,10 @@ class MainActivity : BaseActivity() {
             val identity = if (model != null) RemoteDiscovery.identify(ip) else null
             runOnUiThread {
                 if (!isFinishing && !isDestroyed && current == checkId && ip == prefs.lastRemoteIp) {
-                    deviceReachable = model != null
-                    if (model != null) {
+                    deviceReachable = if (model != null) {
                         val name = model.ifBlank { identity?.model ?: prefs.lastRemoteName }
-                        prefs.remember(RemoteDiscovery.RemoteDevice(ip, name, "", identity?.sn.orEmpty()))
-                    }
+                        prefs.remember(RemoteDiscovery.RemoteDevice(ip, name, "", identity?.sn.orEmpty()), restoring = true)
+                    } else false
                     render()
                 }
             }

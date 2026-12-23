@@ -65,17 +65,25 @@ class AppPrefs(context: Context) {
             }
         }
 
-    fun remember(device: RemoteDevice) {
+    fun remember(device: RemoteDevice, restoring: Boolean = false): Boolean {
         val saved = savedDevices
         val serial = device.sn.trim().uppercase().takeUnless {
             it in listOf("UNKNOWN", "NULL", "N/A", "-") || it.all { c -> c == '0' }
         } ?: saved.firstOrNull { it.ip == device.ip }?.sn.orEmpty()
+        val previous = saved.firstOrNull { it.ip == lastRemoteIp }
+        if (previous != null) {
+            val sameDevice = if (previous.sn.isNotEmpty()) previous.sn == serial else previous.ip == device.ip
+            if (restoring && !sameDevice) return false
+            if (!sameDevice) agentClientPin = ""
+        }
         val others = saved.filterNot { it.ip == device.ip || (serial.isNotEmpty() && it.sn == serial) }
         store(listOf(device.copy(sn = serial)) + others, device.ip, device.model)
+        return true
     }
 
     fun forget(ip: String) {
         val current = ip == lastRemoteIp
+        if (current) agentClientPin = ""
         store(savedDevices.filterNot { it.ip == ip }, if (current) "" else lastRemoteIp, if (current) "" else lastRemoteName)
     }
 
