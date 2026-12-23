@@ -41,7 +41,7 @@
     <string name="adb_upload_confirm">上传到 %1$s 的 %2$s？同名文件不会被覆盖。</string>
     <string name="adb_user">用户应用</string>
     <string name="adb_version">版本</string>
-    <string name="advanced_guide">1. 在投影仪上安装坚果投影管家（server），并连接同一 Wi-Fi。\n2. 在管家中打开「应用设置 → 远程助手服务」，记下 6 位 PIN。\n3. 点下方按钮配对，即可使用亮度等扩展功能。</string>
+    <string name="advanced_guide">1. 在投影仪安装坚果投影管家（server 0.13.0 以上），并连接同一 Wi-Fi。\n2. 在管家中打开「应用设置 → 远程助手服务」，记下 6 位 PIN。\n3. 配对后可打开管家页面。调节亮度和风扇请前往「工具箱 → 投影仪设置」。</string>
     <string name="advanced_settings">高级设置</string>
     <string name="agent_pin_title">远程助手 PIN</string>
     <string name="app_name">坚果遥控</string>
@@ -125,6 +125,7 @@
     <string name="live_title">画面同步</string>
     <string name="live_unlock">解锁</string>
     <string name="live_wait">正在连接，请在投影仪上确认调试授权…</string>
+    <string name="m6_agent_note">在投影仪上打开管家页面，返回遥控面板继续操作。画面调整使用管家的回退保护。需要 0.13.0 或更高版本。</string>
     <string name="m6_boot">开机自启动</string>
     <string name="m6_boot_note">仅列出用户应用的开机广播接收器。更改可能影响同一组件处理的其他事件。</string>
     <string name="m6_cast">坚果同屏</string>
@@ -133,6 +134,7 @@
     <string name="m6_dock">插入底座时启动屏保</string>
     <string name="m6_dream">Android 屏幕保护</string>
     <string name="m6_failed">设备不支持、操作被拒绝或未能确认结果，请刷新核对。</string>
+    <string name="m6_general">图像、投影方式与信号源</string>
     <string name="m6_keyboard">输入法</string>
     <string name="m6_language">系统语言</string>
     <string name="m6_launcher">坚果设置 · 主题壁纸与屏保主题</string>
@@ -141,6 +143,7 @@
     <string name="m6_pages">在投影仪上打开</string>
     <string name="m6_pages_note">返回遥控面板继续操作。切换网络会断开连接；升级需在投影仪确认。蓝牙配对依赖系统蓝牙服务。</string>
     <string name="m6_pair">蓝牙配件配对</string>
+    <string name="m6_picture">变焦、手动梯形与画面比例</string>
     <string name="m6_read">直调适用于 M6 1.0.53，写入后会回读。亮度最低可选 8。</string>
     <string name="m6_sleep">休眠时启动屏保</string>
     <string name="m6_sound">声音模式</string>
@@ -188,14 +191,15 @@
     <string name="status_offline">未连接</string>
     <string name="status_unlock">请解锁手机后刷新</string>
     <string name="sys_about">关于设备</string>
+    <string name="sys_bluetooth">蓝牙</string>
+    <string name="sys_clean">一键清理</string>
     <string name="sys_fan">风扇管理</string>
+    <string name="sys_power">电源管理</string>
     <string name="sys_update">系统升级</string>
     <string name="sys_wifi">无线网络</string>
     <string name="tb_brightness">光机亮度</string>
-    <string name="tb_brightness_set">亮度已设置为 %1$d</string>
     <string name="tb_connecting">连接中…</string>
     <string name="tb_device_line">%1$s · %2$s</string>
-    <string name="tb_fail">失败：%1$s</string>
     <string name="tb_files">远程文件管理</string>
     <string name="tb_files_sub">浏览投影仪文件、上传与下载</string>
     <string name="tb_need_pin">需要 PIN</string>
@@ -207,7 +211,6 @@
     <string name="tb_pkgreset">重置安装数量限制</string>
     <string name="tb_pkgreset_msg">将清除系统包安装器（com.android.packageinstaller）的应用数据，用于重置安装数量计数。投影仪上已安装的应用不受影响。确定继续吗？</string>
     <string name="tb_pkgreset_sub">清除系统安装器记录，解除约 10 个应用的安装数量限制</string>
-    <string name="tb_ready">已连接</string>
     <string name="tb_screenshot">截取投影仪画面</string>
     <string name="tb_screenshot_sub">保存投影仪当前屏幕截图到手机</string>
     <string name="tb_shot_preview">投影仪屏幕截图</string>

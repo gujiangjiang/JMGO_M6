@@ -59,20 +59,10 @@ struct ToolboxView: View {
 struct AdvancedSettingsView: View {
     @EnvironmentObject private var device: RemoteDeviceModel
     @EnvironmentObject private var settings: SettingsStore
-    @State private var maxBright = 100
-    @State private var floorBright = 8
-    @State private var brightness: Double = 8
     @State private var statusText = ""
     @State private var assistantReady = false
     @State private var connecting = false
     @State private var showPinInput = false
-    private static let luminance: CommandCode? = {
-        let codes = CommandCodes()
-        guard let url = Bundle.main.url(forResource: "commands", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              (try? codes.load(jsonData: data)) != nil else { return nil }
-        return codes.commands["LUMINANCE"]
-    }()
 
     private var client: AgentClient {
         device.session.client(pin: settings.agentClientPin)
@@ -83,11 +73,13 @@ struct AdvancedSettingsView: View {
             VStack(spacing: Design.pad) {
                 statusHeader
                 if assistantReady {
-                    if let command = Self.luminance {
-                        brightnessCard(command)
-                    } else {
-                        Text(L("missing_command"))
-                    }
+                    Text(L("m6_agent_note")).font(.footnote).foregroundStyle(.secondary)
+                    page("general", L("m6_general"))
+                    page("advanced", L("m6_picture"))
+                    page("bluetooth", L("sys_bluetooth"))
+                    page("power", L("sys_power"))
+                    page("clean", L("sys_clean"))
+                    page("device", L("sys_about"))
                 } else {
                     Text(L("advanced_guide")).lineSpacing(6).padding().glassCard()
                     Button(L("assistant_connect"), action: refreshInfo).buttonStyle(.glass).disabled(connecting)
@@ -114,20 +106,17 @@ struct AdvancedSettingsView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func brightnessCard(_ command: CommandCode) -> some View {
-        VStack(spacing: Design.padSmall) {
-            HStack {
-                Text(L("tb_brightness")).font(Design.headline)
-                Spacer()
-                Text("\(Int(brightness))").font(Design.headline).foregroundStyle(Design.accent)
+    private func page(_ key: String, _ title: String) -> some View {
+        Button(title) {
+            connecting = true; statusText = L("tb_working")
+            client.post("/settings/open?page=\(key)", body: Data(), timeout: 10) { result in
+                Task { @MainActor in
+                    connecting = false
+                    statusText = result.ok && result.json()?["ok"] as? Bool == true ? L("adb_done") : L("m6_failed")
+                    if result.code == 403 { assistantReady = false; showPinInput = true }
+                }
             }
-            Slider(value: $brightness, in: Double(floorBright)...Double(maxBright), step: 1) { editing in
-                if !editing { setBrightness(Int(brightness), command: command) }
-            }
-            .tint(Design.accent)
-        }
-        .padding(Design.pad)
-        .glassCard()
+        }.buttonStyle(.glass).disabled(connecting)
     }
 
     // MARK: 网络
@@ -145,23 +134,13 @@ struct AdvancedSettingsView: View {
                     return
                 }
                 guard info.ok, let j = info.json() else { statusText = L("read_error"); return }
-                maxBright = max(1, j["brightnessMax"] as? Int ?? 100)
-                floorBright = min(maxBright / 2, j["brightnessFloor"] as? Int ?? 8)
-                let cur = j["brightness"] as? Int ?? floorBright
-                brightness = Double(cur)
+                guard j["settingsPages"] as? Bool == true else { statusText = L("m6_agent_note"); return }
                 assistantReady = true
                 statusText = L("tb_ready")
             }
         }
     }
 
-    private func setBrightness(_ v: Int, command: CommandCode) {
-        client.get("/settings/set?service=\(command.service)&cmd=\(command.code)&value=\(v)") { r in
-            Task { @MainActor in
-                statusText = r.ok ? L("tb_brightness_set", v) : (r.error ?? L("set_error"))
-            }
-        }
-    }
 
 }
 

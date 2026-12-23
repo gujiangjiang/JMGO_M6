@@ -50,41 +50,14 @@
             android:textColor="@color/text_primary" android:textSize="16sp" android:lineSpacingExtra="4dp" android:padding="16dp" />
         <Button android:id="@+id/connectAssistant" android:text="@string/connect_assistant"
             android:layout_width="match_parent" android:layout_height="wrap_content" />
-        <LinearLayout android:id="@+id/brightnessCard"
+        <LinearLayout android:id="@+id/pages"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:background="@drawable/bg_entry"
             android:orientation="vertical"
-            android:padding="14dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/tb_brightness"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:id="@+id/tbBrightValue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/accent"
-                    android:textSize="15sp" />
-            </LinearLayout>
-
-            <SeekBar
-                android:id="@+id/tbBright"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
-        </LinearLayout>
+            android:visibility="gone"
+            android:padding="14dp" />
 
         <TextView
             android:id="@+id/tbStatus"

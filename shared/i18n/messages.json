@@ -238,8 +238,8 @@
     "zh": "版本"
   },
   "advanced_guide": {
-    "en": "1. Install JMGO Projector Manager (server) on the projector and join the same Wi-Fi.\n2. Open App settings → Remote assistant service on the projector and note the six-digit PIN.\n3. Pair below to access brightness and other advanced controls.",
-    "zh": "1. 在投影仪上安装坚果投影管家（server），并连接同一 Wi-Fi。\n2. 在管家中打开「应用设置 → 远程助手服务」，记下 6 位 PIN。\n3. 点下方按钮配对，即可使用亮度等扩展功能。"
+    "en": "1. Install JMGO Projector Manager (server 0.13.0+) on the projector and join the same Wi-Fi.\n2. Open App settings → Remote assistant service and note the six-digit PIN.\n3. Pair to open Manager pages. For brightness and fan controls use Toolbox → Projector settings.",
+    "zh": "1. 在投影仪安装坚果投影管家（server 0.13.0 以上），并连接同一 Wi-Fi。\n2. 在管家中打开「应用设置 → 远程助手服务」，记下 6 位 PIN。\n3. 配对后可打开管家页面。调节亮度和风扇请前往「工具箱 → 投影仪设置」。"
   },
   "advanced_settings": {
     "en": "Advanced settings",

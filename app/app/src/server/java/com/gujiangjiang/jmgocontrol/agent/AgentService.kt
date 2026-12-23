@@ -22,6 +22,11 @@ import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.holatek.HolatekApi
 import com.gujiangjiang.jmgocontrol.holatek.HolatekCmd
 import com.gujiangjiang.jmgocontrol.home.MainActivity
+import com.gujiangjiang.jmgocontrol.settings.LocalSettingsActivity
+import com.gujiangjiang.jmgocontrol.settings.system.bluetooth.BluetoothSettingsActivity
+import com.gujiangjiang.jmgocontrol.settings.system.clean.CleanSettingsActivity
+import com.gujiangjiang.jmgocontrol.settings.system.device.AboutDeviceActivity
+import com.gujiangjiang.jmgocontrol.settings.system.power.PowerSettingsActivity
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedOutputStream
@@ -169,6 +174,7 @@ class AgentService : Service() {
         }
         return when (req.path) {
             "/info" -> json(buildInfo(prefs))
+            "/settings/open" -> openSettings(req)
             "/status" -> json(stats.snapshot())
             "/settings/get" -> {
                 val svc = req.query["service"]?.toIntOrNull() ?: 0
@@ -213,6 +219,7 @@ class AgentService : Service() {
             put("app", "jmgo-control")
             put("api", API_VERSION)
             put("appVersion", BuildConfig.VERSION_NAME)
+            put("settingsPages", true)
             put("model", Build.MODEL)
             put("android", Build.VERSION.RELEASE)
             put("port", PORT)
@@ -363,6 +370,27 @@ class AgentService : Service() {
         } catch (t: Throwable) {
             "exec_failed: " + (t.message ?: t.javaClass.simpleName)
         }
+    }
+
+    // 仅允许 PIN 鉴权后的客户端打开指定本机页面。操作仍由用户在投影仪上确认。
+    private fun openSettings(req: HttpRequest): HttpResponse {
+        if (req.method != "POST") return HttpResponse().apply { code = 405 }
+        val page = req.query["page"]
+        val target = when (page) {
+            "general", "advanced" -> LocalSettingsActivity::class.java
+            "bluetooth" -> BluetoothSettingsActivity::class.java
+            "clean" -> CleanSettingsActivity::class.java
+            "device" -> AboutDeviceActivity::class.java
+            "power" -> PowerSettingsActivity::class.java
+            else -> return HttpResponse().apply { code = 400 }
+        }
+        val launched = runCatching {
+            startActivity(Intent(this, target).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (page == "general" || page == "advanced") putExtra(LocalSettingsActivity.EXTRA_PAGE, page)
+            })
+        }.isSuccess
+        return json(JSONObject().put("ok", launched))
     }
 
     private fun json(o: JSONObject): HttpResponse = HttpResponse().apply { json(o.toString()) }
