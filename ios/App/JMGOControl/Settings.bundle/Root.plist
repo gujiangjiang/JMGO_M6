@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>PreferenceSpecifiers</key>
+    <array>
+        <dict>
+            <key>Type</key><string>PSGroupSpecifier</string>
+            <key>Title</key><string>遥控器</string>
+            <key>FooterText</key><string>搜索和连接投影仪需要本地网络权限。若没有“本地网络”开关，请连接 Wi-Fi，返回坚果遥控点“重新搜索”，也可在“设置 → 隐私与安全性 → 本地网络”中检查。</string>
+        </dict>
+        <dict>
+            <key>Type</key><string>PSMultiValueSpecifier</string>
+            <key>Title</key><string>操作方式</string>
+            <key>Key</key><string>padMode</string>
+            <key>DefaultValue</key><integer>0</integer>
+            <key>Titles</key><array><string>方向键</string><string>触控板</string><string>鼠标</string></array>
+            <key>Values</key><array><integer>0</integer><integer>1</integer><integer>2</integer></array>
+        </dict>
+    </array>
+</dict>
+</plist>

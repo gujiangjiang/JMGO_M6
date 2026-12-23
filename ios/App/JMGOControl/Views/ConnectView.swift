@@ -41,6 +41,8 @@ struct ConnectView: View {
                         Text("未发现其他设备。请确认连接到同一 Wi-Fi，或手动输入投影仪 IP。")
                     }
                     if policyDenied || (!scanning && found.isEmpty) {
+                        Text("若应用设置中没有权限开关，请查看“设置 → 隐私与安全性 → 本地网络”。若列表中没有坚果遥控，请连接 Wi-Fi 后重新搜索，或输入投影仪 IP 连接。")
+                            .font(.footnote).foregroundStyle(.secondary)
                         Button("前往设置") {
                             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                         }
@@ -99,6 +101,7 @@ struct ConnectView: View {
         policyDenied = false
         broadcastError = nil
         found.removeAll()
+        requestLocalNetworkAccess()
         // 指定服务的 Bonjour 浏览可触发本地网络授权，不依赖原始 UDP 广播能力。
         // M6 仍通过专有的 9101 应答识别，不能把 browser.ready 当作授权成功。
         let browser = NWBrowser(for: .bonjour(type: "_anymote._tcp", domain: "local."), using: .tcp)
