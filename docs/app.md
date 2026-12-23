@@ -5,17 +5,16 @@ Android 手机安装 `client`，投影仪安装 `server`。两份 APK 分别编�
 ## 1. 功能总览
 
 ### server（投影仪端）
-- **一般设置**：光机亮度（0–100，带最低亮度阈值保护）、对比度、图像模式、自动梯形校正、
+- **一般设置**：M6 1.0.53 光机亮度（自动、低、中、高）、对比度、图像模式、自动梯形校正、
   投影方式（正投/吊装/背投/吊装背投）、开机自动对焦、声音模式、媒体音量/静音、信号源、
-  定时关机、一键自动校正/对焦。
+  定时关机、一键自动校正/对焦。这里列出 `SettingsPages.kt` 的通用入口，M6 不支持电子调焦。
 - **高级设置**：数码变焦、手动梯形校正、画面比例、开机默认信号源、SPDIF、声音输出通道、
   低功耗模式、蓝牙工作模式（只读）。
 - **系统设置**（对齐官方桌面设置项，见 [settings-inventory.md](settings-inventory.md)）：
   - **无线网络**：开关、扫描附近 Wi-Fi、连接/保存、添加网络（标准 `WifiManager`）；
   - **蓝牙**：开关、扫描、配对（`BluetoothAdapter` + `createBond`）；
-  - **系统升级**：检查更新、打开官方 `com.jmgo.update` 在线/本地升级、还原出厂
-    （`com.jmgo.systemapi.SettingService` 事务码 7/8/2，见 [settings-inventory.md](settings-inventory.md) §4）；
-  - **一键清理**：清理系统内存、应用缓存、无用安装包（事务码 42/33/34/35）；
+  - **系统升级**：检查更新、打开官方 `HolaUpdateActivity`、还原出厂（事务码 7、2）。管家未直接调用事务 8 刷包；本地升级需从官方页面进入；
+  - **一键清理**：查询缓存与待清理信息（34/35），清理任务与应用缓存（42/33）。`CleanSettingsActivity` 未单独删除安装包；
   - **风扇管理**：自动档 / 1 档 / 2 档 / 3 档（`get/set(0,112)`）；
   - **语言和输入法**：系统语言（中文简/繁、英文）与默认输入法（事务码 1/9）；
   - **电源管理**：仅关闭光源（`set(0,120/121,0)`）、重启、关机（事务码 20/12）；
@@ -27,9 +26,10 @@ Android 手机安装 `client`，投影仪安装 `server`。两份 APK 分别编�
     DLP/MCU 版本、SN、电池电量、供电状态。
   - **每一项操作前都有高风险二次确认**。
 - **安全机制**：
-  - 光机亮度永不写 0（最低亮度阈值可在应用设置中调整，默认 8）；
+  - M6 1.0.53 写入亮度 `0` 表示自动；值 `4` 为用户模式，仅识别。其他版本 M6 只读，非 M6 的滑条才使用最低亮度保护（`LocalSettingsActivity.build`）；
   - 可能导致黑屏/画面异常的设置（投影方式、梯形、信号源、画面比例、数码变焦、低功耗等）
-    应用后弹出 **15 秒倒计时确认框**，超时不确认自动恢复原值。
+    在管家本机页面应用后弹出 **15 秒倒计时确认框**，超时尝试恢复原值。此机制不覆盖手机工具箱的 ADB 写入。
+- **投影仪首页**：`server` 的 `home/MainActivity` 显示存储空间与助手开关状态。
 
 ### client（手机端）
 - **连接设备**：UDP 9101 局域网自动发现 + 手动 IP 直连，保存多台投影仪。
@@ -42,7 +42,8 @@ Android 手机安装 `client`，投影仪安装 `server`。两份 APK 分别编�
 - **外观**：应用设置可选择跟随系统、浅色或深色，见 `Appearance.kt` 和 `JMGOControlApp.swift`。
 
 - **遥控与画面**：在方向键、触控板、鼠标间切换，支持全屏遥控、画中画和状态刷新。详见[操作和真机验收](remote-preview.md)。
-- **投影仪首页**：`server` 的 `home/MainActivity` 显示存储空间与助手开关状态，按屏幕宽度排列可用遥控器聚焦的管理卡片。
+- **投影仪设置**：工具箱直连 ADB，可在 M6 1.0.53 调整亮度、风扇、声音、开机信号源、系统屏保及第三方开机接收器。具体范围见[功能对照](settings-inventory.md)。
+- **高级设置**：管家 0.13.0+ 的 `/info` 返回 `settingsPages` 能力，PIN 鉴权后通过 `POST /settings/open?page=...` 在投影仪打开对应页面，再用手机遥控。
 
 ## 2. 安装与使用
 
@@ -52,7 +53,7 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 
 | 文件 | 用途 | 说明 |
 |---|---|---|
-| `JMGOControl-x.y.z-server.apk` | **投影仪**（本机管理 + 远程助手） | 声明系统级权限；在投影仪上与平台证书匹配 → 授予 INSTALL_PACKAGES、截屏、注入按键等 |
+| `JMGOControl-x.y.z-server.apk` | **投影仪**（本机管理 + 远程助手） | 声明系统级权限，实际授权取决于系统签名和策略 |
 | `JMGOControl-x.y.z-client.apk` | **手机**（客户端） | 不含系统级权限声明；普通 App |
 
 > 从 0.12.0 起，`client` 保留 `com.gujiangjiang.jmgocontrol`，`server` 使用 `com.gujiangjiang.jmgocontrol.server`（见 `app/app/build.gradle`），两者可共存。新服务端不会覆盖旧包或迁移偏好。升级前关闭旧版远程助手，避免端口冲突，再打开青蓝色图标的新版管家，重新设置并配对。
@@ -60,7 +61,7 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 ### 2.2 安装
 
 1. 从 Releases 或 Actions 构件下载 APK；
-2. 投影仪：U 盘拷贝后用文件管理器安装（或 `adb install -r JMGOControl-x.y.z-server.apk`）；
+2. 仅需本机管理或手机高级设置时，在投影仪安装 `server`（U 盘或手机工具箱安装 APK）；
 3. 手机：直接安装 `client` 变体；
 4. 在手机端搜索设备或输入投影仪 IP；
 5. 如需高级设置，投影仪端进入 应用设置 → 开启「远程助手服务」，记下 PIN；
@@ -68,16 +69,15 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 
 ### 2.3 权限说明
 
-- 投影仪首次打开管家会请求存储权限（远程文件管理/APK 推送需要）；
-- `server` 变体额外声明：INSTALL_PACKAGES、READ_FRAME_BUFFER、INJECT_EVENTS、
-  WRITE_SECURE_SETTINGS、REBOOT 等（平台签名自动授予，无需手动授权）；
+- 投影仪首次打开管家会请求存储权限。手机工具箱的文件传输、安装和重置单独使用 ADB 授权；
+- `server` 额外声明 INSTALL_PACKAGES、READ_FRAME_BUFFER、INJECT_EVENTS、WRITE_SECURE_SETTINGS、REBOOT 等，声明不代表已获授权；
 - 远程助手无云端依赖，仅在局域网内使用 PIN 鉴权；请勿在不受信任的网络中开启。
 
 ## 3. 构建
 
-- 本机无 Android 环境也可构建：推送到 `main`（改动 `app/**`）自动触发
+- 推送到 `main` 且改动 `app/**`、`shared/i18n/**`、`shared/artwork/**` 或 Android 工作流时自动触发
   [Build APK](../.github/workflows/android.yml) 工作流；
-- **双端发布**：确认两端版本号后，从已推送的提交创建新标签并推送（例如 `git tag app-v0.11.0`，再执行 `git push origin app-v0.11.0`）。无需提前在网页创建 Release；
+- **双端发布**：核对两端独立版本后推送新的 `app-v<Android 版本>` 标签；无需提前创建 Release；
 - [Build APK](../.github/workflows/android.yml) 的 `ios` 任务调用 [iOS Core](../.github/workflows/ios.yml)，与 Android 并行构建同一标签。两端成功后，`release` 任务校验产物并创建 GitHub Release，附上 `client.apk`、`server.apk`、按 iOS 实际版本命名的 `unsigned.ipa` 和 `SHA256SUMS.txt`。IPA 安装前需自行签名；
 - **发布演练**：在 Actions → Build APK → Run workflow 勾选 `preview_release`，或执行 `gh workflow run android.yml --ref main -f preview_release=true`。成功后可下载 `release-preview` 核对四个附件，不会创建标签或发布版本；
 - 工作流会拉取 AOSP 公开 testkey 并与仓库内 `artifacts/certs/testkey.x509.pem`
@@ -101,9 +101,9 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 | 功能 | 依据 |
 |---|---|
 | 本机设置读写 | `android.app.HolatekOSManager` 反射（[settings-api.md](settings-api.md)） |
-| 命令码/取值 | 实测命令表（[holatek-commands.txt](../artifacts/settings/holatek-commands.txt)） |
+| 命令码/取值 | [框架字段记录](../artifacts/settings/holatek-commands.txt)、[固件与读数核对](settings-api.md)；双端 ADB 命令由 `tools/render_adb_tools.py` 生成 |
 | 遥控协议 | Anymote（UDP 9101 发现 + TCP 9005，protobuf length-delimited，[remote-control.md](remote-control.md)） |
-| 远程助手 | 自研 HTTP（9399，PIN 鉴权）+ UDP 9188 发现；截屏走 `SurfaceControl.screenshot`（系统权限） |
+| 远程助手 | HTTP 9399（PIN 鉴权）和 UDP 9188 发现；手机画面与截图走 ADB，独立于助手的 `/screenshot` 接口 |
 | 重置安装限制 | `pm clear com.android.packageinstaller`（[install-limit.md](install-limit.md)） |
 
 ## 5. 常见问题（FAQ）
@@ -134,12 +134,10 @@ v0.2.5 修复了另一个真正导致“能发现、能收 sysconfig、但所有
 两端默认跟随系统，手动选择会保存在本机。Android 使用 `AppCompatDelegate` 和 `LocaleHelper`；iOS 使用 `@AppStorage("language")`。投影仪的系统语言另在系统设置中调整。
 
 **Q5：在哪里打开实验室？**
-在投影仪的 `server` 端解锁后，从管理首页进入。手机端不提供本机硬件设置。
+在投影仪的 `server` 端解锁后，从管理首页进入。手机高级设置不提供实验室入口。
 
 **Q6：界面版本与适配？**
-投影仪官方最后固件为 Android 7.0（API 24）；应用 minSdk 已降至 23（Android 6.0），
-兼容更早批次的设备。布局针对手机竖屏与投影仪/平板横屏分别优化：横屏/宽屏下
-主页、设备列表、文件列表自动变为双栏，遥控面板为左侧触控板+D-pad、右侧功能键的双窗格。
+本仓库核对的 M6 1.0.53 为 Android 7.0（API 24）。Android 应用最低 API 23，固件专用功能另有型号和版本限制。iOS App 最低 iOS 26。
 
 ## 6. 风险与限制
 
@@ -147,5 +145,4 @@ v0.2.5 修复了另一个真正导致“能发现、能收 sysconfig、但所有
 - 部分未实测命令（画面比例枚举序、定时关机单位等）以真机读回值为准，文档中已标注；
 - 遥控面板的「对焦±」按投影仪能力自适应：连接后根据 sysconfig.device（ro.product.device）
   按设备端 `isSupportFocus()` 同一套判据判定（JmGo M6 / mt5863 等不支持电子调焦），
-  不支持时按钮置灰，点击拦截并提示「该投影仪不支持电子调焦」；其它坚果投影仪默认保留可用。
-  「一键3D」「坚果键」「静音」等已验证可用（见 remote-control.md §4）。
+  已知不支持的机型隐藏按键，未知机型保留按键。参见 `RemotePadActivity.updateFocusButtons` 和 iOS `RemotePadView`。
