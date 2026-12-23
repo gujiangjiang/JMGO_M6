@@ -41,9 +41,13 @@ for _ in 0..<2 {
 var stats = ADBStats()
 let first = stats.sample(try await client.statistics())
 precondition(first["cpuState"] as? String == "sampling")
-let second = stats.sample(try await client.statistics())
+let second = stats.sample(try await client.statistics(), preserving: first)
+precondition(second["cpuState"] == nil)
 precondition(second["cpuPercent"] as? Int == 25 && second["model"] as? String == "M6")
 precondition(second["ramUsed"] as? Int64 == 716800 && second["romUsed"] as? Int64 == 819200)
+precondition(ProjectorDisplay("init=1280x720 cur=720x1280 app=720x1200")?.videoSize(hd: true) == "720x1280")
+precondition(ProjectorDisplay("cur=1024x768")?.videoSize(hd: false) == "720x540")
+precondition(ProjectorDisplay("cur=0x100") == nil)
 for hd in [false, true] {
     let decoder = LiveDecoder { precondition($0.width == 96 && $0.height == 64) }
     try await client.streamVideo(hd: hd, consume: decoder.append)
@@ -116,6 +120,8 @@ class DirectTest(unittest.TestCase):
             self.send('CNXN', 0x01000000, 4096, b'device::\0')
             for stream, key in enumerate(['capture', 'capture', 'status', 'status', 'video', 'videoHD', 'capture'], 1):
                 self.assertEqual(self.read('OPEN', stream, 0), SPEC[key].encode() + b'\0')
+                if stream == 4:
+                    self.send('CLSE', 10, stream - 1)
                 self.send('OKAY', 10, stream)
                 if stream == 7:
                     self.send('WRTE', 10, stream, PNG, corrupt=True)

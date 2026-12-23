@@ -3,6 +3,27 @@ import Darwin
 
 public enum ADBError: Error { case connection, identity, authorization, response }
 
+public struct ProjectorDisplay: Equatable, Sendable {
+    let width: Int
+    let height: Int
+
+    init?(_ report: String) {
+        // Android 7 WindowManager 的 cur= 已包含旋转和分辨率覆盖。
+        guard let field = report.split(whereSeparator: \.isWhitespace).first(where: { $0.hasPrefix("cur=") }) else { return nil }
+        let pair = field.dropFirst(4).split(separator: "x")
+        guard pair.count == 2, let w = Int(pair[0]), let h = Int(pair[1]),
+              (64...16384).contains(w), (64...16384).contains(h), max(w,h) <= 4 * min(w,h) else { return nil }
+        width = w; height = h
+    }
+
+    func videoSize(hd: Bool) -> String {
+        let scale = min(Double(hd ? 1280 : 960) / Double(max(width, height)),
+                        Double(hd ? 720 : 540) / Double(min(width, height)))
+        func even(_ n: Int) -> Int { 2 * Int((Double(n) * scale / 2).rounded()) }
+        return "\(even(width))x\(even(height))"
+    }
+}
+
 extension Data {
     init(words: [UInt32]) { self = words.map(\.littleEndian).withUnsafeBytes { Data($0) } }
     func word(_ offset: Int) -> UInt32 {
@@ -34,8 +55,16 @@ public final class DirectADB: @unchecked Sendable {
 
     public func screenshot() async throws -> Data { try await request(Self.capture) }
     public func statistics() async throws -> String { String(decoding: try await request(Self.status), as: UTF8.self) }
-    public func streamVideo(hd: Bool, consume: @escaping (Data) throws -> Void) async throws {
-        _ = try await request(hd ? Self.videoHD : Self.video, consume: consume)
+    public func displaySize() async throws -> ProjectorDisplay? {
+        let report = try await request("exec:dumpsys window displays | grep -m 1 'cur=' || echo unknown")
+        return ProjectorDisplay(String(decoding: report, as: UTF8.self))
+    }
+    public func streamVideo(hd: Bool, display: ProjectorDisplay? = nil, consume: @escaping (Data) throws -> Void) async throws {
+        var command = hd ? Self.videoHD : Self.video
+        if let display {
+            command = command.replacingOccurrences(of: hd ? "1280x720" : "960x540", with: display.videoSize(hd: hd))
+        }
+        _ = try await request(command, consume: consume)
     }
     private func request(_ name: String, consume: ((Data) throws -> Void)? = nil) async throws -> Data {
         try await withTaskCancellationHandler(operation: {

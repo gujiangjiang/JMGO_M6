@@ -76,7 +76,7 @@ final class LiveDecoder {
         }
         guard status == noErr, let format else { throw ADBError.response }
         let size = CMVideoFormatDescriptionGetDimensions(format)
-        guard size.width > 0, size.height > 0, size.width <= 1920, size.height <= 1080,
+        guard size.width > 0, size.height > 0, max(size.width, size.height) <= 1920, min(size.width, size.height) <= 1080,
               VTDecompressionSessionCreate(allocator: nil, formatDescription: format,
                   decoderSpecification: nil, imageBufferAttributes: nil, outputCallback: nil,
                   decompressionSessionOut: &decoder) == noErr, let decoder else { throw ADBError.response }
@@ -113,13 +113,13 @@ final class LiveDecoder {
 }
 
 extension DirectADB {
-    public func frames(hd: Bool) -> AsyncThrowingStream<CGImage, Error> {
+    public func frames(hd: Bool, display: ProjectorDisplay? = nil) -> AsyncThrowingStream<CGImage, Error> {
         AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { output in
             let worker = Task {
                 do {
                     while !Task.isCancelled {
                         let decoder = LiveDecoder { output.yield($0) }
-                        try await streamVideo(hd: hd, consume: decoder.append)
+                        try await streamVideo(hd: hd, display: display, consume: decoder.append)
                         try decoder.finish()
                         guard decoder.count >= 2 else { throw ADBError.response }
                     }
