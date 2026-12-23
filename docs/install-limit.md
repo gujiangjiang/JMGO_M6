@@ -23,7 +23,7 @@
 主 Activity 为 `.HolatekPackageInstallerActivity`，代码被预编译进
 `/priv-app/PackageInstaller/oat/arm64/PackageInstaller.odex`（APK 内无 classes.dex）。
 
-### 2.2 限制逻辑（反汇编 ODEK 内嵌 DEX）
+### 2.2 限制逻辑（反汇编 ODEX 内嵌 DEX）
 
 `HolatekPackageInstallerActivity.processPackageUri`：
 
@@ -69,13 +69,13 @@ boolean canInstallApp(...) {
 | 事实 | 说明 |
 |---|---|
 | 阈值 | **10 个**（`const/16 v9, 10`）|
-| 计数来源 | 安装器自己的 SharedPreferences：实机（Android 7.0，1.0.53）读取的是 **`/data/user_de/0/com.android.packageinstaller/shared_prefs/apps.xml`**（设备加密 de 存储），键 `list`（逗号分隔包名）。等价路径 `/data/data/com.android.packageinstaller/shared_prefs/apps.xml` 写了**不生效**（安装器不读） |
+| 计数来源 | 安装器自己的 SharedPreferences：实机（Android 7.0，1.0.53）读取的是 **`/data/user_de/0/com.android.packageinstaller/shared_prefs/apps.xml`**（设备加密 de 存储），键 `list`（逗号分隔包名）。另一存储路径 `/data/data/com.android.packageinstaller/shared_prefs/apps.xml` 写了**不生效**（安装器不读） |
 | 更新不受限 | 包名已在列表中（`alreadyListed`）时直接放行 |
 | 计数会自清理 | 每次检查会把已卸载的包名从列表剔除 |
 | 为什么 adb 能突破 | 限制只写在 **系统安装器 UI** 的代码里；`adb install` 走 `pm`/PackageManagerService，不经过此 Activity |
 | 编译器行为 | odex 头 key-value 存有 `compiler-filter=speed` → 运行时执行**.text 中的 AArch64 编译代码**，而非解释 dex |
 
-### 2.3 编译代码中的检查点（ODEK）
+### 2.3 编译代码中的检查点（ODEX）
 
 `processPackageUri` 编译后：
 
@@ -89,18 +89,11 @@ boolean canInstallApp(...) {
 `canInstallApp` 全 dex 中**仅此一处调用**（已全量扫描 invoke 指令确认），
 即：这是 UI 安装路径上唯一的限制闸门。
 
-## 3. 临时绕过（免刷机）
+## 3. 手机工具箱（免刷机）
 
-adb 可用（userdebug 出厂即授权）时，清空安装器数据即可将计数归零：
+在投影仪确认手机的网络 ADB 授权。M6 1.0.53 上，Android 和 iOS 均可通过「工具箱 → 应用管理」安装 APK，或单独选择「重置安装数量限制」。两项均无需 root，也无需安装管家或开启助手。实现见 `AdbTool.kt`、`ADBTools.swift` 和 [命令生成器](../tools/render_adb_tools.py)。
 
-```bash
-adb root
-adb shell pm clear com.android.packageinstaller        # 方式 A：整数据清除
-# 或只删计数文件（root，注意实际是 de 存储路径）：
-adb shell rm -f /data/user_de/0/com.android.packageinstaller/shared_prefs/apps.xml
-```
-
-之后可继续装 10 个；再满时重复。注意：`pm clear` 会强制停止安装器（无副作用，安装器本身无持久状态）。
+重置将停止 `com.android.packageinstaller` 并清除它的全部应用数据，包括计数和偏好。先核对设备和操作提示，避免在安装过程中执行。重置后限制逻辑仍在，计数可能再次达到上限。
 
 ## 4. 永久修复（已在本仓库验证）
 
@@ -138,9 +131,7 @@ python3 tools/verify_ota.py update_jmgo_mod.zip artifacts/certs/testkey.x509.pem
 
 ### 验证与回滚
 
-- 刷后测试：UI 安装第 11、12 个应用应正常进入安装确认界面；`logcat` 里可见
-  `PackageInstaller: canInstallApp false`（限制逻辑仍会打印）但**不再拦截**。
-- 回滚：重刷官方 `update_jmgo.zip` 即恢复原状。
+- 历史测试只观察安装确认界面，未完成第 11、12 个应用的安装，也未验证重打包 OTA 的刷入和回滚。完整 OTA 的风险见[刷机指南](flash.md)。
 - 实机验证（2026-12-22，IP 10.0.0.135，在 `/system` 原位替换 odex，未重刷整包）：
   先向 `/data/user_de/0/com.android.packageinstaller/shared_prefs/apps.xml` 写入 10 个已安装包名，
   用 `am start -a android.intent.action.VIEW -d file:///sdcard/test_install.apk -t application/vnd.android.package-archive`

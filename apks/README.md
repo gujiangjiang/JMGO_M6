@@ -14,17 +14,21 @@
 | `jgvideoplayer.apk` | `com.jmgo.moive` | 视频播放器（uid system） | `d34e95f7f10c1396ae4547581f045d36def7a8b72d237db8bf0b44ddda5ee7ae` |
 | `jmgowebbrowser.apk` | `com.jmgo.webbrowser` | 浏览器（uid system） | `e5343d89f5a146db28579eb6bb093ecf9a63d836ab0886062a831601729e9767` |
 | `GoogleRemote.apk` | `com.softwinner.tvremoteserver` | 遥控服务（uid system，**慎删**） | `e6921b9d9c203142e809195b14f99ab726ff5008f1fa470687c6e29662e04765` |
-| `YouCastRender.apk` | (投屏渲染) | priv-app `/priv-app/YouCast` | `12b3494f55098fd5632c96547d9381cabb66d65cb86a720bd35e774954f87f64` |
+| `YouCastRender.apk` | `cn.youcast.wired.render` | priv-app `/priv-app/YouCast` | `12b3494f55098fd5632c96547d9381cabb66d65cb86a720bd35e774954f87f64` |
 | `plugin-qiyi-playercore-1.56.0.apk` | `com.qiyi.playercore` | 内嵌于桌面 APK `assets/plugin/` 的爱奇艺播放核心 | `7d47a150fa41af6840657921fa7f1a874dc1c1e0716ad6dddd9d8fdff11522c6` |
 
-## 未入库（过大，可用 tools 现场提取）
+## 未入库的应用
 
-| 文件 | 大小 | 提取命令 |
-|---|---|---|
-| `JmGoOS.apk`（com.jmgo.launcher，Cocos 桌面） | 64 MB | `tools/ext4.py system.img get /app/JmGoOS/JmGoOS.apk` |
-| `QyPlayerActivity.apk`（com.jmgo.qy.player） | 21 MB | `tools/ext4.py system.img get /app/QyPlayerActivity/QyPlayerActivity.apk` |
-| `jgmusicplayer.apk`（com.jmgo.music） | 16 MB | 同上（/app/jgmusicplayer/） |
-| 预装三方 `lebo/wps/youku` | 12/9.8/29 MB | `tools/ext4.py system.img get /preinstall/...` |
+先按[解包指南](../docs/unpack.md)生成 `work/system.img`。以下命令从仓库根目录执行，最后一个参数是本地输出文件。大小和路径见[镜像清单](../artifacts/file-listing.txt)。
+
+```bash
+python3 tools/ext4.py work/system.img get /app/JmGoOS/JmGoOS.apk work/JmGoOS.apk
+python3 tools/ext4.py work/system.img get /app/QyPlayerActivity/QyPlayerActivity.apk work/QyPlayerActivity.apk
+python3 tools/ext4.py work/system.img get /app/jgmusicplayer/jgmusicplayer.apk work/jgmusicplayer.apk
+python3 tools/ext4.py work/system.img get /preinstall/lebo.apk work/lebo.apk
+python3 tools/ext4.py work/system.img get /preinstall/wps_4.6_34.apk work/wps_4.6_34.apk
+python3 tools/ext4.py work/system.img get /preinstall/youku.apk work/youku.apk
+```
 
 ## 修改记录
 

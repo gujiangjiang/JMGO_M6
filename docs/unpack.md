@@ -1,17 +1,16 @@
 # 解包指南（OTA → 系统镜像 → 文件）
 
-> 前提：`update_jmgo.zip` 放于项目根目录同级（本仓库不入库，MD5 `4800aa07821c285423fcba24bbe5c8e8`）。
+> 前提：`update_jmgo.zip` 放于仓库根目录，以下命令均在该目录执行（本仓库不入库，MD5 `4800aa07821c285423fcba24bbe5c8e8`）。
 
 ## 0. 环境
 
-- 任意系统只需 `python3`（标准库）。macOS 可直接完成除「写 ext4」外的全部步骤。
+- Python 工具使用标准库。以下 macOS 示例另用 `unzip`、`gunzip`、`bsdtar`、`md5` 和 `shasum`。`work/` 仅作临时目录，建议链接到仓库外，不要提交解包产物。
 
 ## 1. 拆包
 
 ```bash
 mkdir -p work/extracted
-cd work/extracted
-unzip ../../update_jmgo.zip
+unzip update_jmgo.zip -d work/extracted
 ```
 
 得到：`system.new.dat` / `system.transfer.list` / `boot.img` / 各固件 bin / `META-INF/`。
@@ -28,7 +27,7 @@ python3 tools/sdat2img.py work/extracted/system.transfer.list \
 
 得到 320000 块（1.31 GB）的分区级镜像，前 315000 块为 ext4 文件系统。
 
-> **关键事实**：本包的 `.dat` 就是 raw ext4 内容按 `new` 区间顺序拼接，尾部零块被裁剪；
+> **关键事实**：本包的 `.dat` 就是 raw ext4 内容按 `new` 区间顺序拼接，需按目标块位置还原，中间也可能有空洞；
 > v4 语法：`<cmd> N,s1,e1,s2,e2,...`，`N` = 其后数值个数，区间 `(start,end)` 左闭右开。
 
 ## 3. 免挂载读/取文件（macOS 可用）
@@ -36,7 +35,7 @@ python3 tools/sdat2img.py work/extracted/system.transfer.list \
 ```bash
 python3 tools/ext4.py work/system.img ls /app           # 列目录
 python3 tools/ext4.py work/system.img cat /build.prop   # 输出文件内容
-python3 tools/ext4.py work/system.img get /app/JmGoOS/JmGoOS.apk JmGoOS.apk
+python3 tools/ext4.py work/system.img get /app/JmGoOS/JmGoOS.apk work/JmGoOS.apk
 python3 tools/ext4.py work/system.img find jmgo         # 全盘搜索
 python3 tools/ext4.py work/system.img du                # 统计
 ```
@@ -60,7 +59,7 @@ gunzip -kf work/boot_ramdisk.gz && mkdir -p work/ramdisk && bsdtar -xf work/boot
 
 ## 5. rootfs.bin（MTK 变体 squashfs，LZO）
 
-50 MiB（52,428,800 B）。`file` 会误报 lzo；实际是 **MTK C30 变体 squashfs（超块 compression id = 3 → LZO，
+50 MiB（52,428,800 B）。格式为 **MTK C30 变体 squashfs（超块 compression id = 3 → LZO，
 沿用 3.x 编号）**，且与主线格式有差异（dirent 无 type 数组、inode diff 非累积、
 fragment 间接表为裸 u64 数组、符号链接 inode 末尾多 4 字节 xattr 索引）。
 本仓库提供纯 Python 解包器（无需依赖）：

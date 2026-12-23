@@ -10,10 +10,10 @@
 | `ro.build.fingerprint` | `Android/JmGO_mt5863_64_n/JmGO_mt5863_64_n:7.0/NRD90M/1.0.53:userdebug/test-keys` |
 | `ro.build.version.incremental` | `1.0.53` |
 | `ro.build.date.utc` | `1560158187`（2019-06-10 17:16:27 CST） |
-| `ro.build.type` | `userdebug`（`ro.debuggable=1`，adb root 可用） |
-| `ro.product.board/platform` | `JmGO_mt5863_64_n` / `mt5863` |
+| `ro.build.type` | `userdebug`（调试属性见下文） |
+| `ro.product.board` / `ro.board.platform` | `JmGO_mt5863_64_n` / `mt5863` |
 | `ro.product.cpu.abilist` | `arm64-v8a,armeabi-v7a,armeabi` |
-| `ro.sf.lcd_density` | `80`（投影 1080p 输出，`sys.display-size=3840x2160`） |
+| `ro.sf.lcd_density` | `80`（`sys.display-size=3840x2160`，属性不能证明光机原生分辨率） |
 | `ro.adb.secure` / `service.adb.tcp.port` | `1` / `5555` |
 | `ro.gms.installed` | `0`（无 GMS） |
 | `sys.jmgo_product` | `JmGO_M6` |
@@ -22,7 +22,7 @@
 `ramdisk/default.prop` 关键项（见 `artifacts/default.prop`）：
 
 - `ro.debuggable=1`、`ro.secure=1`、`persist.sys.usb.config=adb`
-- 系统内自带 `/xbin/su`（权限 `04750`，setuid root）与 `/bin/busybox` → **无需 Magisk 即可 root**
+- [文件清单](../artifacts/file-listing.txt)列出 `/xbin/su` 与 `/bin/busybox`。M6 1.0.53 授权后普通 `adb shell id` 为 `uid=2000(shell)`；调试属性不能证明当前会话有 root 权限。
 
 ## 2. 分区表与挂载（依据 ramdisk/fstab.mt5863 + updater-script 实测）
 
@@ -33,7 +33,7 @@
 | p3 | /misc | emmc | recovery 命令区（OTA 命令写入处） |
 | p4 | /recovery | emmc(raw) | AOSP recovery 镜像；系统启动有 `flash_recovery` 服务可还原 |
 | p5 | /boot | Android boot.img | MTK 格式，含 kernel 3.18.25 uImage + ramdisk |
-| p6 | /system | **ext4** | 本仓库主要修改对象；无 dm-verity |
+| p6 | /system | **ext4** | fstab 未设 `verify` |
 | p7 | /data | ext4 | 用户数据 |
 | p8 | /cache | ext4 | OTA 中转（`/cache/ota_update.zip`） |
 | p10 | /linux_rootfs | **squashfs(LZO, MTK 变体)** | `rootfs.bin` 50 MiB（52,428,800 B，分区 0x3200000）；Linux 世界（U 盘救砖升级器所在），可用 `tools/squashfs_lzo.py` 解包 |
@@ -48,13 +48,13 @@
 
 ## 3. system 分区镜像结构（实测）
 
-- `system.new.dat` 解出后为 **raw ext4**：
+- 按 `system.transfer.list` 还原 `system.new.dat` 后得到 **raw ext4**：
   - 超级块：`s_inodes_count=78880`，`s_blocks_count=315000`（1.29 GB，即文件系统本身小于分区尾部）
   - `s_log_block_size=2`（4096 字节块）、`s_blocks_per_group=32768`、`s_inode_size` 见 `ext4.py` 解析
   - 卷标 `system`
-  - 空闲空间约 326 MB（扫描 zero run 统计：79680 块）
-- **无 dm-verity**：fstab 中 `/system` 挂载项无 `verify` 标志
-- **boot.img 无 AVB**：无 `AVB0/AVBf` 魔数，无 vbmeta 分区
+  - 扫描得到 79680 个全零块（约 326 MB），文件系统实际空闲块需查看 ext4 分配信息
+- [fstab](../artifacts/fstab.mt5863) 中 `/system` 无 `verify`，`/linux_rootfs` 与 `/3rd` 有此标志
+- 历史检查未在 boot.img 找到 `AVB0/AVBf`，现有分区记录未列出 vbmeta；不能据此排除所有启动校验
 
 ## 4. boot 镜像结构（MTK）
 
@@ -62,7 +62,7 @@
 magic      ANDROID!
 kernel     uImage (gzip, Linux 3.18.25), size 0x470c40, load 0x10008000
 ramdisk    gzip cpio, size 0x6935c4, load 0x11000000
-page_size  2048 （MTK 特有）
+page_size  2048
 dt_size    0 （dtb 在 rootfs/内核内，未单独打包）
 ```
 
@@ -72,7 +72,7 @@ ramdisk 为完整 root：`init.rc`、`fstab.mt5863`、`init.mt5863.rc`、`dtv_dr
 
 | 文件 | 目标 | 说明 |
 |---|---|---|
-| `system.new.dat` + `system.transfer.list` | p6 | block OTA v4 数据（实为 raw ext4） |
+| `system.new.dat` + `system.transfer.list` | p6 | block OTA v4 数据（按 new 区间存储） |
 | `system.patch.dat` | - | 空文件（整包升级无增量补丁） |
 | `boot.img` | p5 | MTK boot（kernel+ramdisk） |
 | `uboot.bin` | p1 | bootloader |

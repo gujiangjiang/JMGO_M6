@@ -1,9 +1,9 @@
 # 内置应用清单（/system 分区）
 
 > 数据来源：`work/system.img` 内目录枚举 + 各 APK 的 `AndroidManifest.xml` 解析（见 `artifacts/manifests/`）。
-> 判定分级：**可删** = 删除后不影响系统关键功能；**慎删** = 与遥控/输入/系统服务相关；**保留** = 系统关键。
+> 判定分级：**可删** = 按用途初判为精简候选，未逐项验证依赖和启动；**慎删** = 与遥控/输入/系统服务相关；**保留** = 系统关键。
 
-## 1. `/app`（25 个）
+## 1. `/app`（26 个 APK，含 webview；按 [file-listing.txt](../artifacts/file-listing.txt) 统计）
 
 | 目录 | 包名 | uid | 说明 | 分级 |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@
 | `jgvideoplayer` | `com.jmgo.moive` | system | 视频播放器 | 可删* |
 | `jmgowebbrowser` | `com.jmgo.webbrowser` | system | 浏览器 | 可删 |
 | `WallpaperBackup` | `com.android.wallpaperbackup` | system | 壁纸备份（AOSP 组件） | 保留 |
-| `BasicDreams` `Bluetooth` `CaptivePortalLogin` `CertInstaller` `CtsShimPrebuilt` `ExtShared` `HTMLViewer` `ImageBrowser` `KeyChain` `PacProcessor` `PicoTts` `PinyinIME` `PrintSpooler` `UserDictionaryProvider` `webview` | AOSP/MTK 标准件 | - | 大部分可删，但收益小、风险高 | 慎删 |
+| `BasicDreams` `Bluetooth` `CaptivePortalLogin` `CertInstaller` `CtsShimPrebuilt` `ExtShared` `HTMLViewer` `ImageBrowser` `KeyChain` `PacProcessor` `PicoTts` `PinyinIME` `PrintSpooler` `UserDictionaryProvider` `webview` | AOSP/MTK 标准件 | - | 可能影响输入、网络、WebView 或系统屏保 | 慎删 |
 
 > `*` `jgvideoplayer` 为 uid system 且可能被桌面/系统 Intents 调用，删除前建议先在真机 `pm disable` 验证。
 
@@ -30,7 +30,7 @@
 | `TvSettings` | `com.android.tv.settings` | 原生 TV 设置（JMGO 设置不在这里） | 保留 |
 | `MtkTvInput` | `com.mediatek.tvinput` | MTK TV 输入 | 慎删 |
 | `LiveTVSettings` / `LiveTVSetupWizard` | `com.mediatek.wwtv.*` | MTK LiveTV（`sys.mtk.livetv.ready=0`，大概率未启用） | 可删* |
-| `YouCast` | `YouCastRender.apk`（投屏渲染） | 投屏接收端 | 可删* |
+| `YouCast` | `cn.youcast.wired.render` | 投屏接收端 | 可删* |
 | `PackageInstaller` `SettingsProvider` `MediaProvider` `DownloadProvider` `ContactsProvider` `ExternalStorageProvider` `FusedLocation` `InputDevices` `ProxyHandler` `SharedStorageBackup` `StatementService` `VpnDialogs` `BackupRestoreConfirmation` `DefaultContainerService` `ExtServices` `TvProvider` `Shell` `CtsShimPrivPrebuilt` | AOSP/MTK 标准件 | - | 保留 |
 
 ## 3. `/preinstall`（3 个，首启静默安装）
@@ -48,17 +48,17 @@
 
 - `com.jmgo.launcher` 的 manifest **没有声明** `android.intent.category.HOME`；
 - 系统通过 `/etc/jmgodefault.dat`（`default_launcher = com.jmgo.launcher`、`default_tv = com.jmgo.tv`）指定默认桌面，`com.jmgo.systemapi` 的 dex 中存在 `default_launcher` 字符串（判定逻辑所在）；
-- 桌面内捆绑的推送/统计：`cn.jpush.android.*`（极光推送，服务+守护进程）与友盟（`meta-data: Umeng`），会常驻网络；
-- 因此"换桌面"不是简单的 HOME 意图切换，需同步处理 `jmgodefault.dat` 与 SystemApi 逻辑（详见 README 的定制章节，后续文档补充）。
+- 桌面内捆绑的推送/统计：`cn.jpush.android.*`（极光推送，服务+守护进程）与友盟（`meta-data: Umeng`），仅凭清单无法判定联网频率；
+- 因此"换桌面"不是简单的 HOME 意图切换，需同步处理 `jmgodefault.dat` 与 SystemApi 逻辑（参见 [jmgodefault.dat](../artifacts/jmgodefault.dat)）。
 
 ## 5. 快速检查命令
 
 ```bash
-python3 tools/ext4.py system.img ls /app
-python3 tools/ext4.py system.img ls /preinstall
+python3 tools/ext4.py work/system.img ls /app
+python3 tools/ext4.py work/system.img ls /preinstall
 python3 tools/axml.py apks/JmGOUpdate.apk summary | head -40
 ```
 
 ## 6. 关联：安装数量限制
 
-`com.jmgo.launcher`（或 SystemApi/JGServersigned）中存在"第三方应用安装数量"限制逻辑，adb `pm install` 可绕过 —— 定位与修复见 [`install-limit.md`](install-limit.md)。
+限制位于 `com.android.packageinstaller` 的安装确认流程。手机工具箱使用授权 ADB 安装 APK —— 定位与修复见 [`install-limit.md`](install-limit.md)。
