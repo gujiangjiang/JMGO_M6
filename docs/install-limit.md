@@ -91,7 +91,7 @@ boolean canInstallApp(...) {
 
 ## 3. 手机工具箱（免刷机）
 
-在投影仪确认手机的网络 ADB 授权。M6 1.0.53 上，Android 和 iOS 均可通过「工具箱 → 应用管理」安装 APK，或单独选择「重置安装数量限制」。两项均无需 root，也无需安装管家或开启助手。实现见 `AdbTool.kt`、`ADBTools.swift` 和 [命令生成器](../tools/render_adb_tools.py)。
+在投影仪确认手机的网络 ADB 授权。M6 1.0.53 上，Android 和 iOS 均可通过「工具箱 → 应用管理」安装 APK，或单独选择「重置安装数量限制」。两项均无需 root，也无需安装管家或开启助手。实现见 `AdbTool.kt`、`ADBTools.swift` 和 [命令生成器](../remote/tools/render_adb_tools.py)。
 
 重置将停止 `com.android.packageinstaller` 并清除它的全部应用数据，包括计数和偏好。先核对设备和操作提示，避免在安装过程中执行。重置后限制逻辑仍在，计数可能再次达到上限。
 

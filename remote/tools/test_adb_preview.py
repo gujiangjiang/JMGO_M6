@@ -1,11 +1,11 @@
-"""离线回归：python3 -B -m unittest tools.test_adb_preview，不需要连接设备。"""
+"""离线回归：python3 -B -m unittest remote.tools.test_adb_preview，不需要连接设备。"""
 import http.client
 import subprocess
 import threading
 import unittest
 from unittest.mock import patch
 
-from tools import adb_preview as relay
+from . import adb_preview as relay
 
 
 class PreviewTests(unittest.TestCase):

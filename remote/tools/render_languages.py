@@ -6,7 +6,7 @@ import sys
 from xml.sax.saxutils import escape
 
 root = Path(__file__).resolve().parents[1]
-src = root / 'app/app/src'
+src = root / 'android/app/src'
 ios = root / 'ios/App/JMGOControl'
 catalog = json.loads((root / 'shared/i18n/messages.json').read_text())
 
@@ -14,7 +14,7 @@ catalog = json.loads((root / 'shared/i18n/messages.json').read_text())
 def emit(path, text):
     if '--check' in sys.argv:
         if not path.exists() or path.read_text() != text:
-            sys.exit(f'请运行 python3 tools/render_languages.py 更新 {path}')
+            sys.exit(f'请运行 python3 remote/tools/render_languages.py 更新 {path}')
     else:
         path.parent.mkdir(exist_ok=True, parents=True)
         path.write_text(text)

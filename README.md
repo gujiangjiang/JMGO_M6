@@ -14,7 +14,7 @@
 | 画面同步、设备状态、工具箱 | 在投影仪授权网络 ADB。可截图、传文件、看日志、管理应用、安装 APK、重置安装限制和使用部分投影仪设置。无需安装管家。 |
 | 投影仪本机管理、手机高级设置 | 投影仪安装 `*-server.apk`。手机打开管家页面需 server 0.13.0+，开启远程助手并用 6 位 PIN 配对，再用遥控面板操作。 |
 
-详见 [应用说明](docs/app.md)、[iOS 安装与构建](ios/App/README.md)、[画面同步](docs/remote-preview.md)和[设置项对照](docs/settings-inventory.md)。仅使用遥控器和管家无需刷机。
+详见 [应用说明](docs/app.md)、[iOS 安装与构建](remote/ios/App/README.md)、[画面同步](docs/remote-preview.md)和[设置项对照](docs/settings-inventory.md)。仅使用遥控器和管家无需刷机。
 
 ## 设备速览
 
@@ -54,13 +54,16 @@
 │   ├── remote-preview.md   # 画面同步、遥控操作与设备状态
 │   ├── ios.md              # iOS 架构、共享规格和验证边界
 │   └── app.md              # 坚果遥控与坚果投影管家使用与实现说明
-├── app/app/src/            # Android：client 手机端、server 投影仪端、main 公共代码
-├── ios/                    # Package.swift 与 XcodeGen project.yml
-│   ├── App/                # SwiftUI 应用、安装与构建说明
-│   ├── Sources/            # JmgoRemoteCore：遥控协议、ADB、助手客户端等
-│   └── Tests/              # Swift 核心库测试
-├── shared/                 # spec 规格、i18n 文案、artwork 图标
-├── tools/                  # 已验证的 Python 工具链（详见 docs）
+├── remote/                 # 坚果遥控与投影管家
+│   ├── android/            # Gradle 工程，app/src/ 下按用途分组
+│   │   └── app/src/        # client 手机端、server 投影仪端、main 公共代码
+│   ├── ios/                # Swift Package 与 XcodeGen 工程配置
+│   │   ├── App/            # SwiftUI 应用、安装与构建说明
+│   │   ├── Sources/        # JmgoRemoteCore：遥控协议、ADB、助手客户端等
+│   │   └── Tests/          # Swift 核心库测试
+│   ├── shared/             # spec 规格、i18n 文案、artwork 图标
+│   └── tools/              # 应用资源生成、规格检查、ADB 辅助工具与测试
+├── tools/                  # 固件分析、解包、打包与校验工具
 ├── artifacts/              # 小体积原始件：prop、fstab、证书、清单、校验值
 └── apks/                   # JMGO 官方 APK 备份（用于解包/修改溯源）
 ```
@@ -123,7 +126,7 @@ python3 tools/verify_ota.py update_jmgo.zip artifacts/certs/testkey.x509.pem
 - [自制 DLM 救砖包指南](docs/pkg-build.md)（历史工具记录与验证边界）
 - [设置项 API 逆向（自开发设置 App 指南）](docs/settings-api.md)
 - [官方设置与管家、工具箱功能对照](docs/settings-inventory.md)
-- [iOS 架构与共享规格](docs/ios.md) · [iOS 安装与构建](ios/App/README.md)
+- [iOS 架构与共享规格](docs/ios.md) · [iOS 安装与构建](remote/ios/App/README.md)
 - [局域网遥控协议逆向（Anymote 发现/控制/最小客户端）](docs/remote-control.md)
 - [手机遥控：鼠标、文字、ADB 直连画面同步和设备状态](docs/remote-preview.md)
 - [坚果遥控与坚果投影管家](docs/app.md)（本机设置 + 遥控 + 工具箱，CI 构建）

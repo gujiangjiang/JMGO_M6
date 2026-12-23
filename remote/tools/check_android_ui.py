@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-src = Path(__file__).resolve().parents[1] / 'app/app/src'
+src = Path(__file__).resolve().parents[1] / 'android/app/src'
 for variant in sorted(p for p in src.iterdir() if p.is_dir() and p.name != 'main'):
     defined, references = set(), []
     for base in [src / 'main', variant]:

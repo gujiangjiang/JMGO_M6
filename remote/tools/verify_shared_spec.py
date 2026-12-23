@@ -6,7 +6,7 @@ Android 端 Kotlin 源文件里的硬编码常量，逐一与 JSON 对比，不�
 用于 CI 或本地确保两端不会跑偏。
 
 用法：
-    python3 tools/verify_shared_spec.py
+    python3 remote/tools/verify_shared_spec.py
 """
 import json
 import re
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = ROOT / "shared" / "spec"
-JAVA = ROOT / "app" / "app" / "src" / "main" / "java" / "com" / "gujiangjiang" / "jmgocontrol"
+JAVA = ROOT / "android" / "app" / "src" / "main" / "java" / "com" / "gujiangjiang" / "jmgocontrol"
 
 
 CLIENT = JAVA.parents[4] / "client" / JAVA.relative_to(JAVA.parents[3])

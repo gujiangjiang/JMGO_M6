@@ -5,15 +5,15 @@ on:
     branches: [ main ]
     tags: [ 'app-v*' ]
     paths:
-      - 'app/**'
-      - 'shared/i18n/**'
-      - 'shared/artwork/**'
+      - 'remote/android/**'
+      - 'remote/shared/**'
+      - 'remote/tools/**'
       - '.github/workflows/android.yml'
   pull_request:
     paths:
-      - 'app/**'
-      - 'shared/i18n/**'
-      - 'shared/artwork/**'
+      - 'remote/android/**'
+      - 'remote/shared/**'
+      - 'remote/tools/**'
   workflow_dispatch:
     inputs:
       preview_release:
@@ -41,9 +41,9 @@ jobs:
 
       - name: Verify shared resources
         run: |
-          python3 tools/render_languages.py --check
-          python3 tools/render_adb_tools.py --check
-          python3 tools/check_android_ui.py
+          python3 remote/tools/render_languages.py --check
+          python3 remote/tools/render_adb_tools.py --check
+          python3 remote/tools/check_android_ui.py
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
@@ -69,7 +69,7 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build unsigned APKs
-        working-directory: app
+        working-directory: remote/android
         run: |
           set -o pipefail
           gradle assembleClientRelease assembleServerRelease --no-daemon --stacktrace 2>&1 | tee /tmp/build.log
@@ -89,7 +89,7 @@ jobs:
       - name: Read version
         id: ver
         run: |
-          V=$(grep -oE "versionName \"[^\"]+\"" app/app/build.gradle | head -1 | cut -d'"' -f2)
+          V=$(grep -oE "versionName \"[^\"]+\"" remote/android/app/build.gradle | head -1 | cut -d'"' -f2)
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
       - name: Align and sign APKs
@@ -99,7 +99,7 @@ jobs:
           mkdir -p /tmp/out
           declare -A NAMES=( [client]="JMGOControl-${{ steps.ver.outputs.version }}-client.apk" [server]="JMGOControl-${{ steps.ver.outputs.version }}-server.apk" )
           for flavor in client server; do
-            UNSIGNED="app/app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk"
+            UNSIGNED="remote/android/app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk"
             OUT="/tmp/out/${NAMES[$flavor]}"
             "$BT/zipalign" -f -p 4 "$UNSIGNED" /tmp/aligned.apk
             "$BT/apksigner" sign \

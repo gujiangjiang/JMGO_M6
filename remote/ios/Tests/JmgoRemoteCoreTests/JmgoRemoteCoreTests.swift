@@ -93,12 +93,12 @@ final class JmgoRemoteCoreTests: XCTestCase {
     // MARK: CommandCodes（共享 JSON 规格）
 
     func testCommandCodesLoadFromSharedSpec() throws {
-        // 读取仓库根 shared/spec/commands.json（从 #file 上溯到仓库根）
+        // 从当前测试文件定位 remote/shared/spec/commands.json
         let specURL = URL(fileURLWithPath: #file)
             .deletingLastPathComponent() // JmgoRemoteCoreTests/
             .deletingLastPathComponent() // Tests/
             .deletingLastPathComponent() // ios/
-            .deletingLastPathComponent() // JMGO_M6/
+            .deletingLastPathComponent() // remote/
             .appendingPathComponent("shared/spec/commands.json")
 
         let data = try Data(contentsOf: specURL)

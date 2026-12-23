@@ -29,5 +29,7 @@ __pycache__/
 *.stage/
 
 # Swift Package Manager 构建产物
-ios/.build/
-ios/.swiftpm/
+remote/ios/.build/
+remote/ios/.swiftpm/
+remote/ios/JMGOControl.xcodeproj/
+remote/ios/DerivedData/

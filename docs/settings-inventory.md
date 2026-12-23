@@ -118,7 +118,7 @@
 
 ### 手机工具箱（Android 和 iOS）
 
-通过网络 ADB 授权，独立于管家和 PIN。依据 [命令生成器](../tools/render_adb_tools.py) 的 `guard`、`hardware`、`dreams`、`pages`、`bootList` 和两端 `AdbTool.kt`、`ADBTools.swift`。硬件、系统屏保和开机接收器操作核对型号 `JmGO_M6` 与构建号 `1.0.53`。
+通过网络 ADB 授权，独立于管家和 PIN。依据 [命令生成器](../remote/tools/render_adb_tools.py) 的 `guard`、`hardware`、`dreams`、`pages`、`bootList` 和两端 `AdbTool.kt`、`ADBTools.swift`。硬件、系统屏保和开机接收器操作核对型号 `JmGO_M6` 与构建号 `1.0.53`。
 
 | 项目 | 实现和限制 |
 |---|---|

@@ -1,6 +1,6 @@
 # 坚果遥控与坚果投影管家
 
-Android 手机安装 `client`，投影仪安装 `server`。两份 APK 分别编译，启动后直接进入各自首页。iPhone 和 iPad 使用 [iOS 客户端](../ios/App/README.md)。基本遥控使用 M6 预装的 GoogleRemote 服务，无需额外安装。
+Android 手机安装 `client`，投影仪安装 `server`。两份 APK 分别编译，启动后直接进入各自首页。iPhone 和 iPad 使用 [iOS 客户端](../remote/ios/App/README.md)。基本遥控使用 M6 预装的 GoogleRemote 服务，无需额外安装。
 
 ## 1. 功能总览
 
@@ -56,7 +56,7 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 | `JMGOControl-x.y.z-server.apk` | **投影仪**（本机管理 + 远程助手） | 声明系统级权限，实际授权取决于系统签名和策略 |
 | `JMGOControl-x.y.z-client.apk` | **手机**（客户端） | 不含系统级权限声明；普通 App |
 
-> 从 0.12.0 起，`client` 保留 `com.gujiangjiang.jmgocontrol`，`server` 使用 `com.gujiangjiang.jmgocontrol.server`（见 `app/app/build.gradle`），两者可共存。新服务端不会覆盖旧包或迁移偏好。升级前关闭旧版远程助手，避免端口冲突，再打开青蓝色图标的新版管家，重新设置并配对。
+> 从 0.12.0 起，`client` 保留 `com.gujiangjiang.jmgocontrol`，`server` 使用 `com.gujiangjiang.jmgocontrol.server`（见 `remote/android/app/build.gradle`），两者可共存。新服务端不会覆盖旧包或迁移偏好。升级前关闭旧版远程助手，避免端口冲突，再打开青蓝色图标的新版管家，重新设置并配对。
 
 ### 2.2 安装
 
@@ -75,33 +75,33 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 
 ## 3. 构建
 
-- 推送到 `main` 且改动 `app/**`、`shared/i18n/**`、`shared/artwork/**` 或 Android 工作流时自动触发
+- 推送到 `main` 且改动 `remote/android/**`、`remote/shared/**`、`remote/tools/**` 或 Android 工作流时自动触发
   [Build APK](../.github/workflows/android.yml) 工作流；
 - **双端发布**：核对两端独立版本后推送新的 `app-v<Android 版本>` 标签；无需提前创建 Release；
 - [Build APK](../.github/workflows/android.yml) 的 `ios` 任务调用 [iOS Core](../.github/workflows/ios.yml)，与 Android 并行构建同一标签。两端成功后，`release` 任务校验产物并创建 GitHub Release，附上 `client.apk`、`server.apk`、按 iOS 实际版本命名的 `unsigned.ipa` 和 `SHA256SUMS.txt`。IPA 安装前需自行签名；
 - **发布演练**：在 Actions → Build APK → Run workflow 勾选 `preview_release`，或执行 `gh workflow run android.yml --ref main -f preview_release=true`。成功后可下载 `release-preview` 核对四个附件，不会创建标签或发布版本；
 - 工作流会拉取 AOSP 公开 testkey 并与仓库内 `artifacts/certs/testkey.x509.pem`
   做公钥比对，确保与官方 ROM 平台证书一致后才签名；
-- 手动本地构建：`cd app && gradle assembleClientRelease assembleServerRelease`
+- 手动本地构建：`cd remote/android && gradle assembleClientRelease assembleServerRelease`
   （需 JDK 17 + Android SDK 34；APK 为未签名产物，用 `apksigner` + testkey 签名）。
 - 最低支持 **Android 6.0（API 23）**（官方固件为 Android 7.0/API 24）；无原生库，单 APK 适配 arm64/arm32/x86_64。
 
 ## 3.1 源码与共享资源
 
-`app/app/build.gradle` 以 `dist` 区分源码集：
+`remote/android/app/build.gradle` 以 `dist` 区分源码集：
 
-- `app/app/src/client`：手机首页、发现与连接、遥控、画面、状态及工具箱。
-- `app/app/src/server`：管理首页、系统设置、实验室、系统服务绑定与远程助手。
-- `app/app/src/main`：语言选择、关于、基础组件、主题与 Holatek 命令码。两端分别声明入口、权限、偏好和应用设置。
-- `shared/artwork`：启动图标和遥控功能图标 SVG，运行 `python3 tools/render_app_icon.py` 更新 Android 矢量图和 iOS 资源。
-- `shared/i18n/messages.json`：中英文文案。修改后运行 `python3 tools/render_languages.py`，生成两份 APK 各自使用的字符串和 iOS 权限文案；iOS 界面通过 `Models/Language.swift` 直接读取包内 JSON。提交前运行 `python3 tools/render_languages.py --check`。
+- `remote/android/app/src/client`：手机首页、发现与连接、遥控、画面、状态及工具箱。
+- `remote/android/app/src/server`：管理首页、系统设置、实验室、系统服务绑定与远程助手。
+- `remote/android/app/src/main`：语言选择、关于、基础组件、主题与 Holatek 命令码。两端分别声明入口、权限、偏好和应用设置。
+- `remote/shared/artwork`：启动图标和遥控功能图标 SVG，运行 `python3 remote/tools/render_app_icon.py` 更新 Android 矢量图和 iOS 资源。
+- `remote/shared/i18n/messages.json`：中英文文案。修改后运行 `python3 remote/tools/render_languages.py`，生成两份 APK 各自使用的字符串和 iOS 权限文案；iOS 界面通过 `Models/Language.swift` 直接读取包内 JSON。提交前运行 `python3 remote/tools/render_languages.py --check`。
 
 ## 4. 实现要点（与固件逆向结论的对应）
 
 | 功能 | 依据 |
 |---|---|
 | 本机设置读写 | `android.app.HolatekOSManager` 反射（[settings-api.md](settings-api.md)） |
-| 命令码/取值 | [框架字段记录](../artifacts/settings/holatek-commands.txt)、[固件与读数核对](settings-api.md)；双端 ADB 命令由 `tools/render_adb_tools.py` 生成 |
+| 命令码/取值 | [框架字段记录](../artifacts/settings/holatek-commands.txt)、[固件与读数核对](settings-api.md)；双端 ADB 命令由 `remote/tools/render_adb_tools.py` 生成 |
 | 遥控协议 | Anymote（UDP 9101 发现 + TCP 9005，protobuf length-delimited，[remote-control.md](remote-control.md)） |
 | 远程助手 | HTTP 9399（PIN 鉴权）和 UDP 9188 发现；手机画面与截图走 ADB，独立于助手的 `/screenshot` 接口 |
 | 重置安装限制 | `pm clear com.android.packageinstaller`（[install-limit.md](install-limit.md)） |
@@ -127,7 +127,7 @@ v0.2.5 修复了另一个真正导致“能发现、能收 sysconfig、但所有
 
 双端 `AnymoteClient.probe` 从 `sysconfig.product_model` 读取型号，`RemoteDiscovery.identify` 向目标 IP 单播查询厂商 SN（[协议字段](remote-control.md#2-设备发现udp-9101)）。搜索结果或手动 IP 连接成功后，`AppPrefs.remember` / `RemoteSession.swift` 以相同 SN 更新地址；无有效 SN 时只能按 IP 保存。单播未获应答时，可从搜索结果连接以补充 SN。旧版本仅保存 IP 和名称，首次需在设备地址仍有效时重连才能补齐身份。
 
-Android 实现见 `home/MainActivity.render`、`remote/connect/RemoteConnectActivity` 和 `remote/protocol/AnymoteClient.probe`。iOS 本地网络和广播权限见 [iOS 说明](../ios/App/README.md)。无法自动发现时可手动输入 IP。
+Android 实现见 `home/MainActivity.render`、`remote/connect/RemoteConnectActivity` 和 `remote/protocol/AnymoteClient.probe`。iOS 本地网络和广播权限见 [iOS 说明](../remote/ios/App/README.md)。无法自动发现时可手动输入 IP。
 
 **Q4：界面语言？**
 应用设置 → 通用 → 语言，可选 跟随系统 / 简体中文 / English。

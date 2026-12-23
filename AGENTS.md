@@ -26,18 +26,19 @@
 | 目录 | 内容 | 是否入库 |
 |---|---|---|
 | `docs/` | Markdown 文档 | 是 |
-| `tools/` | 已验证的 Python 工具链 | 是 |
+| `tools/` | 固件分析、解包、打包与校验工具 | 是 |
 | `artifacts/` | 小体积原始件（prop/证书/清单/校验值） | 是（单文件 <5MB） |
 | `apks/` | 需要溯源/修改的官方 APK 备份 | 是（单文件 <20MB） |
-| `app/` | 自研 Android 应用（Kotlin，Gradle 8/AGP 8，minSdk 23，双 flavor：client/server，见 `app/app/build.gradle`） | 是（源码；构建产物不入库） |
-| `ios/` | iOS 遥控端（Swift Package 纯逻辑层 + SwiftUI App 源码） | 是（源码；`.build` 等产物不入库） |
-| `shared/` | `spec/` 命令、事务、设置、画面和鼠标规格，`i18n/` 文案，`artwork/` 图标 | 是 |
+| `remote/tools/` | 遥控应用资源生成、规格校验、ADB 辅助工具与离线测试 | 是 |
+| `remote/android/` | 自研 Android 应用（Kotlin，Gradle 8/AGP 8，minSdk 23，双 flavor：client/server，见 `remote/android/app/build.gradle`） | 是（源码；构建产物不入库） |
+| `remote/ios/` | iOS 遥控端（Swift Package 纯逻辑层 + SwiftUI App 源码） | 是（源码；`.build` 等产物不入库） |
+| `remote/shared/` | `spec/` 命令、事务、设置、画面和鼠标规格，`i18n/` 文案，`artwork/` 图标 | 是 |
 | `work/`（仓库外） | 解包中间产物、镜像等大文件 | 否 |
 
-## 2.1 App 构建约定（改 `app/` 前必读）
+## 2.1 App 构建约定（改 `remote/android/` 前必读）
 
 - **无本地 Android SDK 环境**：依赖 GitHub Actions 构建（`.github/workflows/android.yml`）。
-  推送到 `main` 且改动 `app/**`、`shared/i18n/**`、`shared/artwork/**` 或该工作流时自动构建并签名（AOSP testkey，CI 会校验其与
+  推送到 `main` 且改动 `remote/android/**`、`remote/shared/**`、`remote/tools/**` 或该工作流时自动构建并签名（AOSP testkey，CI 会校验其与
   `artifacts/certs/testkey.x509.pem` 公钥一致）；推送 `app-v*` tag 时联合构建 Android 和 iOS，校验成功后发布 Release。
 - **无法登录 GitHub 时**：CI 失败会把日志推到 `ci-err` 分支（`git fetch origin ci-err` 查看），
   用于排查编译错误。
@@ -45,12 +46,12 @@
   提交信息前缀用 `app:` / `fix:` / `ci:`；版本规则见 §2.3。
 - 严禁向 App 添加广告/统计/云依赖；图标一律使用 `res/drawable` 下自绘矢量图（不得使用 emoji）。
 
-## 2.2 iOS 构建约定（改 `ios/` / `shared/` 前必读）
+## 2.2 iOS 构建约定（改 `remote/ios/` / `remote/shared/` 前必读）
 
-- **本机仅有 Command Line Tools（无 iOS SDK）**：`ios/Sources/JmgoRemoteCore` 纯逻辑层
-  可用 `swift build --package-path ios` 本地编译；XCTest 和 SwiftUI App 需完整 Xcode。`.github/workflows/ios.yml` 执行构建、测试、共享资源检查，并通过 XcodeGen 和 `ios/project.yml` 构建未签名 IPA。
-- **跨端规格在 `shared/spec/*.json`**：改命令码/事务码/设置项时**先改 JSON，再同步 Android `HolatekCmd`/`SettingApi`/`SettingsPages`**。`tools/verify_shared_spec.py` 核对 JSON 中声明的命令、事务常量及部分画面和鼠标规格；`settings.json` 与 `SettingsPages` 仍需人工对照。ADB 命令和文案分别用 `tools/render_adb_tools.py`、`tools/render_languages.py` 生成，提交前分别加 `--check` 校验。
-- 改动 `ios/**` 或 `shared/**` 且推送到 `main` 会自动触发 iOS workflow；也可
+- **本机仅有 Command Line Tools（无 iOS SDK）**：`remote/ios/Sources/JmgoRemoteCore` 纯逻辑层
+  可用 `swift build --package-path remote/ios` 本地编译；XCTest 和 SwiftUI App 需完整 Xcode。`.github/workflows/ios.yml` 执行构建、测试、共享资源检查，并通过 XcodeGen 和 `remote/ios/project.yml` 构建未签名 IPA。
+- **跨端规格在 `remote/shared/spec/*.json`**：改命令码/事务码/设置项时**先改 JSON，再同步 Android `HolatekCmd`/`SettingApi`/`SettingsPages`**。`remote/tools/verify_shared_spec.py` 核对 JSON 中声明的命令、事务常量及部分画面和鼠标规格；`settings.json` 与 `SettingsPages` 仍需人工对照。ADB 命令和文案分别用 `remote/tools/render_adb_tools.py`、`remote/tools/render_languages.py` 生成，提交前分别加 `--check` 校验。
+- 改动 `remote/ios/**`、`remote/shared/**` 或 `remote/tools/**` 且推送到 `main` 会自动触发 iOS workflow；也可
   `gh workflow run "iOS Core" --ref main` 手动触发。
 - iOS 对应 Android `client`。两端工具箱直连授权 ADB；高级设置经助手打开投影仪端页面。Android `server` 的本机服务和页面只在投影仪运行。
 
@@ -60,13 +61,13 @@
 
 | 影响范围 | 必须同步的位置与规则 |
 |---|---|
-| Android `client` 或 `server` | 在 `app/app/build.gradle` 同时更新 `versionName` 和 `versionCode`（递增 1）。两个 APK 共用这一组版本。 |
-| iOS App 或核心库 | 在 `ios/App/JMGOControl/Info.plist` 同时更新 `CFBundleShortVersionString` 和 `CFBundleVersion`（递增 1）。 |
-| `shared/` 或生成器 | 检查生成文件和实际打包资源。两端产物均受影响时，两端分别升版并执行 §2.1、§2.2 的检查。 |
+| Android `client` 或 `server` | 在 `remote/android/app/build.gradle` 同时更新 `versionName` 和 `versionCode`（递增 1）。两个 APK 共用这一组版本。 |
+| iOS App 或核心库 | 在 `remote/ios/App/JMGOControl/Info.plist` 同时更新 `CFBundleShortVersionString` 和 `CFBundleVersion`（递增 1）。 |
+| `remote/shared/` 或生成器 | 检查生成文件和实际打包资源。两端产物均受影响时，两端分别升版并执行 §2.1、§2.2 的检查。 |
 
 - 两个平台独立编号。未指定版本时，修复和小调整递增补丁号，新增功能递增次版本号并将补丁号归零；不兼容变更先确认版本方案。
 - 以 Gradle 和 Info.plist 为准，检查关于页、助手 `/info.appVersion` 和 CI 附件名的取值来源，避免额外硬编码。发布前核对 `app-v<Android versionName>` 标签、两个 APK、按 iOS 版本命名的 IPA 和 `SHA256SUMS.txt`。
-- 用 `git grep -nF '<旧版本号>'` 核对引用，区分当前版本、最低兼容版本和历史记录。最低管家版本变化时，同步 `shared/i18n/messages.json` 中英文提示，运行 `python3 tools/render_languages.py` 并校验生成结果，同时核对 `README.md`、`docs/app.md`、`docs/ios.md` 和 `ios/App/README.md`。不得批量改写历史版本或固件构建号。
+- 用 `git grep -nF '<旧版本号>'` 核对引用，区分当前版本、最低兼容版本和历史记录。最低管家版本变化时，同步 `remote/shared/i18n/messages.json` 中英文提示，运行 `python3 remote/tools/render_languages.py` 并校验生成结果，同时核对 `README.md`、`docs/app.md`、`docs/ios.md` 和 `remote/ios/App/README.md`。不得批量改写历史版本或固件构建号。
 
 ## 3. 工具链要点（改工具前先读）
 
@@ -107,7 +108,7 @@
 | 改动 | 需核对的文档 |
 |---|---|
 | 目录、功能概览、安装、构建或发布 | `README.md` 的目录树、快速开始、文档索引，以及 `AGENTS.md` 的协作约定 |
-| Android / iOS 功能、界面、权限、连接依赖 | `docs/app.md`、`docs/ios.md`、`ios/App/README.md`，分别说明基本遥控、授权 ADB 和管家 PIN 的适用范围 |
+| Android / iOS 功能、界面、权限、连接依赖 | `docs/app.md`、`docs/ios.md`、`remote/ios/App/README.md`，分别说明基本遥控、授权 ADB 和管家 PIN 的适用范围 |
 | 遥控协议、画面、截图、设备状态 | `docs/remote-control.md`、`docs/remote-preview.md` |
 | 设置项、命令、参数、机型限制 | `docs/settings-api.md`、`docs/settings-inventory.md`、`artifacts/settings/holatek-commands.txt`；区分源码实现、固件分析、真机读取和真机写入 |
 | 固件、工具参数、样本或产物 | `docs/` 对应专题、`apks/README.md` 和 `artifacts/` 相关说明；核对命令、路径、校验值及风险 |

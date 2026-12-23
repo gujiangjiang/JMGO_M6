@@ -95,7 +95,7 @@ int   getState();   int reset();   int setEnable(boolean);
 
 ## 3. 投影管家的调用方式
 
-投影仪端通过反射访问系统服务。可直接参照 [HolatekApi.kt](../app/app/src/server/java/com/gujiangjiang/jmgocontrol/holatek/HolatekApi.kt) 的 `create`、`get`、`set`、`min` 和 `max`。服务不可用或调用失败时需处理空值，不能按模式 0 解读。手机端可用操作见[设置对照](settings-inventory.md)。
+投影仪端通过反射访问系统服务。可直接参照 [HolatekApi.kt](../remote/android/app/src/server/java/com/gujiangjiang/jmgocontrol/holatek/HolatekApi.kt) 的 `create`、`get`、`set`、`min` 和 `max`。服务不可用或调用失败时需处理空值，不能按模式 0 解读。手机端可用操作见[设置对照](settings-inventory.md)。
 
 ## 4. 通道 B：`com.jmgo.systemapi.SettingService`（系统杂项）
 
@@ -110,7 +110,7 @@ bindService(i, conn, BIND_AUTO_CREATE);   // ISettings (AIDL, 描述符 "com.jmg
 语言/时间/输入法 `setLanguage(Commen) / setTimeZone / onDateSet / onTimeSet`；
 音量 `adjustVolume / setVolumeTo / setSoundMute`（`setKeySoundState`）；
 系统 `enableAdb / restoreFactory / shutdonw / reStart / updateOta / clearAllAppCache / clearPkgData / cleanAllTask / formatSdcard / mount/unmountVolume / installApk / uninstallPkg / setLauncher(getLauncher 默认桌面) / setComponentEnable / setDefaultDataSubId` 等。
-常用事务码见[设置清单 §4](settings-inventory.md)及 [txcodes.json](../shared/spec/txcodes.json)。
+常用事务码见[设置清单 §4](settings-inventory.md)及 [txcodes.json](../remote/shared/spec/txcodes.json)。
 
 ## 5. 通道 C：标准 Android（WiFi / 蓝牙等）
 

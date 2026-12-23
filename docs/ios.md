@@ -1,10 +1,10 @@
 # iOS 坚果遥控：架构与验证
 
-安装、签名和权限见 [iOS 构建说明](../ios/App/README.md)。iOS 对应 Android `client`；投影仪本机管理由 Android `server` 提供。两端独立编号，Android 版本见 [build.gradle](../app/app/build.gradle)，iOS 版本见 [Info.plist](../ios/App/JMGOControl/Info.plist)。
+安装、签名和权限见 [iOS 构建说明](../remote/ios/App/README.md)。iOS 对应 Android `client`；投影仪本机管理由 Android `server` 提供。两端独立编号，Android 版本见 [build.gradle](../remote/android/app/build.gradle)，iOS 版本见 [Info.plist](../remote/ios/App/JMGOControl/Info.plist)。
 
 ## 连接与功能
 
-| 场景 | 通道 | 代码位置（相对 `ios/`） |
+| 场景 | 通道 | 代码位置（相对 `remote/ios/`） |
 |---|---|---|
 | 发现、连接、按键、文字、鼠标 | UDP 9101 发现，TCP 9005 连接 M6 预装服务；也可手动输入 IP | `Sources/JmgoRemoteCore/Discovery`、`Protocol`、`Session`、`Capability` |
 | 画面同步、截图、设备状态 | 授权的传统网络 ADB，TCP 5555 | `Sources/JmgoRemoteCore/ADB`、`App/JMGOControl/Views/ScreenPreview.swift`、`LivePicture.swift`、`StatusView.swift` |
@@ -16,23 +16,23 @@
 ## 界面与状态
 
 - `JMGOControlApp.swift` 注入设备与偏好对象，`@AppStorage` 保存语言和外观。`ContentView.swift` 使用 `NavigationStack`；`HomeView.swift` 按连接状态显示设备入口或 `RemotePadView`，设备选择与设置通过弹窗呈现。
-- `Theme/Glass.swift` 提供玻璃卡片和图标。App 的 [XcodeGen 配置](../ios/project.yml) 要求 iOS 26.0，支持 iPhone 与 iPad；[Swift Package](../ios/Package.swift) 的 iOS 15 / macOS 12 最低版本只适用于核心库。
+- `Theme/Glass.swift` 提供玻璃卡片和图标。App 的 [XcodeGen 配置](../remote/ios/project.yml) 要求 iOS 26.0，支持 iPhone 与 iPad；[Swift Package](../remote/ios/Package.swift) 的 iOS 15 / macOS 12 最低版本只适用于核心库。
 - 画中画、全屏锁定、相册权限、播放失败处理和真机验收步骤见[画面同步](remote-preview.md)。
 
 ## 共享数据与构建
 
-Android 与 iOS 分别实现网络和界面逻辑。`tools/render_adb_tools.py` 从 `shared/spec/commands.json` 取命令码，结合脚本中的可选值和页面映射生成 `AdbCommands.kt`、`ADBCommands.swift`。`shared/i18n/messages.json` 随 iOS App 打包，`Models/Language.swift` 负责读取。
+Android 与 iOS 分别实现网络和界面逻辑。`remote/tools/render_adb_tools.py` 从 `remote/shared/spec/commands.json` 取命令码，结合脚本中的可选值和页面映射生成 `AdbCommands.kt`、`ADBCommands.swift`。`remote/shared/i18n/messages.json` 随 iOS App 打包，`Models/Language.swift` 负责读取。
 
 从仓库根目录运行：
 
 ```bash
-swift build --package-path ios
-python3 tools/verify_shared_spec.py
-python3 tools/render_languages.py --check
-python3 tools/render_adb_tools.py --check
-python3 -B -m unittest tools.test_direct_adb
+swift build --package-path remote/ios
+python3 remote/tools/verify_shared_spec.py
+python3 remote/tools/render_languages.py --check
+python3 remote/tools/render_adb_tools.py --check
+python3 -B -m unittest remote.tools.test_direct_adb
 ```
 
 `verify_shared_spec.py` 检查命令码、事务码及部分画面和鼠标规格。`settings.json` 与 Android `SettingsPages.kt` 的页面、选项和风险标记需要另行核对。macOS 回环测试模拟 ADB 对端，无法验证真机权限或硬件响应。
 
-本机 Command Line Tools 缺少 XCTest 和 iOS SDK。完整 Xcode 可执行 `swift test --package-path ios`；[iOS Core](../.github/workflows/ios.yml) 还会生成 Xcode 工程并构建未签名 IPA。核心库构建或 Swift 语法检查通过，仍需单独验证 App 编译、签名、真机发现与交互。
+本机 Command Line Tools 缺少 XCTest 和 iOS SDK。完整 Xcode 可执行 `swift test --package-path remote/ios`；[iOS Core](../.github/workflows/ios.yml) 还会生成 Xcode 工程并构建未签名 IPA。核心库构建或 Swift 语法检查通过，仍需单独验证 App 编译、签名、真机发现与交互。

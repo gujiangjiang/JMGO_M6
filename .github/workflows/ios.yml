@@ -4,13 +4,15 @@ on:
   push:
     branches: [ main ]
     paths:
-      - 'ios/**'
-      - 'shared/**'
+      - 'remote/ios/**'
+      - 'remote/shared/**'
+      - 'remote/tools/**'
       - '.github/workflows/ios.yml'
   pull_request:
     paths:
-      - 'ios/**'
-      - 'shared/**'
+      - 'remote/ios/**'
+      - 'remote/shared/**'
+      - 'remote/tools/**'
       - '.github/workflows/ios.yml'
   workflow_dispatch:
   workflow_call:
@@ -34,26 +36,26 @@ jobs:
       # 跨端可复用逻辑层：swift build 验证编译
       - name: Build JmgoRemoteCore
         id: core
-        working-directory: ios
+        working-directory: remote/ios
         run: swift build
 
       # 纯逻辑自测（Anymote 编解码 / 能力判定 / 命令码 JSON 加载）
       - name: Test JmgoRemoteCore
         id: tests
-        working-directory: ios
+        working-directory: remote/ios
         run: swift test
 
       # 共享 JSON 规格与 Android 常量一致性校验
       - name: Verify shared spec vs Android
         id: spec
         run: |
-          python3 tools/verify_shared_spec.py
-          python3 tools/render_languages.py --check
-          python3 tools/render_adb_tools.py --check
+          python3 remote/tools/verify_shared_spec.py
+          python3 remote/tools/render_languages.py --check
+          python3 remote/tools/render_adb_tools.py --check
 
       - name: Build unsigned iOS 26 app
         id: app
-        working-directory: ios
+        working-directory: remote/ios
         run: |
           command -v xcodegen || brew install xcodegen
           xcodegen generate
@@ -70,7 +72,7 @@ jobs:
           ditto DerivedData/Build/Products/Release-iphoneos/JMGOControl.app "$app"
           test -x "$app/JMGOControl"
           plutil -lint "$app/Info.plist"
-          cmp "$GITHUB_WORKSPACE/shared/spec/commands.json" "$app/commands.json"
+          cmp "$GITHUB_WORKSPACE/remote/shared/spec/commands.json" "$app/commands.json"
           zip -qry JMGOControl-unsigned.ipa Payload
 
       - name: Upload unsigned IPA

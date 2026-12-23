@@ -26,7 +26,7 @@
 
 表中是默认 16:9 参数。iOS `DirectADB.displaySize()` 从 `dumpsys window displays` 读取 `cur=宽x高`，`ProjectorDisplay.videoSize` 按比例将长短边限制在对应档位并取偶数。解析不到尺寸时沿用默认参数。正常播放且能读取尺寸时，`ScreenPreview` 每 3 秒复查一次，变化后重新开流，可能短暂停顿。全屏等比显示完整画面，手机与视频比例不同时会留空。
 
-`artifacts/file-listing.txt:362` 可确认 M6 固件包含 `/bin/screenrecord`，尚未确认该版本支持原始 H.264 输出或上述编码参数。双端按 `shared/spec/preview.json` 请求 `screenrecord` 将码流写入标准输出，不在投影仪保存视频文件。每段最长 120 秒，正常结束后在同一 ADB 连接重新开流，衔接处可能短暂停顿。Android 切换全屏会重建视频输出，两端 `ScreenPreview` 截图使用独立 ADB 连接，保留直播解码器。需在真机核对并发连接和截图前后的视频连续性。关闭或暂停会断开手机连接，投影仪端编码器退出时机由固件决定。
+`artifacts/file-listing.txt:362` 可确认 M6 固件包含 `/bin/screenrecord`，尚未确认该版本支持原始 H.264 输出或上述编码参数。双端按 `remote/shared/spec/preview.json` 请求 `screenrecord` 将码流写入标准输出，不在投影仪保存视频文件。每段最长 120 秒，正常结束后在同一 ADB 连接重新开流，衔接处可能短暂停顿。Android 切换全屏会重建视频输出，两端 `ScreenPreview` 截图使用独立 ADB 连接，保留直播解码器。需在真机核对并发连接和截图前后的视频连续性。关闭或暂停会断开手机连接，投影仪端编码器退出时机由固件决定。
 
 Android `remote/adb/LiveDecoder.kt` 将 Annex B 分包组帧，使用 MediaCodec 输出到 TextureView，在解码器支持时启用低延迟选项。iOS `JmgoRemoteCore/ADB/LiveVideo.swift` 使用 VideoToolbox 实时解码，待显示队列只保留最新一帧。视频模式不加固定帧间等待。两档均无音频，受保护内容可能黑屏。
 
@@ -37,7 +37,7 @@ Android `remote/adb/LiveDecoder.kt` 将 Annex B 分包组帧，使用 MediaCodec
 
 **真机验收**：在相同滚动位置记录开关画面前后模式栏的纵坐标；分别测试标准、高清，保持播放超过两分钟检查续流。全屏锁定后触碰画面、截图区域和返回键，确认没有误触，再解锁截图并核对 PNG 尺寸。开启画中画后切换应用，操作投影仪确认浮窗持续更新；返回、关闭浮窗并切换设备，确认旧画面不再出现。另测拒绝画中画权限后能继续使用面板。离线解码的帧数不能代表 M6 的帧率和延迟。
 
-macOS 离线测试：`python3 -B -m unittest tools.test_direct_adb` 使用临时内存密钥和回环服务验证 Swift 签名、分包、多次取帧、状态取样和校验失败处理。两档视频请求分别将同一份 6 帧测试码流按 1 字节和 23 字节分块，验证收流结束前已有画面、最终解码帧数、无效输出拒绝。未覆盖手机密钥持久化、权限弹窗、Android 解码器或真实投影仪。
+macOS 离线测试：`python3 -B -m unittest remote.tools.test_direct_adb` 使用临时内存密钥和回环服务验证 Swift 签名、分包、多次取帧、状态取样和校验失败处理。两档视频请求分别将同一份 6 帧测试码流按 1 字节和 23 字节分块，验证收流结束前已有画面、最终解码帧数、无效输出拒绝。未覆盖手机密钥持久化、权限弹窗、Android 解码器或真实投影仪。
 
 ## 设备状态
 
@@ -45,8 +45,8 @@ macOS 离线测试：`python3 -B -m unittest tools.test_direct_adb` 使用临时
 
 `StatusActivity.refresh` 与 `StatusView.task` 每次成功取样后等待 2 秒。之前的异常分支会用空对象覆盖上次数据，导致页面退回一排 `—`。现在只合并有效样本；读失败时保留上次数据并标出上次更新时间，首次立即重连，连续失败间隔 5 秒。授权或密钥失败需手动重连。真机可在显示读数后临时断开手机 Wi-Fi，核对旧读数和时间提示，再恢复网络观察刷新。
 
-iOS `ADBStats.sample` 每轮一起更新 `cpuState` 与 `cpuPercent`，避免首轮的 `sampling` 在已有百分比后残留。`StatusView` 首次读取异常立即重试，连续两次失败才显示刷新失败，右上角可手动刷新。`tools/test_direct_adb.py` 模拟上一条命令的 `CLSE` 迟到，验证 `DirectADB.readStream` 仍可读取新一轮数据；真机出现周期性失败的原因仍需结合设备响应确认。
+iOS `ADBStats.sample` 每轮一起更新 `cpuState` 与 `cpuPercent`，避免首轮的 `sampling` 在已有百分比后残留。`StatusView` 首次读取异常立即重试，连续两次失败才显示刷新失败，右上角可手动刷新。`remote/tools/test_direct_adb.py` 模拟上一条命令的 `CLSE` 迟到，验证 `DirectADB.readStream` 仍可读取新一轮数据；真机出现周期性失败的原因仍需结合设备响应确认。
 
 ## 鼠标协议证据
 
-仓库 `apks/GoogleRemote.apk` 的 `classes.dex` 中，`Messages$MouseEvent.writeTo`（code_item `0x179db4`）对 X、Y 调用 `writeInt32`，负数按有符号扩展编码。`Key$Code.<clinit>`（`0xe6628`）给 `BTN_MOUSE` 赋值 `0x110`；`CommandDispatcher$4`（`0xb0168`）映射到分支 16，`CommandDispatcher.onKeyEvent`（`0xf2cec`）调用 `dispatchMouseEvent`。双端编码见 `Anymote.mouseMessage`，测试向量见 `shared/spec/mouse.json`。实际指针速度、输入法兼容性及截屏延迟仍需真机验证。
+仓库 `apks/GoogleRemote.apk` 的 `classes.dex` 中，`Messages$MouseEvent.writeTo`（code_item `0x179db4`）对 X、Y 调用 `writeInt32`，负数按有符号扩展编码。`Key$Code.<clinit>`（`0xe6628`）给 `BTN_MOUSE` 赋值 `0x110`；`CommandDispatcher$4`（`0xb0168`）映射到分支 16，`CommandDispatcher.onKeyEvent`（`0xf2cec`）调用 `dispatchMouseEvent`。双端编码见 `Anymote.mouseMessage`，测试向量见 `remote/shared/spec/mouse.json`。实际指针速度、输入法兼容性及截屏延迟仍需真机验证。

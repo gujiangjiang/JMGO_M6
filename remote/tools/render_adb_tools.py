@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 root = Path(__file__).resolve().parents[1]
-directory = 'app/app/src/client/java/com/gujiangjiang/jmgocontrol/remote/adb'
+directory = 'android/app/src/client/java/com/gujiangjiang/jmgocontrol/remote/adb'
 
 # 路径为单引号转义后的 /sdcard 路径；包名、日志参数只接受白名单。
 commands = {
