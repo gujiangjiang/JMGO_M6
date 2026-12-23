@@ -11,6 +11,7 @@ struct RemotePadView: View {
     @State private var ready = false
     @State private var model = ""
     @State private var toolbox = false
+    @State private var advanced = false
     @State private var status = false
     @State private var expanded = false
     @EnvironmentObject private var device: RemoteDeviceModel
@@ -74,11 +75,13 @@ struct RemotePadView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu(L("nav_section_more"), systemImage: "ellipsis") {
                     Button(L("entry_toolbox"), systemImage: "wrench.and.screwdriver") { toolbox = true }
+                    Button(L("advanced_settings"), systemImage: "slider.horizontal.3") { advanced = true }
                     Button(L("remote_status"), systemImage: "chart.bar") { status = true }
                     Button(L("fs_refresh"), systemImage: "arrow.clockwise", action: connect)
                 }
             }
         }
+        .navigationDestination(isPresented: $advanced) { AdvancedSettingsView() }
         .navigationDestination(isPresented: $toolbox) { ToolboxView() }
         .navigationDestination(isPresented: $status) { StatusView() }
         .toolbar(expanded ? .hidden : .visible, for: .navigationBar)

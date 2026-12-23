@@ -17,18 +17,9 @@ private struct TransferDocument: FileDocument {
 
 /// 通过已配对的助手管理投影仪共享存储。用户显式选择导入、导出位置。
 struct RemoteFilesView: View {
-    let client: AgentClient
-    private struct Listing: Decodable {
-        let items: [Item]
-    }
-    private struct Item: Decodable {
-        let name: String
-        let dir: Bool
-        let size: Int64
-        let mtime: Int64
-    }
+    let ip: String
     @State private var folders: [String] = []
-    @State private var items: [Item] = []
+    @State private var items: [ProjectorFile] = []
     @State private var busy = false
     @State private var message = ""
     @State private var importing = false
@@ -43,6 +34,7 @@ struct RemoteFilesView: View {
                 if !folders.isEmpty {
                     Button(L("fs_up"), systemImage: "arrow.up") { folders.removeLast() }
                 }
+                Text(L("adb_files_note")).font(.footnote).foregroundStyle(.secondary)
                 Button(L("fs_upload"), systemImage: "square.and.arrow.up") { importing = true }
                 if busy { ProgressView() }
                 if !message.isEmpty { Text(message).foregroundStyle(.secondary) }
@@ -84,55 +76,60 @@ struct RemoteFilesView: View {
         }
     }
 
-    private func encode(_ value: String) -> String {
-        value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
-    }
-
     private func load() async {
         guard !busy else { return }
         busy = true; message = ""; items = []
         defer { busy = false }
-        let response = await client.read("/files?path=" + encode(path))
-        guard !Task.isCancelled else { return }
-        guard response.ok, let listing = try? JSONDecoder().decode(Listing.self, from: response.body) else {
-            message = response.code == 403 ? L("tb_need_pin") : L("read_error")
-            return
-        }
-        items = listing.items.filter { !["", ".", ".."].contains($0.name) && !$0.name.contains("/") }
-        if items.isEmpty { message = L("fs_empty") }
+        let adb = DirectADB(ip: ip)
+        defer { adb.cancel() }
+        do {
+            items = try await adb.files(path)
+            if items.isEmpty { message = L("fs_empty") }
+        } catch { message = L("adb_error") }
     }
 
-    private func download(_ item: Item) async {
+    private func download(_ item: ProjectorFile) async {
         guard !busy else { return }
+        guard item.size <= DirectADB.transferLimit else { message = L("adb_size_error"); return }
         busy = true; message = L("fs_downloading", item.name)
         defer { busy = false }
-        let response = await client.read("/file?path=" + encode(path + "/" + item.name), timeout: 120)
-        guard response.ok else { message = L("fs_fail", response.error ?? String(response.code)); return }
-        message = ""; filename = item.name
-        document = TransferDocument(response.body)
-        exporting = true
+        let adb = DirectADB(ip: ip)
+        defer { adb.cancel() }
+        do {
+            let bytes = try await adb.download(path + "/" + item.name, size: item.size)
+            message = ""; filename = item.name
+            document = TransferDocument(bytes)
+            exporting = true
+        } catch { message = L("adb_error") }
     }
 
     private func upload(_ url: URL) async {
         guard !busy else { return }
         busy = true; message = L("fs_uploading")
+        let adb = DirectADB(ip: ip)
+        defer { adb.cancel() }
         do {
-            let data = try await Task.detached {
-                let access = url.startAccessingSecurityScopedResource()
-                defer { if access { url.stopAccessingSecurityScopedResource() } }
-                return try Data(contentsOf: url)
-            }.value
-            let endpoint = "/upload?path=" + encode(path) + "&name=" + encode(url.lastPathComponent)
-            let response: AgentClient.Result = await withCheckedContinuation { continuation in
-                client.post(endpoint, body: data) { continuation.resume(returning: $0) }
-            }
+            let data = try await transferBytes(url)
+            try await adb.upload(data, directory: path, name: url.lastPathComponent)
             busy = false
-            guard response.ok, response.json()?["ok"] as? Bool == true else {
-                message = L("fs_fail", response.error ?? url.lastPathComponent); return
-            }
             await load()
         } catch {
-            busy = false; message = error.localizedDescription
+            busy = false; message = error is CocoaError ? error.localizedDescription : L("adb_error")
         }
     }
+}
+
+func transferBytes(_ url: URL) async throws -> Data {
+    try await Task.detached {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        var data = Data()
+        while let part = try file.read(upToCount: 65536), !part.isEmpty {
+            guard data.count + part.count <= DirectADB.transferLimit else { throw CocoaError(.fileReadTooLarge) }
+            data.append(part)
+        }
+        return data
+    }.value
 }

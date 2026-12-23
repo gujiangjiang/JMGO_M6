@@ -1,0 +1,84 @@
+import SwiftUI
+import JmgoRemoteCore
+
+/// ADB 数据包可能拆开一个 UTF-8 字符，收齐一行后再解码。
+private final class LogBuffer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var partial = Data()
+    private var lines: [String] = []
+
+    func append(_ chunk: Data) {
+        lock.lock(); defer { lock.unlock() }
+        for byte in chunk {
+            if byte == 10 {
+                lines.append(String(decoding: partial, as: UTF8.self))
+                partial.removeAll(keepingCapacity: true)
+            } else if partial.count < 4096 { partial.append(byte) }
+        }
+        if lines.count > 400 { lines.removeFirst(lines.count - 400) }
+    }
+
+    func snapshot() -> [String] {
+        lock.lock(); defer { lock.unlock() }
+        return lines
+    }
+}
+
+struct AdbLogsView: View {
+    let ip: String
+    @Environment(\.scenePhase) private var phase
+    @State private var buffer = "main"
+    @State private var level = "I"
+    @State private var filter = ""
+    @State private var running = false
+    @State private var failed = false
+    @State private var lines: [String] = []
+    private var visible: String {
+        lines.filter { filter.isEmpty || $0.localizedCaseInsensitiveContains(filter) }.joined(separator: "\n")
+    }
+
+    var body: some View {
+        VStack {
+            HStack {
+                Picker(L("adb_buffer"), selection: $buffer) {
+                    ForEach(DirectADB.buffers, id: \.self) { Text($0).tag($0) }
+                }
+                Picker(L("adb_priority"), selection: $level) {
+                    ForEach(DirectADB.levels, id: \.self) { Text($0).tag($0) }
+                }
+                Spacer()
+                Button(running ? L("adb_logs_stop") : L("adb_logs_start")) { running.toggle() }
+                    .buttonStyle(.glass)
+            }
+            Text(failed ? L("adb_error") : L("adb_logs_notice")).font(.caption).foregroundStyle(.secondary)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    Text(verbatim: visible).font(.system(.caption, design: .monospaced))
+                        .frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
+                    Color.clear.frame(height: 1).id("bottom")
+                }.onChange(of: lines) { _, _ in if running { proxy.scrollTo("bottom") } }
+            }
+        }
+        .padding(.horizontal)
+        .navigationTitle(L("adb_logs"))
+        .searchable(text: $filter, prompt: L("adb_filter"))
+        .onChange(of: phase) { _, next in if next != .active { running = false } }
+        .onDisappear { running = false }
+        .task(id: running ? buffer + level : "") {
+            guard running else { return }
+            let adb = DirectADB(ip: ip)
+            let store = LogBuffer()
+            failed = false; lines = []
+            let refresh = Task { @MainActor in
+                while !Task.isCancelled {
+                    do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                    lines = store.snapshot()
+                }
+            }
+            defer { refresh.cancel(); adb.cancel() }
+            do { try await adb.logs(buffer: buffer, level: level, consume: store.append) }
+            catch { if !Task.isCancelled { failed = true } }
+            if !Task.isCancelled { lines = store.snapshot(); running = false }
+        }
+    }
+}

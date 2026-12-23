@@ -3,15 +3,52 @@ import JmgoRemoteCore
 import UniformTypeIdentifiers
 import UIKit
 
-/// 工具箱：光机亮度 / 截屏 / 推送安装 / 重置安装限制。
-/// 对应 Android 端 `remote/toolbox/RemoteToolboxActivity.kt`（经远程 Agent HTTP 9399）。
 struct ToolboxView: View {
+    @EnvironmentObject private var device: RemoteDeviceModel
+    @State private var statusText = ""
+
+    var body: some View {
+        List {
+            Section {
+                Button(action: doScreenshot) { Label(L("tb_screenshot"), systemImage: "camera") }
+                    .disabled(statusText == L("tb_shot_working"))
+                if !statusText.isEmpty { Text(statusText).foregroundStyle(.secondary) }
+                NavigationLink { RemoteFilesView(ip: device.ip) } label: {
+                    Label(L("tb_files"), systemImage: "folder")
+                }
+                NavigationLink { AdbLogsView(ip: device.ip) } label: {
+                    Label(L("adb_logs"), systemImage: "text.alignleft")
+                }
+                NavigationLink { AdbAppsView(ip: device.ip) } label: {
+                    Label(L("adb_apps"), systemImage: "square.grid.2x2")
+                }
+            } header: { Text(device.name) } footer: { Text(L("adb_guide")) }
+        }
+        .navigationTitle(L("entry_toolbox"))
+    }
+
+    private func doScreenshot() {
+        statusText = L("tb_shot_working")
+        Task {
+            let adb = DirectADB(ip: device.ip)
+            defer { adb.cancel() }
+            guard let bytes = try? await adb.screenshot() else {
+                statusText = L("shot_error")
+                return
+            }
+            statusText = await ScreenshotAlbum.save(bytes)
+        }
+    }
+
+}
+
+struct AdvancedSettingsView: View {
     @EnvironmentObject private var device: RemoteDeviceModel
     @EnvironmentObject private var settings: SettingsStore
     @State private var maxBright = 100
     @State private var floorBright = 8
     @State private var brightness: Double = 8
-    @State private var statusText = L("shot_direct")
+    @State private var statusText = ""
     @State private var assistantReady = false
     @State private var connecting = false
     @State private var showPinInput = false
@@ -33,7 +70,6 @@ struct ToolboxView: View {
         ScrollView {
             VStack(spacing: Design.pad) {
                 statusHeader
-                actionCard(title: L("shot_adb"), icon: "camera", action: doScreenshot)
                 if assistantReady {
                     if let command = Self.luminance {
                         brightnessCard(command)
@@ -41,24 +77,17 @@ struct ToolboxView: View {
                         Text(L("missing_command"))
                     }
                 } else {
+                    Text(L("advanced_guide")).lineSpacing(6).padding().glassCard()
                     Button(L("assistant_connect"), action: refreshInfo).buttonStyle(.glass).disabled(connecting)
-                    Text(L("connect_hint"))
-                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 if assistantReady {
                     actionGrid
-                    NavigationLink {
-                        RemoteFilesView(client: client)
-                    } label: {
-                        Label(L("tb_files"), systemImage: "folder")
-                            .frame(maxWidth: .infinity).padding().glassCard()
-                    }
                 }
             }
             .padding(Design.pad)
         }
         .background(BackgroundMaterial())
-        .navigationTitle(L("entry_toolbox"))
+        .navigationTitle(L("advanced_settings"))
         .toolbar(.hidden, for: .tabBar)
         .confirmationDialog(L("tb_pkgreset_msg"), isPresented: $showResetConfirmation, titleVisibility: .visible) {
             Button(L("confirm_reset"), role: .destructive) { confirmPkgReset() }
@@ -164,19 +193,6 @@ struct ToolboxView: View {
             Task { @MainActor in
                 statusText = r.ok ? L("tb_brightness_set", v) : (r.error ?? L("set_error"))
             }
-        }
-    }
-
-    private func doScreenshot() {
-        statusText = L("tb_shot_working")
-        Task {
-            let adb = DirectADB(ip: device.ip)
-            defer { adb.cancel() }
-            guard let bytes = try? await adb.screenshot() else {
-                statusText = L("shot_error")
-                return
-            }
-            statusText = await ScreenshotAlbum.save(bytes)
         }
     }
 
