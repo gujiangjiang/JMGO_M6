@@ -8,12 +8,11 @@ final class LiveDecoder {
     private var sps = Data(), pps = Data(), picture = Data()
     private var format: CMVideoFormatDescription?
     private var decoder: VTDecompressionSession?
-    private let context = CIContext(options: [.cacheIntermediates: false])
-    private let display: (CGImage) -> Void
+    private let display: (CVPixelBuffer) -> Void
     private var lastFrame = DispatchTime.now()
     private(set) var count = 0
 
-    init(display: @escaping (CGImage) -> Void) { self.display = display }
+    init(display: @escaping (CVPixelBuffer) -> Void) { self.display = display }
     deinit { reset() }
     private func reset() {
         if let decoder { VTDecompressionSessionInvalidate(decoder) }
@@ -103,10 +102,7 @@ final class LiveDecoder {
         let status = VTDecompressionSessionDecodeFrame(decoder, sampleBuffer: sample, flags: [], infoFlagsOut: nil) {
             [weak self] status, _, buffer, _, _ in
             guard status == noErr, let buffer, let self else { return }
-            let ci = CIImage(cvPixelBuffer: buffer)
-            if let frame = self.context.createCGImage(ci, from: ci.extent) {
-                self.count += 1; self.lastFrame = .now(); self.display(frame)
-            }
+            self.count += 1; self.lastFrame = .now(); self.display(buffer)
         }
         guard status == noErr else { throw ADBError.response }
     }
@@ -114,11 +110,23 @@ final class LiveDecoder {
 
 extension DirectADB {
     public func frames(hd: Bool, display: ProjectorDisplay? = nil) -> AsyncThrowingStream<CGImage, Error> {
+        let context = CIContext(options: [.cacheIntermediates: false])
+        return videoFrames(hd: hd, display: display) { buffer in
+            let ci = CIImage(cvPixelBuffer: buffer)
+            return context.createCGImage(ci, from: ci.extent)
+        }
+    }
+
+    public func pixelBuffers(hd: Bool, display: ProjectorDisplay?) -> AsyncThrowingStream<CVPixelBuffer, Error> {
+        videoFrames(hd: hd, display: display) { $0 }
+    }
+
+    private func videoFrames<T>(hd: Bool, display: ProjectorDisplay?, convert: @escaping (CVPixelBuffer) -> T?) -> AsyncThrowingStream<T, Error> {
         AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { output in
             let worker = Task {
                 do {
                     while !Task.isCancelled {
-                        let decoder = LiveDecoder { output.yield($0) }
+                        let decoder = LiveDecoder { if let frame = convert($0) { output.yield(frame) } }
                         try await streamVideo(hd: hd, display: display, consume: decoder.append)
                         try decoder.finish()
                         guard decoder.count >= 2 else { throw ADBError.response }

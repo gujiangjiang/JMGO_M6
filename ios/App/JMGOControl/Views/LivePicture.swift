@@ -1,0 +1,96 @@
+import AVKit
+import SwiftUI
+
+final class VideoSurface: UIView {
+    override class var layerClass: AnyClass { AVSampleBufferDisplayLayer.self }
+    var video: AVSampleBufferDisplayLayer { layer as! AVSampleBufferDisplayLayer }
+}
+
+struct LiveSurface: UIViewRepresentable {
+    let picture: LivePicture
+    func makeUIView(context: Context) -> VideoSurface { picture.surface }
+    func updateUIView(_ view: VideoSurface, context: Context) {}
+}
+
+/// 内嵌、全屏和系统画中画共用 VideoToolbox 解码结果。
+@MainActor
+final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControllerDelegate,
+    AVPictureInPictureSampleBufferPlaybackDelegate {
+    let surface = VideoSurface()
+    @Published private(set) var floating = false
+    @Published var message = ""
+    private var controller: AVPictureInPictureController?
+    private var audioActive = false
+    var playback: ((Bool) -> Void)?
+    var playing = false { didSet { controller?.invalidatePlaybackState() } }
+
+    override init() {
+        super.init()
+        surface.video.videoGravity = .resizeAspect
+        guard AVPictureInPictureController.isPictureInPictureSupported() else { return }
+        let source = AVPictureInPictureController.ContentSource(sampleBufferDisplayLayer: surface.video, playbackDelegate: self)
+        controller = AVPictureInPictureController(contentSource: source)
+        controller?.delegate = self
+        controller?.requiresLinearPlayback = true
+    }
+
+    func render(_ buffer: CVPixelBuffer) {
+        let renderer = surface.video.sampleBufferRenderer
+        if renderer.status == .failed { renderer.flush() }
+        guard renderer.isReadyForMoreMediaData else { return }
+        var format: CMVideoFormatDescription?, sample: CMSampleBuffer?
+        var timing = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: CMClockGetTime(CMClockGetHostTimeClock()), decodeTimeStamp: .invalid)
+        guard CMVideoFormatDescriptionCreateForImageBuffer(allocator: nil, imageBuffer: buffer, formatDescriptionOut: &format) == noErr,
+              let format, CMSampleBufferCreateReadyWithImageBuffer(allocator: nil, imageBuffer: buffer, formatDescription: format,
+                sampleTiming: &timing, sampleBufferOut: &sample) == noErr, let sample else { return }
+        if let array = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: true) {
+            let flags = unsafeBitCast(CFArrayGetValueAtIndex(array, 0), to: NSMutableDictionary.self)
+            flags[kCMSampleAttachmentKey_DisplayImmediately] = true
+        }
+        renderer.enqueue(sample)
+    }
+
+    func start() {
+        guard let controller else { message = "此设备不支持画中画"; return }
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .moviePlayback, options: .mixWithOthers)
+            try session.setActive(true)
+            audioActive = true
+        } catch { message = "无法启用后台播放"; return }
+        guard controller.isPictureInPicturePossible else {
+            releaseAudio(); message = "画中画暂不可用，请检查系统设置或稍后重试"; return
+        }
+        message = ""
+        floating = true
+        controller.startPictureInPicture()
+    }
+
+    private func releaseAudio() {
+        floating = false
+        if audioActive {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            audioActive = false
+        }
+    }
+
+    func reset() {
+        playback = nil
+        controller?.stopPictureInPicture()
+        releaseAudio()
+        surface.video.sampleBufferRenderer.flush(removingDisplayedImage: true)
+        message = ""
+    }
+
+    func pictureInPictureControllerDidStopPictureInPicture(_ controller: AVPictureInPictureController) { releaseAudio() }
+    func pictureInPictureController(_ controller: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) {
+        releaseAudio(); message = "无法启动画中画，请检查系统设置"
+    }
+    func pictureInPictureController(_ controller: AVPictureInPictureController, setPlaying playing: Bool) { playback?(playing) }
+    func pictureInPictureControllerIsPlaybackPaused(_ controller: AVPictureInPictureController) -> Bool { !playing }
+    func pictureInPictureControllerTimeRangeForPlayback(_ controller: AVPictureInPictureController) -> CMTimeRange {
+        CMTimeRange(start: .zero, duration: .positiveInfinity)
+    }
+    func pictureInPictureController(_ controller: AVPictureInPictureController, didTransitionToRenderSize newRenderSize: CMVideoDimensions) {}
+    func pictureInPictureController(_ controller: AVPictureInPictureController, skipByInterval skipInterval: CMTime, completion: @escaping () -> Void) { completion() }
+}

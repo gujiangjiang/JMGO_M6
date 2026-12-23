@@ -1,7 +1,7 @@
 import SwiftUI
 import JmgoRemoteCore
 import UIKit
-import ImageIO
+import CoreVideo
 
 struct ScreenPreview: View {
     let model: String
@@ -13,7 +13,11 @@ struct ScreenPreview: View {
     @State private var original = false
     @State private var direct = false
     @State private var playing = false
-    @State private var image: UIImage?
+    @StateObject private var picture = LivePicture()
+    @State private var wide: Bool?
+    @State private var controls = true
+    @State private var locked = false
+    private var visible: Bool { phase == .active || picture.floating }
     @State private var note = ""
     @State private var shooting = false
     @State private var revision = 0
@@ -21,47 +25,14 @@ struct ScreenPreview: View {
     @State private var display: ProjectorDisplay?
 
     var body: some View {
-        VStack(spacing: 6) {
-            if !expanded {
-                if !direct {
-                    ProjectorCard(model: model, state: state, start: setup)
-                } else {
-                    HStack {
-                        Button(original ? "高清" : "标准") { original.toggle(); revision += 1 }
-                        Button("关闭画面", systemImage: "xmark") {
-                            direct = false; image = nil; playing = false; note = ""; revision += 1
-                        }.labelStyle(.iconOnly)
-                    }.buttonStyle(.glass).disabled(shooting)
-                }
-            }
-            if direct {
-                if let image {
-                    if expanded {
-                        fullscreen(image)
-                    } else {
-                        Image(uiImage: image).resizable().scaledToFit()
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                            .contentShape(Rectangle())
-                            .onTapGesture(count: 2) { expanded = true }
-                            .accessibilityLabel("投影仪画面")
-                            .frame(maxWidth: .infinity)
-                            .containerRelativeFrame(.vertical) { length, _ in min(172, length * 0.26) }
-                    }
-                } else if playing { ProgressView("正在连接，请在投影仪上确认调试授权…") }
-                if !expanded {
-                    HStack {
-                        Button(playing ? "暂停" : "继续", systemImage: playing ? "pause" : "play") {
-                            playing.toggle(); note = ""; revision += 1
-                        }
-                        Button("截图", systemImage: "camera") { note = "正在截屏…"; shooting = true; revision += 1 }
-                        Button("全屏", systemImage: "arrow.up.left.and.arrow.down.right") { expanded = true }.disabled(image == nil)
-                    }.buttonStyle(.glass).disabled(shooting)
-                    if !note.isEmpty { Text(note).font(.caption).foregroundStyle(.secondary) }
-                }
-            }
+        ZStack {
+            if direct { player } else { ProjectorCard(model: model, state: state, start: setup) }
         }
-        .task(id: phase == .active ? monitorRevision : nil) {
-            guard let generation = monitorRevision, phase == .active else { return }
+        .onDisappear { picture.reset() }
+        .onChange(of: playing) { _, value in picture.playing = value }
+        .onChange(of: expanded) { _, _ in locked = false; controls = true }
+        .task(id: visible ? monitorRevision : nil) {
+            guard let generation = monitorRevision, visible else { return }
             // screenrecord 一段内无法修改编码尺寸。仅在显示尺寸变化时重开视频流。
             while !Task.isCancelled && generation == revision && playing {
                 let probe = DirectADB(ip: device.ip)
@@ -80,9 +51,10 @@ struct ScreenPreview: View {
                 } catch { return }
             }
         }
-        .task(id: phase == .active || shooting ? revision : -1) {
+        .task(id: visible || shooting ? revision : -1) {
             monitorRevision = nil
-            guard (phase == .active || shooting), direct else { return }
+            guard (visible || shooting), direct else { return }
+            picture.playback = setPlaying
             guard playing || shooting else { return }
             let connection = DirectADB(ip: device.ip)
             defer { connection.cancel() }
@@ -90,7 +62,6 @@ struct ScreenPreview: View {
                 if shooting {
                     let bytes = try await connection.screenshot()
                     guard !Task.isCancelled else { return }
-                    image = Self.decode(bytes, original: original) ?? image
                     connection.cancel()
                     note = await ScreenshotAlbum.save(bytes)
                     shooting = false
@@ -100,14 +71,17 @@ struct ScreenPreview: View {
                 let current = try await connection.displaySize()
                 guard !Task.isCancelled else { return }
                 display = current
-                for try await frame in connection.frames(hd: original, display: current) {
+                for try await frame in connection.pixelBuffers(hd: original, display: current) {
                     guard !Task.isCancelled else { return }
-                    image = UIImage(cgImage: frame)
+                    picture.render(frame)
+                    let landscape = CVPixelBufferGetWidth(frame) >= CVPixelBufferGetHeight(frame)
+                    if wide != landscape { wide = landscape }
                     if monitorRevision == nil && current != nil { monitorRevision = revision }
                 }
             } catch {
                 guard !Task.isCancelled else { return }
                 monitorRevision = nil; playing = false; expanded = false; shooting = false
+                controls = true; picture.reset(); wide = nil
                 switch error {
                 case ADBError.authorization: note = "未获得授权，请点继续并在投影仪上确认"
                 case ADBError.identity: note = "无法使用手机调试密钥，请解锁后重试"
@@ -117,24 +91,79 @@ struct ScreenPreview: View {
         }
     }
 
-    private func fullscreen(_ image: UIImage) -> some View {
+    private var player: some View {
         GeometryReader { proxy in
             // 在全屏视图内旋转整个手柄，支持系统方向锁定，退出后面板方向保持不变。
-            let wide = image.size.width >= image.size.height
-            let rotate = wide != (proxy.size.width >= proxy.size.height)
+            let landscape = wide ?? true
+            let rotate = expanded && landscape != (proxy.size.width >= proxy.size.height)
             let width = rotate ? proxy.size.height : proxy.size.width
             let height = rotate ? proxy.size.width : proxy.size.height
-            let size = max(1, min(52, (width - 38) / 6, (height - 24) / 3))
+            let size = max(1, min(52, (width - 38) / 6, (height - 82) / 6))
             ZStack {
-                Image(uiImage: image).resizable().scaledToFit()
+                LiveSurface(picture: picture).background(.black).contentShape(Rectangle())
                     .accessibilityLabel("投影仪画面")
-                    .onTapGesture(count: 2) { expanded = false }
-                VStack {
+                    .onTapGesture { if !locked { controls.toggle() } }
+                if controls && !locked {
+                    overlay
+                    if expanded { remote(size) }
+                }
+                if expanded && (controls || locked) {
                     HStack {
+                        Button(locked ? "解锁" : "锁定", systemImage: locked ? "lock.fill" : "lock.open") { locked.toggle() }
                         Spacer()
-                        Button("退出全屏", systemImage: "arrow.down.right.and.arrow.up.left") { expanded = false }
-                            .labelStyle(.iconOnly).buttonStyle(.glass).controlSize(.large)
+                        if !locked { capture }
+                    }.padding(.horizontal, 12).buttonStyle(.glass).controlSize(.large).labelStyle(.iconOnly)
+                }
+            }
+            .environment(\.colorScheme, .dark).foregroundStyle(.white)
+            .frame(width: width, height: height)
+            .rotationEffect(.degrees(rotate ? (landscape ? 90 : -90) : 0))
+            .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+        }
+    }
+
+    private var capture: some View {
+        Button("截图", systemImage: "camera") {
+            picture.message = ""; note = "正在截屏…"; shooting = true; revision += 1
+        }.disabled(shooting || wide == nil)
+    }
+
+    private var overlay: some View {
+        VStack {
+            HStack {
+                Button(original ? "高清" : "标准") { original.toggle(); revision += 1 }
+                Button(playing ? "暂停" : "继续", systemImage: playing ? "pause" : "play") { setPlaying(!playing) }
+                Button("画中画", systemImage: "pip.enter") { picture.start() }
+                    .disabled(!playing || wide == nil || picture.floating)
+                Spacer(minLength: 0)
+                if expanded {
+                    Button("退出全屏", systemImage: "arrow.down.right.and.arrow.up.left") { expanded = false }
+                } else {
+                    Button("关闭画面", systemImage: "xmark") {
+                        picture.reset(); direct = false; wide = nil; setPlaying(false)
                     }
+                }
+            }
+            Spacer(minLength: 0)
+            let message = picture.message.isEmpty ? note : picture.message
+            if !message.isEmpty || (playing && wide == nil) {
+                Text(message.isEmpty ? "正在连接，请在投影仪上确认调试授权…" : message)
+                    .font(.caption).padding(6).background(.black.opacity(0.65), in: Capsule())
+                    .allowsHitTesting(false)
+            }
+            Spacer(minLength: 0)
+            if !expanded {
+                HStack {
+                    capture
+                    Spacer()
+                    Button("全屏", systemImage: "arrow.up.left.and.arrow.down.right") { expanded = true }.disabled(wide == nil)
+                }
+            }
+        }.padding(8).buttonStyle(.glass).labelStyle(.iconOnly).disabled(shooting)
+    }
+
+    private func remote(_ size: CGFloat) -> some View {
+                VStack {
                     Spacer(minLength: 0)
                     HStack(alignment: .bottom, spacing: 0) {
                         DirectionKeys(compactSize: size, sendKey: sendKey)
@@ -153,11 +182,6 @@ struct ScreenPreview: View {
                         }
                     }
                 }.padding(10).environment(\.colorScheme, .dark)
-            }
-            .frame(width: width, height: height)
-            .rotationEffect(.degrees(rotate ? (wide ? 90 : -90) : 0))
-            .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-        }
     }
 
     private func action(_ icon: String, _ label: String, _ key: Int, _ size: CGFloat) -> some View {
@@ -172,15 +196,12 @@ struct ScreenPreview: View {
 
     private func setup() {
         direct = true
-        playing = true
-        revision += 1
+        controls = true
+        setPlaying(true)
     }
 
-    private static func decode(_ data: Data, original: Bool) -> UIImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceThumbnailMaxPixelSize: original ? 4096 : 800]
-        guard let frame = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return UIImage(cgImage: frame)
+    private func setPlaying(_ value: Bool) {
+        guard !shooting else { return }
+        playing = value; note = ""; picture.message = ""; revision += 1
     }
 }
