@@ -6,7 +6,8 @@ import UIKit
 /// 对应 Android 端 `remote/pad/RemotePadActivity.kt`。
 struct RemotePadView: View {
     @Binding var picker: Bool
-    @State private var homeClient: AnymoteClient?
+    @State private var heldCode: Int?
+    @State private var renewal: Task<Void, Never>?
     @State private var ready = false
     @State private var model = ""
     @State private var toolbox = false
@@ -31,7 +32,7 @@ struct RemotePadView: View {
                 VStack(spacing: 12) {
                     let width = min(720, max(0, geometry.size.width - 24))
                     ScreenPreview(model: model.isEmpty ? device.name : model, state: connState,
-                                  expanded: $expanded, sendKey: sendKey, homePress: homePress)
+                                  expanded: $expanded, sendKey: sendKey, press: press)
                         .frame(width: expanded ? geometry.size.width : width,
                                height: expanded ? geometry.size.height : width * 9 / 16)
                         .clipShape(RoundedRectangle(cornerRadius: expanded ? 0 : ProjectorCard.cornerRadius))
@@ -82,9 +83,9 @@ struct RemotePadView: View {
         .navigationDestination(isPresented: $status) { StatusView() }
         .toolbar(expanded ? .hidden : .visible, for: .navigationBar)
         .onAppear { if client == nil { connect() } }
-        .onDisappear { homePress(false); if !showTextInput { client?.disconnect(); client = nil } }
+        .onDisappear { releaseKey(); if !showTextInput { client?.disconnect(); client = nil } }
         .onChange(of: phase) { _, next in
-            if next != .active { homePress(false) }
+            if next != .active { releaseKey() }
             if next == .background { client?.disconnect(); client = nil }
             if next == .active && client == nil { connect() }
         }
@@ -99,7 +100,7 @@ struct RemotePadView: View {
                 Text(L("pad_mouse")).tag(2)
             }.pickerStyle(.segmented)
             Color.clear.frame(height: 180).overlay {
-                if mode == 0 { DirectionKeys(sendKey: sendKey) } else { touchpad }
+                if mode == 0 { DirectionKeys(sendKey: sendKey, press: press) } else { touchpad }
             }
         }.frame(maxWidth: .infinity)
     }
@@ -213,26 +214,43 @@ struct RemotePadView: View {
             .frame(maxWidth: .infinity)
             .frame(minHeight: 50)
         }
-        .remoteStyle(def.keycode == Keycode.home, press: homePress)
+        .remoteStyle(def.keycode, press: press)
         .buttonRepeatBehavior(volume ? .enabled : .disabled)
     }
 
     // MARK: 连接与发送
 
-    private func homePress(_ down: Bool) {
-        if down {
-            guard homeClient == nil, let client, client.connected, phase == .active else { return }
-            homeClient = client
-            client.sendKeyDown(Keycode.home)
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        } else {
-            homeClient?.sendKeyUp(Keycode.home)
-            homeClient = nil
+    private func releaseKey() {
+        renewal?.cancel()
+        renewal = nil
+        if let code = heldCode { client?.sendKeyUp(code) }
+        heldCode = nil
+    }
+
+    private func press(_ code: Int, _ down: Bool) {
+        if !down {
+            if heldCode == code { releaseKey() }
+            return
+        }
+        guard let client, client.connected, phase == .active else { return }
+        releaseKey()
+        heldCode = code
+        client.sendKeyDown(code)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        guard (Keycode.dpadUp...Keycode.dpadRight).contains(code) else { return }
+        // 投影仪端自行重复，5 秒会强制抬键，持续按住时提前续按。
+        renewal = Task { @MainActor in
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .milliseconds(4700)) } catch { return }
+                guard !Task.isCancelled, heldCode == code, client.connected, phase == .active else { return }
+                client.sendKeyUp(code)
+                client.sendKeyDown(code)
+            }
         }
     }
 
     private func connect() {
-        homePress(false)
+        releaseKey()
         ready = false
         client?.disconnect()
         guard device.hasDevice else { connState = L("no_device"); return }
@@ -251,7 +269,7 @@ struct RemotePadView: View {
             }
         }
         c.onClosed = { [weak c] reason in
-            Task { @MainActor in if let c, client === c { ready = false; connState = reason } }
+            Task { @MainActor in if let c, client === c { releaseKey(); ready = false; connState = reason } }
         }
         client = c
         c.connect(ip: device.ip)
@@ -268,6 +286,7 @@ struct RemotePadView: View {
 
     private func sendKey(_ keycode: Int) {
         guard client?.connected == true, phase == .active else { return }
+        releaseKey()
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         client?.sendKey(keycode)
     }
@@ -280,6 +299,7 @@ struct RemotePadView: View {
 struct DirectionKeys: View {
     var compactSize: CGFloat? = nil
     let sendKey: (Int) -> Void
+    let press: (Int, Bool) -> Void
 
     var body: some View {
         VStack(spacing: compactSize == nil ? 6 : 3) {
@@ -299,8 +319,7 @@ struct DirectionKeys: View {
                 .frame(width: compactSize ?? 68, height: compactSize ?? 54)
                 .glassEffect(.regular.interactive(), in: .capsule)
                 .contentShape(Capsule())
-        }.buttonStyle(.plain).accessibilityLabel(label)
-            .buttonRepeatBehavior(key == Keycode.dpadCenter ? .disabled : .enabled)
+        }.remoteStyle(key, compact: true, press: press).accessibilityLabel(label)
     }
 }
 
@@ -381,28 +400,57 @@ enum Keycode {
     static let focusRight = 602
 }
 
-// HOME 只发送一次 DOWN；GestureState 在松开和系统取消手势时都会复位。
-private struct HomeHold: PrimitiveButtonStyle {
+// 自定义触摸只发送按下/抬起；辅助功能仍可触发单击。
+private struct HeldKeyStyle: PrimitiveButtonStyle {
     let press: (Bool) -> Void
-    @GestureState private var held = false
-
+    let compact: Bool
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .glassEffect(.regular.interactive(), in: .capsule)
-            .contentShape(Rectangle())
-            .opacity(held ? 0.65 : 1)
-            .simultaneousGesture(DragGesture(minimumDistance: 0).updating($held) { _, state, _ in state = true })
-            .onChange(of: held) { _, down in press(down) }
-            .onDisappear { if held { press(false) } }
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { configuration.trigger() }
+        HeldKey(configuration: configuration, press: press, compact: compact)
+    }
+}
+
+private struct HeldKey: View {
+    let configuration: PrimitiveButtonStyleConfiguration
+    let press: (Bool) -> Void
+    let compact: Bool
+    @GestureState private var tracking = false
+    @State private var held = false
+    @State private var exited = false
+
+    private func finish() {
+        if held { held = false; press(false) }
+        exited = false
+    }
+
+    var body: some View {
+        Group {
+            if compact { configuration.label }
+            else { configuration.label.glassEffect(.regular.interactive(), in: .capsule) }
+        }
+        .contentShape(Rectangle())
+        .opacity(held ? 0.65 : 1)
+        .simultaneousGesture(DragGesture(minimumDistance: 0)
+            .updating($tracking) { _, state, _ in state = true }
+            .onChanged { value in
+                if max(abs(value.translation.width), abs(value.translation.height)) > 36 {
+                    finish(); exited = true
+                } else if !held && !exited {
+                    held = true; press(true)
+                }
+            }
+            .onEnded { _ in finish() })
+        .onChange(of: tracking) { _, active in if !active { finish() } }
+        .onDisappear { finish() }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { configuration.trigger() }
     }
 }
 
 extension View {
-    @ViewBuilder func remoteStyle(_ home: Bool, compact: Bool = false, press: @escaping (Bool) -> Void) -> some View {
-        if home { buttonStyle(HomeHold(press: press)) }
-        else if compact { buttonStyle(.plain) }
+    @ViewBuilder func remoteStyle(_ code: Int?, compact: Bool = false, press: @escaping (Int, Bool) -> Void) -> some View {
+        if let code, code == Keycode.home || code == Keycode.menu || (Keycode.dpadUp...Keycode.dpadCenter).contains(code) {
+            buttonStyle(HeldKeyStyle(press: { press(code, $0) }, compact: compact))
+        } else if compact { buttonStyle(.plain) }
         else { buttonStyle(.glass) }
     }
 }

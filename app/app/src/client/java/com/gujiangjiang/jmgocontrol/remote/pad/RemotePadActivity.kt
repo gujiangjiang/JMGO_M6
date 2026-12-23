@@ -101,18 +101,18 @@ class RemotePadActivity : BaseActivity() {
             val action = repeatAction ?: return
             if (client?.connected != true) return stopRepeat()
             action()
-            b.root.postDelayed(this, 145)
+            b.root.postDelayed(this, if (heldCode == null) 145L else 4700L)
         }
     }
 
     private var heldView: View? = null
-    private var heldHome: AnymoteClient? = null
+    private var heldCode: Int? = null
 
     internal fun stopRepeat() {
         heldView?.isPressed = false
         heldView = null
-        heldHome?.sendKeyUp(KEYCODE_HOME)
-        heldHome = null
+        heldCode?.let { client?.sendKeyUp(it) }
+        heldCode = null
         repeatAction = null
         b.root.removeCallbacks(repeatTick)
     }
@@ -265,12 +265,13 @@ class RemotePadActivity : BaseActivity() {
             return
         }
         if (client?.connected == true) {
+            if (heldCode != null) stopRepeat()
             b.root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             client?.sendKey(keycode)
         }
     }
 
-    private fun bindHold(button: View, home: Boolean = false) {
+    private fun bindHold(button: View, code: Int? = null) {
         button.setOnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -278,10 +279,18 @@ class RemotePadActivity : BaseActivity() {
                     val connection = client?.takeIf { it.connected } ?: return@setOnTouchListener true
                     heldView = view
                     view.isPressed = true
-                    if (home) {
+                    if (code != null) {
                         view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                        heldHome = connection
-                        connection.sendKeyDown(KEYCODE_HOME)
+                        heldCode = code
+                        connection.sendKeyDown(code)
+                        // GoogleRemote 自行连发，并在 5 秒释放按键。仅方向键需要跨周期续按。
+                        if (code in KEYCODE_DPAD_UP..KEYCODE_DPAD_RIGHT) {
+                            repeatAction = {
+                                connection.sendKeyUp(code)
+                                connection.sendKeyDown(code)
+                            }
+                            b.root.postDelayed(repeatTick, 4700)
+                        }
                     } else {
                         view.performClick()
                         repeatAction = { view.performClick() }
@@ -301,16 +310,15 @@ class RemotePadActivity : BaseActivity() {
         for ((button, code) in listOf(b.keyUp to KEYCODE_DPAD_UP, b.keyDown to KEYCODE_DPAD_DOWN,
             b.keyLeft to KEYCODE_DPAD_LEFT, b.keyRight to KEYCODE_DPAD_RIGHT)) {
             button.setOnClickListener { sendKey(code) }
-            bindHold(button)
+            bindHold(button, code)
         }
-        b.keyOk.setOnClickListener { sendKey(KEYCODE_DPAD_CENTER) }
+        bindPreviewKey(b.keyOk, KEYCODE_DPAD_CENTER)
     }
 
     internal fun bindPreviewKey(view: View, code: Int) {
         view.setOnClickListener { sendKey(code) }
         when (code) {
-            KEYCODE_HOME -> bindHold(view, home = true)
-            KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_RIGHT,
+            KEYCODE_HOME, KEYCODE_MENU, in KEYCODE_DPAD_UP..KEYCODE_DPAD_CENTER -> bindHold(view, code)
             KEYCODE_VOLUME_UP, KEYCODE_VOLUME_DOWN -> bindHold(view)
         }
     }
@@ -411,7 +419,8 @@ class RemotePadActivity : BaseActivity() {
                 item.root.setOnClickListener { def.action() }
                 when (def.icon) {
                     R.drawable.pad_vol_up, R.drawable.pad_vol_down -> bindHold(item.root)
-                    R.drawable.pad_home -> bindHold(item.root, home = true)
+                    R.drawable.pad_home -> bindHold(item.root, KEYCODE_HOME)
+                    R.drawable.pad_menu -> bindHold(item.root, KEYCODE_MENU)
                 }
                 row.addView(item.root)
             }

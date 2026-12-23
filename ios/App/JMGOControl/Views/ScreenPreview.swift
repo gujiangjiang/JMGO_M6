@@ -8,7 +8,7 @@ struct ScreenPreview: View {
     let state: String
     @Binding var expanded: Bool
     let sendKey: (Int) -> Void
-    let homePress: (Bool) -> Void
+    let press: (Int, Bool) -> Void
     @EnvironmentObject private var device: RemoteDeviceModel
     @Environment(\.scenePhase) private var phase
     @State private var original = false
@@ -195,7 +195,7 @@ struct ScreenPreview: View {
                 VStack {
                     Spacer(minLength: 0)
                     HStack(alignment: .bottom, spacing: 0) {
-                        DirectionKeys(compactSize: size, sendKey: sendKey)
+                        DirectionKeys(compactSize: size, sendKey: sendKey, press: press)
                         Spacer(minLength: 0)
                         VStack(spacing: 8) {
                             HStack(spacing: 3) {
@@ -219,7 +219,7 @@ struct ScreenPreview: View {
                 .frame(width: size, height: size)
                 .glassEffect(.regular.interactive(), in: .circle).contentShape(Circle())
         }
-        .remoteStyle(key == Keycode.home, compact: true, press: homePress).accessibilityLabel(label)
+        .remoteStyle(key, compact: true, press: press).accessibilityLabel(label)
         .buttonRepeatBehavior(key == Keycode.volumeDown || key == Keycode.volumeUp ? .enabled : .disabled)
     }
 
