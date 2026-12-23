@@ -1,7 +1,11 @@
 package com.gujiangjiang.jmgocontrol.remote.pad
 
-import android.app.Dialog
-import android.content.Intent
+import android.view.View
+import android.view.ViewGroup
+import androidx.activity.OnBackPressedCallback
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.graphics.BitmapFactory
 import android.graphics.SurfaceTexture
 import android.view.Surface
@@ -16,7 +20,6 @@ import androidx.lifecycle.ViewModelProvider
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
 import com.gujiangjiang.jmgocontrol.remote.adb.LiveDecoder
-import com.gujiangjiang.jmgocontrol.remote.status.StatusActivity
 import java.util.concurrent.Executors
 
 class PreviewState : ViewModel() {
@@ -26,19 +29,27 @@ class PreviewState : ViewModel() {
 }
 
 /** 每个面板只用一个取帧线程；暂停或更换来源后丢弃迟到的帧。 */
-internal class ScreenPreview(private val host: RemotePadActivity, private val ip: String) : LinearLayout(host), DefaultLifecycleObserver {
+internal class ScreenPreview(private val host: RemotePadActivity, private val ip: String,
+                             model: TextView, status: TextView) : FrameLayout(host), DefaultLifecycleObserver {
     private val worker = Executors.newSingleThreadExecutor()
     private val image = ImageView(host)
-    private val panel = FrameLayout(host)
+    private val card = ProjectorCard(host, model, status) { choose() }
+    private val controls = FrameLayout(host)
     private var texture: TextureView? = null
-    private val note = TextView(host).apply { gravity = android.view.Gravity.CENTER }
-    private val buttons = LinearLayout(host)
-    private val toggle: Button
-    private val quality: Button
-    private val pause: Button
-    private lateinit var shot: Button
-    private var expanded: ImageView? = null
-    private var dialog: Dialog? = null
+    private val note = TextView(host).apply {
+        gravity = Gravity.CENTER; setTextColor(-1); setBackgroundColor(0x99000000.toInt())
+        textSize = 12f; setPadding(12, 6, 12, 6)
+    }
+    private var expanded = false
+    private var floating = false
+    val immersive get() = expanded || floating
+    private var locked = false
+    private var showing = true
+    private lateinit var column: LinearLayout
+    private var slot = 0
+    private val back = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() { if (!locked && !busy()) resize(false, false) }
+    }
     private val state = ViewModelProvider(host)[PreviewState::class.java]
     private var direct by state::direct
     private var adb: DirectAdb? = null
@@ -48,37 +59,60 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     private val tick = Runnable { fetch(false) }
     private val album = ScreenshotAlbum(host) { fetch(true) }
 
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    private fun key(label: Int, action: () -> Unit) = TextView(host).apply {
+        setText(label); setTextColor(-1); textSize = 13f; gravity = Gravity.CENTER
+        setPadding(dp(10), 0, dp(10), 0); minWidth = dp(46); minHeight = dp(42)
+        background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = dp(21).toFloat(); setColor(0xb018202c.toInt())
+        }
+        isFocusable = true
+        setOnClickListener { if (!locked && !floating) action() }
+    }
+    private val quality = key(R.string.quality_standard) {
+        state.original = !state.original
+        qualityLabel()
+        if (playing && !busy()) fetch(false)
+    }
+    private val pause = key(R.string.live_pause) { if (!busy()) play(!playing) }
+    private val shot = key(R.string.live_shot) { album.requestCapture() }
+    private val full = key(R.string.live_full) { if (!busy()) resize(!expanded, false) }
+    private val close = key(R.string.live_close) { if (!busy()) choose() }
+    private val pip = key(R.string.live_pip) { if (playing && !busy()) host.floatPreview() }
+    private val lock = key(R.string.live_lock) {}
+    private fun busy() = !shot.isEnabled
+    private fun at(gravity: Int) = LayoutParams(-2, -2, gravity).apply {
+        val margin = dp(8); setMargins(margin, margin, margin, margin)
+    }
+
     init {
-        orientation = VERTICAL
-        fun LinearLayout.key(label: Int, action: () -> Unit): Button = Button(host).also { button ->
-            button.setText(label)
-            button.isAllCaps = false
-            button.textSize = 13f
-            button.setOnClickListener { action() }
-            addView(button, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        }
-        val links = LinearLayout(host)
-        toggle = links.key(R.string.live_title) { choose() }
-        quality = links.key(if (state.original) R.string.quality_hd else R.string.quality_standard) {
-            state.original = !state.original
-            qualityLabel()
-            if (playing && shot.isEnabled) fetch(false)
-        }
-        links.key(R.string.remote_status) { host.startActivity(Intent(host, StatusActivity::class.java)) }
-        addView(links)
+        addView(card, LayoutParams(-1, -1))
         image.setBackgroundColor(android.graphics.Color.BLACK)
         image.contentDescription = host.getString(R.string.live_title)
-        image.setOnClickListener { expand() }
-        panel.addView(image, FrameLayout.LayoutParams(-1, -1))
-        addView(panel, LayoutParams(LayoutParams.MATCH_PARENT, (164 * resources.displayMetrics.density).toInt()))
-        addView(note)
-        pause = buttons.key(R.string.live_pause) { play(!playing) }
-        shot = buttons.key(R.string.live_shot) { album.requestCapture() }
-        buttons.key(R.string.live_full) { expand() }
-        addView(buttons)
-        updateControls()
+        image.setOnClickListener {
+            if (!locked && !floating) { showing = !showing; updateControls() }
+        }
+        addView(image, LayoutParams(-1, -1))
+        addView(controls, LayoutParams(-1, -1))
+        val top = LinearLayout(host)
+        for (v in listOf(quality, pause, pip)) top.addView(v, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(4) })
+        controls.addView(top, at(Gravity.TOP or Gravity.START))
+        controls.addView(close, at(Gravity.TOP or Gravity.END))
+        controls.addView(note, at(Gravity.CENTER))
+        controls.addView(full)
+        controls.addView(shot)
+        lock.setOnClickListener { locked = !locked; updateControls() }
+        addView(lock, at(Gravity.CENTER_VERTICAL or Gravity.START))
+        host.onBackPressedDispatcher.addCallback(host, back)
+        qualityLabel()
         play(playing)
+        updateControls()
         host.lifecycle.addObserver(this)
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val height = MeasureSpec.getSize(widthMeasureSpec) * 9 / 16
+        super.onMeasure(widthMeasureSpec, if (expanded || floating) heightMeasureSpec else MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
     }
 
     private fun qualityLabel() {
@@ -86,18 +120,26 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     }
 
     private fun updateControls() {
-        toggle.setText(if (direct) R.string.live_close else R.string.live_title)
-        for (v in listOf(panel, note, buttons, quality)) v.visibility = if (direct) VISIBLE else GONE
+        card.visibility = if (direct) GONE else VISIBLE
+        image.visibility = if (direct) VISIBLE else GONE
+        controls.visibility = if (direct && showing && !locked && !floating) VISIBLE else GONE
+        lock.visibility = if (expanded && !floating && (showing || locked)) VISIBLE else GONE
+        lock.setText(if (locked) R.string.live_unlock else R.string.live_lock)
+        close.visibility = if (expanded) GONE else VISIBLE
+        full.setText(if (expanded) R.string.live_exit else R.string.live_full)
+        full.layoutParams = at((if (expanded) Gravity.TOP else Gravity.BOTTOM) or Gravity.END)
+        shot.layoutParams = at(if (expanded) Gravity.CENTER_VERTICAL or Gravity.END else Gravity.BOTTOM or Gravity.START)
+        pip.visibility = if (playing) VISIBLE else GONE
     }
 
-    fun choose() {
+    private fun choose() {
         disconnect()
         direct = !direct
         pause.isEnabled = true
         shot.isEnabled = true
         image.setImageDrawable(null)
-        updateControls()
         play(direct)
+        updateControls()
     }
 
     private fun disconnect() {
@@ -111,6 +153,8 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
 
     private fun play(start: Boolean) {
         playing = start
+        showing = true
+        updateControls()
         revision++
         removeCallbacks(tick)
         pause.setText(if (start) R.string.live_pause else R.string.live_resume)
@@ -118,19 +162,20 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
             texture?.bitmap?.let { image.setImageBitmap(it) }
             disconnect()
         }
-        note.setText(R.string.live_adb)
+        note.visibility = GONE
         if (active && start) fetch(false)
     }
 
     private fun stream() {
         val id = ++revision
         val hd = state.original
-        val target = expanded ?: image
-        val container = target.parent as FrameLayout
+        val target = image
+        val container = this
         val view = TextureView(host)
         texture = view
         view.setOnClickListener { target.performClick() }
         note.setText(R.string.live_wait)
+        note.visibility = VISIBLE
         view.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(value: SurfaceTexture, width: Int, height: Int) {
                 if (id != revision || !active) return
@@ -141,7 +186,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
                     try {
                         while (id == revision) {
                             LiveDecoder(surface, hd) {
-                                host.runOnUiThread { if (id == revision) note.setText(R.string.live_streaming) }
+                                host.runOnUiThread { if (id == revision) note.visibility = GONE }
                             }.use { decoder ->
                                 connection.video(hd, decoder::append)
                                 decoder.finish()
@@ -151,15 +196,11 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
                         host.runOnUiThread {
                             if (id != revision) return@runOnUiThread
                             disconnect()
-                            if (e is DirectAdb.Authorization || e is DirectAdb.Identity) {
-                                play(false)
-                                dialog?.dismiss()
-                                note.setText(if (e is DirectAdb.Identity) R.string.live_identity else R.string.live_denied)
-                            } else {
-                                play(false)
-                                dialog?.dismiss()
-                                note.setText(R.string.live_connect_error)
-                            }
+                            fail(when (e) {
+                                is DirectAdb.Authorization -> R.string.live_denied
+                                is DirectAdb.Identity -> R.string.live_identity
+                                else -> R.string.live_connect_error
+                            })
                         }
                     } finally { surface.release(); connection.close() }
                 }
@@ -171,16 +212,30 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
             override fun onSurfaceTextureUpdated(value: SurfaceTexture) = Unit
             override fun onSurfaceTextureSizeChanged(value: SurfaceTexture, width: Int, height: Int) = Unit
         }
-        fun fit() {
-            val width = minOf(container.width, container.height * 16 / 9)
-            if (width > 0 && texture === view) view.layoutParams = FrameLayout.LayoutParams(width, width * 9 / 16, Gravity.CENTER)
-        }
-        container.addView(view, FrameLayout.LayoutParams(-1, -1))
-        container.post { fit() }
+        container.addView(view, indexOfChild(controls), LayoutParams(-1, -1))
+        fit()
+    }
+
+    private fun fit() {
+        val w = minOf(width, height * 16 / 9)
+        if (w > 0) texture?.layoutParams = LayoutParams(w, w * 9 / 16, Gravity.CENTER)
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        post { fit() }
+    }
+
+    private fun fail(message: Int) {
+        play(false)
+        locked = false
+        updateControls()
+        note.setText(message)
+        note.visibility = VISIBLE
     }
 
     private fun fetch(full: Boolean) {
-        if (!direct) return
+        if (!direct || !active) return
         if (texture != null) { revision++; disconnect() }
         if (!full) {
             disconnect()
@@ -223,13 +278,10 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
                 pause.isEnabled = true
                 shot.isEnabled = true
                 if (bitmap == null) {
-                    play(false)
-                    note.setText(error)
-                    dialog?.dismiss()
+                    fail(error)
                 } else {
                     note.setText(R.string.live_adb)
                     image.setImageBitmap(bitmap)
-                    expanded?.setImageBitmap(bitmap)
                     Toast.makeText(host, if (saved) R.string.live_saved else R.string.live_failed, Toast.LENGTH_SHORT).show()
                     if (playing) postDelayed(tick, 200L) else disconnect()
                 }
@@ -237,23 +289,34 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         }
     }
 
-    private fun expand() {
-        val screen = Dialog(host, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        val large = ImageView(host).apply {
-            setImageDrawable(image.drawable)
-            setOnClickListener { screen.dismiss() }
+    fun pictureMode(enabled: Boolean) = resize(expanded, enabled)
+
+    private fun resize(fullscreen: Boolean, pipMode: Boolean) {
+        val wasDetached = expanded || floating
+        expanded = fullscreen
+        floating = pipMode
+        back.isEnabled = expanded && !floating
+        showing = true
+        updateControls()
+        val bars = WindowCompat.getInsetsController(host.window, host.window.decorView)
+        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (expanded || floating) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
+        if (wasDetached == (expanded || floating)) return
+        // 脱离滚动容器只展示画面，返回时插回原位置。
+        val content = host.findViewById<ViewGroup>(android.R.id.content)
+        revision++; disconnect(); removeCallbacks(tick)
+        if (!wasDetached) {
+            column = parent as LinearLayout
+            slot = column.indexOfChild(this)
+            column.removeView(this)
+            content.addView(this, ViewGroup.LayoutParams(-1, -1))
+            column.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        } else {
+            content.removeView(this)
+            column.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            column.addView(this, slot, LinearLayout.LayoutParams(-1, -2))
         }
-        expanded = large
-        dialog = screen
-        val fullPanel = FrameLayout(host).apply { addView(large, FrameLayout.LayoutParams(-1, -1)) }
-        screen.setContentView(fullPanel)
-        screen.setOnDismissListener {
-            expanded = null; dialog = null
-            if (active && texture != null) fetch(false)
-        }
-        screen.show()
-        screen.window?.setLayout(-1, -1)
-        if (texture != null) fetch(false)
+        if (playing && active) fetch(false)
     }
 
     override fun onStart(owner: LifecycleOwner) {
@@ -269,7 +332,6 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         shot.isEnabled = true
     }
     override fun onDestroy(owner: LifecycleOwner) {
-        dialog?.dismiss()
         worker.shutdown()
     }
 }

@@ -1,4 +1,10 @@
 <resources>
+    <string name="live_exit">Exit</string>
+    <string name="live_pip">PiP</string>
+    <string name="live_lock">Lock</string>
+    <string name="live_unlock">Unlock</string>
+    <string name="live_no_pip">Picture-in-picture requires a compatible Android 8.0 or newer device.</string>
+    <string name="live_allow_pip">Allow picture-in-picture in system settings and try again.</string>
     <string name="live_close">Close preview</string>
     <string name="live_title">Screen preview</string>
     <string name="live_sub">Direct ADB · Smooth streaming</string>

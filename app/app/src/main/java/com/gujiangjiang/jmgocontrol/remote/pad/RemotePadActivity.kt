@@ -1,6 +1,12 @@
 package com.gujiangjiang.jmgocontrol.remote.pad
 
 import android.content.Intent
+import android.app.PictureInPictureParams
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Build
+import android.util.Rational
 import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,6 +44,31 @@ class RemotePadActivity : BaseActivity() {
     private var name: String = ""
     private lateinit var connState: TextView
     private lateinit var deviceName: TextView
+    private lateinit var preview: ScreenPreview
+    private var layoutOrientation = 0
+
+    internal fun floatPreview() {
+        if (Build.VERSION.SDK_INT < 26 || !packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
+            Toast.makeText(this, R.string.live_no_pip, Toast.LENGTH_LONG).show()
+            return
+        }
+        val params = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()
+        if (runCatching { enterPictureInPictureMode(params) }.getOrDefault(false)) return
+        val settings = Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS", Uri.parse("package:$packageName"))
+        Toast.makeText(this, R.string.live_allow_pip, Toast.LENGTH_LONG).show()
+        runCatching { startActivity(settings) }
+    }
+
+    override fun onPictureInPictureModeChanged(inPip: Boolean, config: Configuration) {
+        super.onPictureInPictureModeChanged(inPip, config)
+        if (::preview.isInitialized) preview.pictureMode(inPip)
+    }
+
+    override fun onConfigurationChanged(config: Configuration) {
+        super.onConfigurationChanged(config)
+        if (::preview.isInitialized && config.orientation != layoutOrientation && !preview.immersive &&
+            (Build.VERSION.SDK_INT < 26 || !isInPictureInPictureMode)) recreate()
+    }
     private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) {
             startActivity(Intent(this, RemotePadActivity::class.java))
@@ -86,6 +117,7 @@ class RemotePadActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         b = ActivityRemotePadBinding.inflate(layoutInflater)
+        layoutOrientation = resources.configuration.orientation
         setContentView(b.root)
         prefs = AppPrefs(this)
 
@@ -108,9 +140,9 @@ class RemotePadActivity : BaseActivity() {
                 menu.add(R.string.fs_refresh).setOnMenuItemClickListener { connect(); true }
             }.show()
         }
-        val preview = ScreenPreview(this, ip)
+        preview = ScreenPreview(this, ip, deviceName, connState)
         val column = b.modes.root.parent as LinearLayout
-        column.addView(preview, column.indexOfChild(b.modes.root))
+        column.addView(preview, column.indexOfChild(b.modes.root), LinearLayout.LayoutParams(-1, -2))
 
         focusSupported = RemoteCapabilities.isFocusSupported(name, null)
         bindDpad()

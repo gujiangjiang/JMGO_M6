@@ -114,6 +114,8 @@
         <activity android:name=".remote.status.StatusActivity" android:exported="false" />
         <activity
             android:name=".remote.pad.RemotePadActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:supportsPictureInPicture="true"
             android:exported="false" />
 
         <activity
