@@ -16,7 +16,9 @@
     <string name="adb_disabled">Disabled</string>
     <string name="adb_done">Done</string>
     <string name="adb_enable">Enable app</string>
+    <string name="adb_erase">Clear view</string>
     <string name="adb_error">Operation failed. Check the connection, debugging authorization and device permissions.</string>
+    <string name="adb_export">Export logs</string>
     <string name="adb_files_note">Shared storage · No overwrites · 128 MiB per file</string>
     <string name="adb_filter">Filter by keyword</string>
     <string name="adb_first">Installed</string>
@@ -24,7 +26,7 @@
     <string name="adb_install">Install APK</string>
     <string name="adb_install_confirm">Install or update %2$s on %1$s? Only continue if you trust the source.</string>
     <string name="adb_logs">Live logs</string>
-    <string name="adb_logs_notice">Logs may contain private data. They are displayed temporarily on this screen.</string>
+    <string name="adb_logs_notice">Only the latest 400 lines are kept. Check filtered logs for private data before exporting.</string>
     <string name="adb_logs_start">Start</string>
     <string name="adb_logs_stop">Stop</string>
     <string name="adb_logs_sub">Filter by buffer, minimum priority and keyword</string>
@@ -36,6 +38,7 @@
     <string name="adb_system">System apps</string>
     <string name="adb_uninstall">Uninstall app</string>
     <string name="adb_updated">Last updated</string>
+    <string name="adb_upload_confirm">Upload to %2$s on %1$s? Existing files will be kept.</string>
     <string name="adb_user">User apps</string>
     <string name="adb_version">Version</string>
     <string name="advanced_guide">1. Install JMGO Projector Manager (server) on the projector and join the same Wi-Fi.\n2. Open App settings → Remote assistant service on the projector and note the six-digit PIN.\n3. Pair below to access brightness and other advanced controls.</string>
@@ -150,6 +153,7 @@
     <string name="saved_empty">No saved projectors</string>
     <string name="saved_projectors">Saved projectors</string>
     <string name="search_start">Start search</string>
+    <string name="set_error">Could not apply setting</string>
     <string name="shot_permission">Allow storage access in Settings to save screenshots</string>
     <string name="stale_adb">Refresh failed · Last update %1$s</string>
     <string name="status_authorize">Allow debugging on the projector, then refresh.</string>

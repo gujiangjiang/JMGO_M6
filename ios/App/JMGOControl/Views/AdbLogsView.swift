@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import JmgoRemoteCore
 
 /// ADB 数据包可能拆开一个 UTF-8 字符，收齐一行后再解码。
@@ -22,6 +23,11 @@ private final class LogBuffer: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         return lines
     }
+
+    func clear() {
+        lock.lock(); defer { lock.unlock() }
+        lines.removeAll(); partial.removeAll()
+    }
 }
 
 struct AdbLogsView: View {
@@ -33,6 +39,9 @@ struct AdbLogsView: View {
     @State private var running = false
     @State private var failed = false
     @State private var lines: [String] = []
+    @State private var active: LogBuffer?
+    @State private var document: TransferDocument?
+    @State private var exporting = false
     private var visible: String {
         lines.filter { filter.isEmpty || $0.localizedCaseInsensitiveContains(filter) }.joined(separator: "\n")
     }
@@ -61,6 +70,17 @@ struct AdbLogsView: View {
         }
         .padding(.horizontal)
         .navigationTitle(L("adb_logs"))
+        .toolbar {
+            Button(L("adb_erase"), systemImage: "trash") { active?.clear(); lines = [] }
+            Button(L("adb_export"), systemImage: "square.and.arrow.up") {
+                document = TransferDocument(Data(visible.utf8)); exporting = true
+            }.disabled(visible.isEmpty)
+        }
+        .fileExporter(isPresented: $exporting, document: document, contentType: .plainText,
+                      defaultFilename: "jmgo-log.txt") { result in
+            document = nil
+            if case .failure = result { failed = true }
+        }
         .searchable(text: $filter, prompt: L("adb_filter"))
         .onChange(of: phase) { _, next in if next != .active { running = false } }
         .onDisappear { running = false }
@@ -68,11 +88,12 @@ struct AdbLogsView: View {
             guard running else { return }
             let adb = DirectADB(ip: ip)
             let store = LogBuffer()
+            active = store
             failed = false; lines = []
             let refresh = Task { @MainActor in
                 while !Task.isCancelled {
                     do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-                    lines = store.snapshot()
+                    if active === store { lines = store.snapshot() }
                 }
             }
             defer { refresh.cancel(); adb.cancel() }

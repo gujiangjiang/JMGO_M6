@@ -44,13 +44,22 @@ class RemoteFilesActivity : BaseActivity() {
         }
     }
     private val upload = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) transfer { adb, folder ->
-            val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+        if (uri == null) return@registerForActivityResult
+        val folder = currentPath
+        val name = runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                 if (it.moveToFirst()) it.getString(0) else null
-            } ?: "upload.bin"
-            val bytes = checkNotNull(contentResolver.openInputStream(uri)).use { AdbTool.readFile(it) }
-            AdbTool.upload(adb, folder, name, bytes)
-        }
+            }
+        }.getOrNull() ?: "upload.bin"
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.fs_upload)
+            .setMessage(getString(R.string.adb_upload_confirm, session.ip, "$folder/$name"))
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .setPositiveButton(R.string.fs_upload) { _, _ ->
+                transfer { adb, _ ->
+                    val bytes = checkNotNull(contentResolver.openInputStream(uri)).use { AdbTool.readFile(it) }
+                    AdbTool.upload(adb, folder, name, bytes)
+                }
+            }.show()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

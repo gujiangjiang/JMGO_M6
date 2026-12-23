@@ -16,7 +16,9 @@
     <string name="adb_disabled">已停用</string>
     <string name="adb_done">操作成功</string>
     <string name="adb_enable">启用应用</string>
+    <string name="adb_erase">清空显示</string>
     <string name="adb_error">操作失败，请检查网络调试授权、连接和设备权限。</string>
+    <string name="adb_export">导出日志</string>
     <string name="adb_files_note">共享存储 · 上传不覆盖同名文件 · 单文件上限 128 MiB</string>
     <string name="adb_filter">筛选关键词</string>
     <string name="adb_first">首次安装</string>
@@ -24,7 +26,7 @@
     <string name="adb_install">安装 APK</string>
     <string name="adb_install_confirm">在 %1$s 上安装或更新 %2$s？请确认安装包来源可信。</string>
     <string name="adb_logs">实时日志</string>
-    <string name="adb_logs_notice">日志可能包含隐私信息，仅在本页临时显示。</string>
+    <string name="adb_logs_notice">仅保留最近 400 行。导出前请检查筛选结果是否含隐私信息。</string>
     <string name="adb_logs_start">开始</string>
     <string name="adb_logs_stop">停止</string>
     <string name="adb_logs_sub">按缓冲区、最低级别和关键词筛选</string>
@@ -36,6 +38,7 @@
     <string name="adb_system">系统应用</string>
     <string name="adb_uninstall">卸载应用</string>
     <string name="adb_updated">最后更新</string>
+    <string name="adb_upload_confirm">上传到 %1$s 的 %2$s？同名文件不会被覆盖。</string>
     <string name="adb_user">用户应用</string>
     <string name="adb_version">版本</string>
     <string name="advanced_guide">1. 在投影仪上安装坚果投影管家（server），并连接同一 Wi-Fi。\n2. 在管家中打开「应用设置 → 远程助手服务」，记下 6 位 PIN。\n3. 点下方按钮配对，即可使用亮度等扩展功能。</string>
@@ -150,6 +153,7 @@
     <string name="saved_empty">暂无已保存的设备</string>
     <string name="saved_projectors">已保存的投影仪</string>
     <string name="search_start">开始搜索</string>
+    <string name="set_error">设置失败</string>
     <string name="shot_permission">请在设置中允许存储权限，以保存截图</string>
     <string name="stale_adb">刷新失败 · 上次更新 %1$s</string>
     <string name="status_authorize">请在投影仪上确认调试授权后刷新</string>

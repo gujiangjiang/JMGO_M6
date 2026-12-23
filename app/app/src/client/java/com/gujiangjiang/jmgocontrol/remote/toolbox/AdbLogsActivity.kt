@@ -3,6 +3,7 @@ package com.gujiangjiang.jmgocontrol.remote.toolbox
 import android.os.Bundle
 import android.view.View
 import android.widget.*
+import androidx.activity.result.contract.ActivityResultContracts
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.remote.adb.AdbTool
 import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
@@ -19,6 +20,17 @@ class AdbLogsActivity : ToolPage() {
     private lateinit var level: Spinner
     @Volatile private var current: DirectAdb? = null
     private val redraw = Runnable { render() }
+    private var snapshot = ""
+    private val export = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        val text = snapshot
+        snapshot = ""
+        if (uri != null && text.isNotEmpty()) Thread {
+            val saved = runCatching {
+                checkNotNull(contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(text) }
+            }.isSuccess
+            onUi(this) { status.setText(if (saved) R.string.adb_done else R.string.set_error) }
+        }.start()
+    }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -32,6 +44,20 @@ class AdbLogsActivity : ToolPage() {
         }
         controls.addView(toggle)
         page.addView(controls)
+        val actions = LinearLayout(this)
+        actions.addView(Button(this).apply {
+            setText(R.string.adb_erase)
+            setOnClickListener { synchronized(lines) { lines.clear() }; render() }
+        })
+        actions.addView(Button(this).apply {
+            setText(R.string.adb_export)
+            setOnClickListener {
+                snapshot = output.text.toString()
+                if (snapshot.isNotEmpty()) runCatching { export.launch("jmgo-log.txt") }
+                    .onFailure { snapshot = ""; status.setText(R.string.tb_pick_fail) }
+            }
+        })
+        page.addView(actions)
         output = TextView(this).apply {
             setTextIsSelectable(true); textSize = 12f; typeface = android.graphics.Typeface.MONOSPACE
             setTextColor(getColor(R.color.text_primary)); isSaveEnabled = false

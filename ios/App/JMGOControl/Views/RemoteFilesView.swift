@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import JmgoRemoteCore
 
-private struct TransferDocument: FileDocument {
+struct TransferDocument: FileDocument {
     static let readableContentTypes = [UTType.data]
     let bytes: Data
     init(_ bytes: Data) { self.bytes = bytes }
@@ -15,7 +15,7 @@ private struct TransferDocument: FileDocument {
     }
 }
 
-/// 通过已配对的助手管理投影仪共享存储。用户显式选择导入、导出位置。
+/// 通过已授权的 ADB 连接管理共享存储。
 struct RemoteFilesView: View {
     let ip: String
     @State private var folders: [String] = []
@@ -23,6 +23,8 @@ struct RemoteFilesView: View {
     @State private var busy = false
     @State private var message = ""
     @State private var importing = false
+    @State private var pending: URL?
+    @State private var confirming = false
     @State private var exporting = false
     @State private var document: TransferDocument?
     @State private var filename = ""
@@ -65,10 +67,14 @@ struct RemoteFilesView: View {
         .task(id: path) { await load() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
             switch result {
-            case .success(let url): Task { await upload(url) }
+            case .success(let url): pending = url; confirming = true
             case .failure(let error): message = error.localizedDescription
             }
         }
+        .alert(L("fs_upload"), isPresented: $confirming, presenting: pending) { url in
+            Button(L("dialog_cancel"), role: .cancel) {}
+            Button(L("fs_upload")) { Task { await upload(url) } }
+        } message: { url in Text(L("adb_upload_confirm", ip, path + "/" + url.lastPathComponent)) }
         .fileExporter(isPresented: $exporting, document: document, contentType: .data,
                       defaultFilename: filename) { result in
             document = nil
