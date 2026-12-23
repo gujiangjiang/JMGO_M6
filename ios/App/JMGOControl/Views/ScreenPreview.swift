@@ -1,21 +1,7 @@
 import SwiftUI
 import JmgoRemoteCore
-import UniformTypeIdentifiers
 import UIKit
 import ImageIO
-
-private struct Capture: FileDocument {
-    static var readableContentTypes: [UTType] { [.png] }
-    let bytes: Data
-    init(_ data: Data) { bytes = data }
-    init(configuration: ReadConfiguration) throws {
-        guard let data = configuration.file.regularFileContents else { throw CocoaError(.fileReadCorruptFile) }
-        bytes = data
-    }
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: bytes)
-    }
-}
 
 struct ScreenPreview: View {
     let startPreview: Bool
@@ -28,8 +14,6 @@ struct ScreenPreview: View {
     @State private var playing = false
     @State private var image: UIImage?
     @State private var note = ""
-    @State private var capture: Capture?
-    @State private var exporting = false
     @State private var shooting = false
     @State private var revision = 0
 
@@ -64,7 +48,7 @@ struct ScreenPreview: View {
                         Button(playing ? "暂停" : "继续", systemImage: playing ? "pause" : "play") {
                             playing.toggle(); note = ""; revision += 1
                         }
-                        Button("截图", systemImage: "camera") { shooting = true; revision += 1 }
+                        Button("截图", systemImage: "camera") { note = "正在截屏…"; shooting = true; revision += 1 }
                         Button("全屏", systemImage: "arrow.up.left.and.arrow.down.right") { expanded = true }.disabled(image == nil)
                     }.buttonStyle(.glass).disabled(shooting)
                     if !note.isEmpty { Text(note).font(.caption).foregroundStyle(.secondary) }
@@ -76,15 +60,8 @@ struct ScreenPreview: View {
             }
         }
         .onAppear { if startPreview && !opened { opened = true; setup() } }
-        .fileExporter(isPresented: $exporting, document: capture, contentType: .png, defaultFilename: "JMGO-\(Int(Date.now.timeIntervalSince1970))") { result in
-            switch result {
-            case .success: note = "原图已保存"
-            case .failure: note = "原图保存失败"
-            }
-            capture = nil
-        }
-        .task(id: phase == .active && !exporting ? revision : -1) {
-            guard phase == .active, !exporting, direct else { return }
+        .task(id: phase == .active || shooting ? revision : -1) {
+            guard (phase == .active || shooting), direct else { return }
             guard playing || shooting else { return }
             let connection = DirectADB(ip: device.ip)
             defer { connection.cancel() }
@@ -92,10 +69,11 @@ struct ScreenPreview: View {
                 if shooting {
                     let bytes = try await connection.screenshot()
                     guard !Task.isCancelled else { return }
-                    shooting = false
                     image = Self.decode(bytes, original: original) ?? image
-                    capture = Capture(bytes)
-                    exporting = true
+                    connection.cancel()
+                    note = await ScreenshotAlbum.save(bytes)
+                    shooting = false
+                    revision += 1
                     return
                 }
                 for try await frame in connection.frames(hd: original) {

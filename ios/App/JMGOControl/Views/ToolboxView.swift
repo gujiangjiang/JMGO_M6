@@ -164,12 +164,11 @@ struct ToolboxView: View {
         Task {
             let adb = DirectADB(ip: device.ip)
             defer { adb.cancel() }
-            guard let bytes = try? await adb.screenshot(), let image = UIImage(data: bytes) else {
+            guard let bytes = try? await adb.screenshot() else {
                 statusText = "截图失败，请检查网络调试和授权"
                 return
             }
-            UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
-            statusText = "已提交截图到相册"
+            statusText = await ScreenshotAlbum.save(bytes)
         }
     }
 
