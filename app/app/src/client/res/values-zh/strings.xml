@@ -7,6 +7,10 @@
     <string name="about_title">关于坚果遥控</string>
     <string name="agent_pin_title">远程助手 PIN</string>
     <string name="app_name">坚果遥控</string>
+    <string name="arrow_down">下</string>
+    <string name="arrow_left">左</string>
+    <string name="arrow_right">右</string>
+    <string name="arrow_up">上</string>
     <string name="as_about_section">关于</string>
     <string name="as_about_title">关于</string>
     <string name="as_general_section">通用</string>

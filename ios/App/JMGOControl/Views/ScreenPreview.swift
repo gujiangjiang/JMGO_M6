@@ -60,25 +60,30 @@ struct ScreenPreview: View {
                 } catch { return }
             }
         }
-        .task(id: visible || shooting ? revision : -1) {
-            monitorRevision = nil
-            guard (visible || shooting), direct else { return }
-            picture.playback = setPlaying
-            guard playing || shooting else { return }
+        .task(id: shooting) {
+            guard shooting else { return }
             let connection = DirectADB(ip: device.ip)
             defer { connection.cancel() }
             do {
-                if shooting {
-                    let bytes = try await connection.screenshot()
-                    guard !Task.isCancelled else { return }
-                    connection.cancel()
-                    let result = await ScreenshotAlbum.save(bytes)
-                    guard !Task.isCancelled else { return }
-                    note = result
-                    shooting = false
-                    revision += 1
-                    return
-                }
+                let bytes = try await connection.screenshot()
+                guard !Task.isCancelled else { return }
+                let result = await ScreenshotAlbum.save(bytes)
+                guard !Task.isCancelled else { return }
+                note = result
+            } catch {
+                guard !Task.isCancelled else { return }
+                note = L("shot_error")
+            }
+            shooting = false
+        }
+        .task(id: visible ? revision : -1) {
+            monitorRevision = nil
+            guard visible, direct else { return }
+            picture.playback = setPlaying
+            guard playing else { return }
+            let connection = DirectADB(ip: device.ip)
+            defer { connection.cancel() }
+            do {
                 let current = try await connection.displaySize()
                 guard !Task.isCancelled else { return }
                 display = current
@@ -146,7 +151,7 @@ struct ScreenPreview: View {
 
     private var capture: some View {
         Button(L("live_shot"), systemImage: "camera") {
-            picture.message = ""; note = L("tb_shot_working"); shooting = true; revision += 1
+            picture.message = ""; note = L("tb_shot_working"); shooting = true
         }.disabled(shooting || wide == nil)
     }
 
@@ -214,8 +219,7 @@ struct ScreenPreview: View {
                 .frame(width: size, height: size)
                 .glassEffect(.regular.interactive(), in: .circle).contentShape(Circle())
         }
-        .buttonStyle(.plain).accessibilityLabel(label)
-        .homeHold(key == Keycode.home, press: homePress)
+        .remoteStyle(key == Keycode.home, compact: true, press: homePress).accessibilityLabel(label)
         .buttonRepeatBehavior(key == Keycode.volumeDown || key == Keycode.volumeUp ? .enabled : .disabled)
     }
 

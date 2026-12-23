@@ -213,8 +213,7 @@ struct RemotePadView: View {
             .frame(maxWidth: .infinity)
             .frame(minHeight: 50)
         }
-        .buttonStyle(.glass)
-        .homeHold(def.keycode == Keycode.home, press: homePress)
+        .remoteStyle(def.keycode == Keycode.home, press: homePress)
         .buttonRepeatBehavior(volume ? .enabled : .disabled)
     }
 
@@ -401,7 +400,9 @@ private struct HomeHold: PrimitiveButtonStyle {
 }
 
 extension View {
-    @ViewBuilder func homeHold(_ home: Bool, press: @escaping (Bool) -> Void) -> some View {
-        if home { buttonStyle(HomeHold(press: press)) } else { self }
+    @ViewBuilder func remoteStyle(_ home: Bool, compact: Bool = false, press: @escaping (Bool) -> Void) -> some View {
+        if home { buttonStyle(HomeHold(press: press)) }
+        else if compact { buttonStyle(.plain) }
+        else { buttonStyle(.glass) }
     }
 }

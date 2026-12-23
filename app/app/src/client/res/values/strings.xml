@@ -7,6 +7,10 @@
     <string name="about_title">About JMGO Remote</string>
     <string name="agent_pin_title">Remote assistant PIN</string>
     <string name="app_name">JMGO Remote</string>
+    <string name="arrow_down">Down</string>
+    <string name="arrow_left">Left</string>
+    <string name="arrow_right">Right</string>
+    <string name="arrow_up">Up</string>
     <string name="as_about_section">About</string>
     <string name="as_about_title">About</string>
     <string name="as_general_section">General</string>

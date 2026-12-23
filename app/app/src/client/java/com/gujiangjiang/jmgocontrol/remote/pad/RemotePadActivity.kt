@@ -108,7 +108,7 @@ class RemotePadActivity : BaseActivity() {
     private var heldView: View? = null
     private var heldHome: AnymoteClient? = null
 
-    private fun stopRepeat() {
+    internal fun stopRepeat() {
         heldView?.isPressed = false
         heldView = null
         heldHome?.sendKeyUp(KEYCODE_HOME)
@@ -304,6 +304,15 @@ class RemotePadActivity : BaseActivity() {
             bindHold(button)
         }
         b.keyOk.setOnClickListener { sendKey(KEYCODE_DPAD_CENTER) }
+    }
+
+    internal fun bindPreviewKey(view: View, code: Int) {
+        view.setOnClickListener { sendKey(code) }
+        when (code) {
+            KEYCODE_HOME -> bindHold(view, home = true)
+            KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_RIGHT,
+            KEYCODE_VOLUME_UP, KEYCODE_VOLUME_DOWN -> bindHold(view)
+        }
     }
 
     private fun bindTouchpad() {

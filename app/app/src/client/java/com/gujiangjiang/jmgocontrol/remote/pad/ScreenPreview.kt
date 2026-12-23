@@ -36,6 +36,8 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     private val image = ImageView(host)
     private val card = ProjectorCard(host, model, status) { choose() }
     private val controls = FrameLayout(host)
+    private val arrows = LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
+    private val shortcuts = LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
     private var texture: TextureView? = null
     private val note = TextView(host).apply {
         gravity = Gravity.CENTER; setTextColor(-1); setBackgroundColor(0x99000000.toInt())
@@ -117,12 +119,49 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         controls.addView(note, at(Gravity.CENTER))
         controls.addView(full)
         controls.addView(shot)
+        addRemoteKeys()
         lock.setOnClickListener { locked = !locked; updateControls() }
         addView(lock, at(Gravity.CENTER_VERTICAL or Gravity.START))
         host.onBackPressedDispatcher.addCallback(host, back)
         qualityLabel()
         play(playing)
         host.lifecycle.addObserver(this)
+    }
+
+    private fun addRemoteKeys() {
+        fun row(parent: LinearLayout) = LinearLayout(host).also { parent.addView(it) }
+        fun button(row: LinearLayout, code: Int, icon: Int, label: Int, angle: Float = 0f) {
+            val view = ImageButton(host).apply {
+                setImageResource(icon)
+                rotation = angle
+                contentDescription = host.getString(label)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(0xb018202c.toInt())
+                }
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            host.bindPreviewKey(view, code)
+            row.addView(view, LinearLayout.LayoutParams(dp(44), dp(44)).apply { setMargins(2, 2, 2, 2) })
+        }
+        arrows.gravity = Gravity.CENTER_HORIZONTAL
+        button(row(arrows), 19, R.drawable.ic_arrow_big, R.string.arrow_up, -90f)
+        val middle = row(arrows)
+        button(middle, 21, R.drawable.ic_arrow_big, R.string.arrow_left, 180f)
+        button(middle, 23, R.drawable.ic_ok, R.string.dialog_ok)
+        button(middle, 22, R.drawable.ic_arrow_big, R.string.arrow_right)
+        button(row(arrows), 20, R.drawable.ic_arrow_big, R.string.arrow_down, 90f)
+        val navigation = row(shortcuts)
+        button(navigation, 4, R.drawable.pad_back, R.string.key_back)
+        button(navigation, 3, R.drawable.pad_home, R.string.key_home)
+        button(navigation, 82, R.drawable.pad_menu, R.string.key_menu)
+        val volume = row(shortcuts)
+        button(volume, 25, R.drawable.pad_vol_down, R.string.key_vol_down)
+        button(volume, 2009, R.drawable.pad_mute, R.string.key_mute)
+        button(volume, 24, R.drawable.pad_vol_up, R.string.key_vol_up)
+        controls.addView(arrows, at(Gravity.BOTTOM or Gravity.START))
+        controls.addView(shortcuts, at(Gravity.BOTTOM or Gravity.END))
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -135,6 +174,9 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     }
 
     private fun updateControls() {
+        host.stopRepeat()
+        arrows.visibility = if (expanded) VISIBLE else GONE
+        shortcuts.visibility = if (expanded) VISIBLE else GONE
         card.visibility = if (direct) GONE else VISIBLE
         image.visibility = if (direct) VISIBLE else GONE
         controls.visibility = if (direct && showing && !locked && !floating) VISIBLE else GONE
@@ -238,6 +280,16 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        val size = minOf(dp(48), (h - dp(76)) / 6, (w - dp(40)) / 6).coerceAtLeast(dp(24))
+        for (panel in listOf(arrows, shortcuts)) {
+            for (i in 0 until panel.childCount) {
+                val row = panel.getChildAt(i) as LinearLayout
+                for (j in 0 until row.childCount) {
+                    val button = row.getChildAt(j)
+                    button.layoutParams = button.layoutParams.apply { width = size - 4; height = size - 4 }
+                }
+            }
+        }
         post { fit() }
     }
 
