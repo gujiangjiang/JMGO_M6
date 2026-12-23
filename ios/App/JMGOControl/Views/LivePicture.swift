@@ -37,6 +37,8 @@ final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControlle
 
     override init() {
         super.init()
+        // 系统画中画切换时会调整视频视图，触摸始终交给 SwiftUI 控制层。
+        surface.isUserInteractionEnabled = false
         surface.video.videoGravity = .resizeAspect
         guard AVPictureInPictureController.isPictureInPictureSupported() else { return }
         let source = AVPictureInPictureController.ContentSource(sampleBufferDisplayLayer: surface.video, playbackDelegate: self)
@@ -91,6 +93,12 @@ final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControlle
         releaseAudio()
         if !keepFrame { surface.video.sampleBufferRenderer.flush(removingDisplayedImage: true) }
         message = ""
+    }
+
+    func pictureInPictureController(_ controller: AVPictureInPictureController,
+        restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
+        // 播放器一直保留在遥控页面，无需重新创建视频视图。
+        completionHandler(surface.window != nil)
     }
 
     func pictureInPictureControllerDidStopPictureInPicture(_ controller: AVPictureInPictureController) { releaseAudio() }

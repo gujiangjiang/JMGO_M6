@@ -36,6 +36,9 @@ struct ScreenPreview: View {
         }
         .onChange(of: playing) { _, value in picture.playing = value }
         .onChange(of: expanded) { _, _ in locked = false; controls = true }
+        .onChange(of: picture.floating) { _, floating in
+            if !floating { controls = true }
+        }
         .task(id: visible ? monitorRevision : nil) {
             guard let generation = monitorRevision, visible else { return }
             // screenrecord 一段内无法修改编码尺寸。仅在显示尺寸变化时重开视频流。
@@ -68,7 +71,9 @@ struct ScreenPreview: View {
                     let bytes = try await connection.screenshot()
                     guard !Task.isCancelled else { return }
                     connection.cancel()
-                    note = await ScreenshotAlbum.save(bytes)
+                    let result = await ScreenshotAlbum.save(bytes)
+                    guard !Task.isCancelled else { return }
+                    note = result
                     shooting = false
                     revision += 1
                     return
@@ -106,25 +111,35 @@ struct ScreenPreview: View {
             let size = max(1, min(52, (width - 38) / 6, (height - 82) / 6))
             ZStack {
                 LiveSurface(picture: picture).frame(width: width, height: height)
-                    .background(.black).contentShape(Rectangle())
-                    .accessibilityLabel("投影仪画面")
-                    .onTapGesture { if !locked { controls.toggle() } }
-                if controls && !locked {
-                    overlay
-                    if expanded { remote(size) }
-                }
-                if expanded && (controls || locked) {
-                    HStack {
-                        Button(locked ? "解锁" : "锁定", systemImage: locked ? "lock.fill" : "lock.open") { locked.toggle() }
-                        Spacer()
-                        if !locked { capture }
-                    }.padding(.horizontal, 12).buttonStyle(.glass).controlSize(.large).labelStyle(.iconOnly)
-                }
+                    .background(.black).allowsHitTesting(false)
+                // 仅重建交互层，保留画中画使用的视频图层和解码流。
+                playerControls(size: size)
+                    .id(picture.floating)
+                    .id(phase == .active)
             }
             .environment(\.colorScheme, .dark).foregroundStyle(.white)
             .frame(width: width, height: height)
             .rotationEffect(.degrees(rotate ? (landscape ? 90 : -90) : 0))
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+        }
+    }
+
+    private func playerControls(size: CGFloat) -> some View {
+        ZStack {
+            Color.clear.contentShape(Rectangle())
+                .accessibilityLabel("投影仪画面")
+                .onTapGesture { if !locked { controls.toggle() } }
+            if controls && !locked {
+                overlay
+                if expanded { remote(size) }
+            }
+            if expanded && (controls || locked) {
+                HStack {
+                    Button(locked ? "解锁" : "锁定", systemImage: locked ? "lock.fill" : "lock.open") { locked.toggle() }
+                    Spacer()
+                    if !locked { capture }
+                }.padding(.horizontal, 12).buttonStyle(.glass).controlSize(.large).labelStyle(.iconOnly)
+            }
         }
     }
 
@@ -137,16 +152,18 @@ struct ScreenPreview: View {
     private var overlay: some View {
         VStack {
             HStack {
-                Button(original ? "高清" : "标准") { original.toggle(); revision += 1 }
-                Button(playing ? "暂停" : "继续", systemImage: playing ? "pause" : "play") { setPlaying(!playing) }
-                Button("画中画", systemImage: "pip.enter") { picture.start() }
-                    .disabled(!playing || wide == nil || picture.floating)
+                Group {
+                    Button(original ? "高清" : "标准") { original.toggle(); revision += 1 }
+                    Button(playing ? "暂停" : "继续", systemImage: playing ? "pause" : "play") { setPlaying(!playing) }
+                    Button("画中画", systemImage: "pip.enter") { picture.start() }
+                        .disabled(!playing || wide == nil || picture.floating)
+                }.disabled(shooting)
                 Spacer(minLength: 0)
                 if expanded {
                     Button("退出全屏", systemImage: "arrow.down.right.and.arrow.up.left") { expanded = false }
                 } else {
                     Button("关闭画面", systemImage: "xmark") {
-                        picture.reset(); direct = false; wide = nil; setPlaying(false)
+                        shooting = false; picture.reset(); direct = false; wide = nil; setPlaying(false)
                     }
                 }
             }
@@ -165,7 +182,7 @@ struct ScreenPreview: View {
                     Button("全屏", systemImage: "arrow.up.left.and.arrow.down.right") { expanded = true }.disabled(wide == nil)
                 }
             }
-        }.padding(8).buttonStyle(.glass).labelStyle(.iconOnly).disabled(shooting)
+        }.padding(8).buttonStyle(.glass).labelStyle(.iconOnly)
     }
 
     private func remote(_ size: CGFloat) -> some View {
