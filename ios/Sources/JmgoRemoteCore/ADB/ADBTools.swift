@@ -122,7 +122,7 @@ extension DirectADB {
         var result = [String: Int]()
         for line in lines {
             let parts = line.components(separatedBy: "=")
-            if parts.count == 2, ADBCommands.controls[parts[0]] != nil,
+            if parts.count == 2, parts[0] == "lamp" || ADBCommands.controls[parts[0]] != nil,
                let value = Int32(parts[1], radix: 16), value >= 0 { result[parts[0]] = Int(value) }
         }
         return result

@@ -41,7 +41,7 @@
     <string name="adb_upload_confirm">上传到 %1$s 的 %2$s？同名文件不会被覆盖。</string>
     <string name="adb_user">用户应用</string>
     <string name="adb_version">版本</string>
-    <string name="advanced_guide">1. 在投影仪安装坚果投影管家（server 0.13.0 以上），并连接同一 Wi-Fi。\n2. 在管家中打开「应用设置 → 远程助手服务」，记下 6 位 PIN。\n3. 配对后可打开管家页面。调节亮度和风扇请前往「工具箱 → 投影仪设置」。</string>
+    <string name="advanced_guide">1. 在投影仪安装坚果投影管家（server 0.13.0 以上），并连接同一 Wi-Fi。\n2. 在管家中打开「应用设置 → 远程助手服务」，记下 6 位 PIN。\n3. 配对后可打开管家页面。调节风扇请前往「工具箱 → 投影仪设置」。</string>
     <string name="advanced_settings">高级设置</string>
     <string name="agent_pin_title">远程助手 PIN</string>
     <string name="app_name">坚果遥控</string>
@@ -136,6 +136,7 @@
     <string name="m6_failed">设备不支持、操作被拒绝或未能确认结果，请刷新核对。</string>
     <string name="m6_general">图像、投影方式与信号源</string>
     <string name="m6_keyboard">输入法</string>
+    <string name="m6_lamp_raw">光机亮度（原始值，只读）：%1$d</string>
     <string name="m6_language">系统语言</string>
     <string name="m6_launcher">坚果设置 · 主题壁纸与屏保主题</string>
     <string name="m6_modes">标准|电影|音乐|新闻|用户</string>
@@ -144,7 +145,7 @@
     <string name="m6_pages_note">返回遥控面板继续操作。切换网络会断开连接；升级需在投影仪确认。蓝牙配对依赖系统蓝牙服务。</string>
     <string name="m6_pair">蓝牙配件配对</string>
     <string name="m6_picture">变焦、手动梯形与画面比例</string>
-    <string name="m6_read">直调适用于 M6 1.0.53，写入后会回读。亮度最低可选 8。</string>
+    <string name="m6_read">直调适用于 M6 1.0.53，写入后会回读。光机亮度仅显示原始值，0 的含义尚未确认。</string>
     <string name="m6_sleep">休眠时启动屏保</string>
     <string name="m6_sound">声音模式</string>
     <string name="m6_source">开机默认信号源</string>
@@ -197,7 +198,6 @@
     <string name="sys_power">电源管理</string>
     <string name="sys_update">系统升级</string>
     <string name="sys_wifi">无线网络</string>
-    <string name="tb_brightness">光机亮度</string>
     <string name="tb_connecting">连接中…</string>
     <string name="tb_device_line">%1$s · %2$s</string>
     <string name="tb_files">远程文件管理</string>

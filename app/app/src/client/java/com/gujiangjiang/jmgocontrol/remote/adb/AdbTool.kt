@@ -118,7 +118,7 @@ internal class AdbTool private constructor(val service: String, val timeout: Lon
             return lines.mapNotNull { line ->
                 val key = line.substringBefore('=')
                 val value = line.substringAfter('=').toIntOrNull(16) ?: return@mapNotNull null
-                if (key in AdbCommands.controls) key to value else null
+                if (key == "lamp" || key in AdbCommands.controls) key to value else null
             }.toMap()
         }
 

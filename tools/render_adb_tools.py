@@ -46,6 +46,11 @@ read = guard + '''get() { service call holatekos_mananger 1 i32 "$1" i32 "$2" | 
 for key, name in hardware.items():
     service, code = codes[name]
     read += f'echo "{key}=$(get {service} {code})"\n'
+    if key == 'lamp':  # M6 reports 0 outside the framework's mode enum. Read only.
+        continue
+    if key == 'fan':
+        commands['setFan'] = guard + f'''service call holatekos_mananger 2 i32 {service} i32 {code} i32 @value@ | grep -q '^Result: Parcel(00000000 00000001 ' && printf OK'''
+        continue
     commands['set' + key.title()] = guard + f'''service call holatekos_mananger 2 i32 {service} i32 {code} i32 @value@ | grep -q '^Result: Parcel(00000000 ' && printf OK'''
 dreams = {'dream': 'screensaver_enabled', 'sleep': 'screensaver_activate_on_sleep', 'dock': 'screensaver_activate_on_dock'}
 for key, field in dreams.items():
@@ -70,7 +75,7 @@ dumpsys package | @receivers@ | while read -r component; do
 done
 echo END'''.replace('@receivers@', receivers)
 commands['bootChange'] = guard + r'''pm list packages -3 @pkg@ | grep -Fxq 'package:@pkg@' && dumpsys package @pkg@ | @receivers@ | grep -Fxq '@component@' && pm @action@ '@component@' '''.replace('@receivers@', receivers)
-controls = {'fan': [0, 1, 2, 3], 'lamp': [8, *range(10, 101, 5)], 'sound': list(range(5)),
+controls = {'fan': [0, 1, 2, 3], 'sound': list(range(5)),
             'spdif': list(range(4)), 'output': [0, 1], 'source': [0, 4, 5], **{key: [0, 1] for key in dreams}}
 
 

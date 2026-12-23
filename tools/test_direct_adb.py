@@ -72,7 +72,9 @@ try await client.resetInstaller()
 try await client.install(Data(repeating: 1, count: 4100))
 do { try await client.resetInstaller(); fatalError("failed reset accepted") } catch ADBError.response {}
 let settings = try await client.projectorSettings()
-precondition(settings["fan"] == 0 && settings["lamp"] == 80 && settings["sleep"] == 1)
+precondition(settings["fan"] == 0 && settings["lamp"] == 0 && settings["sleep"] == 1)
+precondition(DirectADB.choices["fan"] == [0, 1, 2, 3] && DirectADB.choices["lamp"] == nil)
+do { try await client.adjust("lamp", value: 80); fatalError("read-only lamp") } catch ADBError.response {}
 do { try await client.adjust("fan", value: 9); fatalError("invalid fan") } catch ADBError.response {}
 let startup = try await client.startup()
 precondition(startup["demo.app/.Receiver"] == false)
@@ -148,7 +150,7 @@ class DirectTest(unittest.TestCase):
                 'reset': (b'exec:pm clear com.android.packageinstaller\0', b'Success\n'),
                 'install': (b'exec:set -C', b'Success\n'),
                 'denied': (b'exec:pm clear com.android.packageinstaller\0', b'Failed\n'),
-                'controls': (b'exec:[', b'fan=00000000\nlamp=00000050\nsleep=1\nEND\n'),
+                'controls': (b'exec:[', b'fan=00000000\nlamp=00000000\nsleep=1\nEND\n'),
                 'boot': (b'exec:[', b'0=demo.app/.Receiver\nEND\n'),
                 'before': (b'exec:[', b'fan=00000000\nEND\n'),
                 'adjust': (b'exec:[', b'OK'),

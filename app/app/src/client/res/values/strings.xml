@@ -41,7 +41,7 @@
     <string name="adb_upload_confirm">Upload to %2$s on %1$s? Existing files will be kept.</string>
     <string name="adb_user">User apps</string>
     <string name="adb_version">Version</string>
-    <string name="advanced_guide">1. Install JMGO Projector Manager (server 0.13.0+) on the projector and join the same Wi-Fi.\n2. Open App settings → Remote assistant service and note the six-digit PIN.\n3. Pair to open Manager pages. For brightness and fan controls use Toolbox → Projector settings.</string>
+    <string name="advanced_guide">1. Install JMGO Projector Manager (server 0.13.0+) on the projector and join the same Wi-Fi.\n2. Open App settings → Remote assistant service and note the six-digit PIN.\n3. Pair to open Manager pages. For fan controls use Toolbox → Projector settings.</string>
     <string name="advanced_settings">Advanced settings</string>
     <string name="agent_pin_title">Remote assistant PIN</string>
     <string name="app_name">JMGO Remote</string>
@@ -136,6 +136,7 @@
     <string name="m6_failed">Unsupported, denied or unconfirmed. Refresh to check the result.</string>
     <string name="m6_general">Picture, projection and input</string>
     <string name="m6_keyboard">Keyboard</string>
+    <string name="m6_lamp_raw">Lamp brightness (raw, read-only): %1$d</string>
     <string name="m6_language">System language</string>
     <string name="m6_launcher">JMGO settings · Wallpaper and screen saver themes</string>
     <string name="m6_modes">Standard|Movie|Music|News|Custom</string>
@@ -144,7 +145,7 @@
     <string name="m6_pages_note">Return to the remote to navigate. Switching networks disconnects the remote. Confirm updates on the projector. Pairing requires the Bluetooth service.</string>
     <string name="m6_pair">Pair Bluetooth accessory</string>
     <string name="m6_picture">Zoom, keystone and aspect ratio</string>
-    <string name="m6_read">Direct controls require M6 1.0.53. Changes are checked after writing. Minimum selectable brightness: 8.</string>
+    <string name="m6_read">Direct controls require M6 1.0.53. Changes are checked after writing. Lamp brightness is read-only. The meaning of 0 is unknown.</string>
     <string name="m6_sleep">Screen saver on sleep</string>
     <string name="m6_sound">Sound mode</string>
     <string name="m6_source">Startup input</string>
@@ -197,7 +198,6 @@
     <string name="sys_power">Power management</string>
     <string name="sys_update">System update</string>
     <string name="sys_wifi">Wi-Fi</string>
-    <string name="tb_brightness">Lamp brightness</string>
     <string name="tb_connecting">Connecting…</string>
     <string name="tb_device_line">%1$s · %2$s</string>
     <string name="tb_files">Remote file manager</string>

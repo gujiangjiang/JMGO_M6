@@ -77,7 +77,7 @@ class ProjectorSettingsActivity : BaseActivity() {
                 }.setNegativeButton(R.string.dialog_cancel, null).show()
             }
         }
-        control("lamp", getString(R.string.tb_brightness), AdbCommands.controls.getValue("lamp").second.map { "$it" })
+        values["lamp"]?.let { raw -> rows.addView(TextView(this).apply { text = getString(R.string.m6_lamp_raw, raw) }) }
         control("fan", getString(R.string.sys_fan), listOf(getString(R.string.fan_auto)) + (1..3).map { getString(R.string.fan_level, it) })
         control("sound", getString(R.string.m6_sound), getString(R.string.m6_modes).split('|'))
         control("spdif", "SPDIF", listOf("PCM", "RAW", "SPDIF", "HDMI"))

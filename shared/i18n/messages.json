@@ -1,7 +1,8 @@
 {
   "m6_controls": {"zh":"投影仪设置","en":"Projector settings"},
   "m6_sub": {"zh":"亮度、风扇、声音、自启动、屏保和系统页面","en":"Lamp, fan, audio, startup, screen saver and system pages"},
-  "m6_read": {"zh":"直调适用于 M6 1.0.53，写入后会回读。亮度最低可选 8。","en":"Direct controls require M6 1.0.53. Changes are checked after writing. Minimum selectable brightness: 8."},
+  "m6_read": {"zh":"直调适用于 M6 1.0.53，写入后会回读。光机亮度仅显示原始值，0 的含义尚未确认。","en":"Direct controls require M6 1.0.53. Changes are checked after writing. Lamp brightness is read-only. The meaning of 0 is unknown."},
+  "m6_lamp_raw": {"zh":"光机亮度（原始值，只读）：%1$d","en":"Lamp brightness (raw, read-only): %1$d"},
   "m6_sound": {"zh":"声音模式","en":"Sound mode"},
   "m6_modes": {"zh":"标准|电影|音乐|新闻|用户","en":"Standard|Movie|Music|News|Custom"},
   "m6_output": {"zh":"声音输出通道","en":"Audio channels"},
@@ -238,8 +239,8 @@
     "zh": "版本"
   },
   "advanced_guide": {
-    "en": "1. Install JMGO Projector Manager (server 0.13.0+) on the projector and join the same Wi-Fi.\n2. Open App settings → Remote assistant service and note the six-digit PIN.\n3. Pair to open Manager pages. For brightness and fan controls use Toolbox → Projector settings.",
-    "zh": "1. 在投影仪安装坚果投影管家（server 0.13.0 以上），并连接同一 Wi-Fi。\n2. 在管家中打开「应用设置 → 远程助手服务」，记下 6 位 PIN。\n3. 配对后可打开管家页面。调节亮度和风扇请前往「工具箱 → 投影仪设置」。"
+    "en": "1. Install JMGO Projector Manager (server 0.13.0+) on the projector and join the same Wi-Fi.\n2. Open App settings → Remote assistant service and note the six-digit PIN.\n3. Pair to open Manager pages. For fan controls use Toolbox → Projector settings.",
+    "zh": "1. 在投影仪安装坚果投影管家（server 0.13.0 以上），并连接同一 Wi-Fi。\n2. 在管家中打开「应用设置 → 远程助手服务」，记下 6 位 PIN。\n3. 配对后可打开管家页面。调节风扇请前往「工具箱 → 投影仪设置」。"
   },
   "advanced_settings": {
     "en": "Advanced settings",

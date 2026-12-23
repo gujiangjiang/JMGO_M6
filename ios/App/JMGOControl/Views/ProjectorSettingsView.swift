@@ -46,7 +46,7 @@ struct ProjectorSettingsView: View {
             Section {
                 if busy { ProgressView() }
                 if !status.isEmpty { Text(status) }
-                control("lamp", L("tb_brightness"), (DirectADB.choices["lamp"] ?? []).map { String($0) })
+                if let raw = values["lamp"] { Text(L("m6_lamp_raw", raw)) }
                 control("fan", L("sys_fan"), [L("fan_auto")] + (1...3).map { L("fan_level", $0) })
                 control("sound", L("m6_sound"), L("m6_modes").components(separatedBy: "|"))
                 control("spdif", "SPDIF", ["PCM", "RAW", "SPDIF", "HDMI"])
