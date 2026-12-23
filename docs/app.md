@@ -1,13 +1,10 @@
-# 坚果控制台 App（自研设置与遥控工具）
+# 坚果遥控与坚果投影管家
 
-针对 JMGO M6（Android 7 / mt5863）的自研 Android 应用，一个 APK 同时提供
-**本机模式**（在投影仪上替代原生设置界面）与**遥控模式**（在手机上遥控投影仪）。
-源码位于本仓库 [`app/`](../app/)，由 GitHub Actions 自动构建（纯 Java/Kotlin，无原生库，
-**单一 universal APK 适配全部架构**）。
+Android 手机安装 `client`，投影仪安装 `server`。两份 APK 分别编译，启动后直接进入各自首页。iPhone 和 iPad 使用 [iOS 客户端](../ios/App/README.md)。基本遥控使用 M6 预装的 GoogleRemote 服务，无需额外安装。
 
 ## 1. 功能总览
 
-### 本机模式（投影仪端）
+### server（投影仪端）
 - **一般设置**：光机亮度（0–100，带最低亮度阈值保护）、对比度、图像模式、自动梯形校正、
   投影方式（正投/吊装/背投/吊装背投）、开机自动对焦、声音模式、媒体音量/静音、信号源、
   定时关机、一键自动校正/对焦。
@@ -34,11 +31,11 @@
   - 可能导致黑屏/画面异常的设置（投影方式、梯形、信号源、画面比例、数码变焦、低功耗等）
     应用后弹出 **15 秒倒计时确认框**，超时不确认自动恢复原值。
 
-### 遥控模式（手机端）
+### client（手机端）
 - **连接设备**：UDP 9101 局域网自动发现 + 手动 IP 直连，保存多台投影仪。
 - **遥控面板**：方向键/确定（触摸板支持滑动与点击）、返回/主页/菜单、音量±/静音、电源、
   文本输入（commitText）、坚果键/一键3D/手动对焦±/设置等键（枚举值见 [remote-control.md](remote-control.md) §4；
-  对焦键在不支持电子调焦的机型（如 M6）上自动置灰并拦截提示）。
+  对焦键在不支持电子调焦的机型（如 M6）上自动隐藏）。
 - **工具箱**（截图使用 ADB，其他扩展功能按需连接远程助手）：
   - 光机亮度滑块（实时读取范围与当前值，阈值保护）；
   - 截取投影仪画面（保存到手机）；
@@ -46,13 +43,8 @@
   - 一键重置安装数量限制（清除系统安装器数据，详见 [install-limit.md](install-limit.md)）；
   - 远程文件管理（浏览投影仪目录、下载文件到手机、从手机上传文件）。
 
-- **界面（Android 原生 Material Design 3 暗色）**：
-  - **启动画面**：AndroidX SplashScreen（core-splashscreen），图标 + 深色底，随后无缝进入主页；
-  - **侧边栏（NavigationView）**：模式切换（本机/遥控，单选高亮）、页面导航、实验室入口解锁后显示；
-  - **底栏（BottomNavigationView）**：仅本机模式显示主页/一般/高级/系统/设置。遥控模式通过首页功能卡片进入各页；
-  - **设计系统**：M3 暗色 tonal 色板（琥珀金主色 + 柔青点缀）、16/18dp 圆角卡片、分区标题
-    （label-large 全大写灰字）、按压涟漪反馈、图标圆底（46dp 浅色圆）承载矢量图标；
-  - **响应式**：竖屏（手机）单栏列表；横屏/宽屏（投影仪/平板/TV）双栏卡片，遥控面板双窗格（左触控板+D-pad、右功能键）。
+- **遥控与画面**：在方向键、触控板、鼠标间切换，支持全屏遥控、画中画和状态刷新。详见[操作和真机验收](remote-preview.md)。
+- **投影仪首页**：`server` 的 `home/MainActivity` 显示存储空间与助手开关状态，按屏幕宽度排列可用遥控器聚焦的管理卡片。
 
 ## 2. 安装与使用
 
@@ -62,24 +54,24 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 
 | 文件 | 用途 | 说明 |
 |---|---|---|
-| `JMGOControl-x.y.z-system.apk` | **投影仪**（本机模式 + 远程助手） | 声明系统级权限；在投影仪上与平台证书匹配 → 授予 INSTALL_PACKAGES、截屏、注入按键等 |
-| `JMGOControl-x.y.z-standard.apk` | **手机**（遥控模式） | 不含系统级权限声明；普通 App |
+| `JMGOControl-x.y.z-server.apk` | **投影仪**（本机管理 + 远程助手） | 声明系统级权限；在投影仪上与平台证书匹配 → 授予 INSTALL_PACKAGES、截屏、注入按键等 |
+| `JMGOControl-x.y.z-client.apk` | **手机**（客户端） | 不含系统级权限声明；普通 App |
 
-> 两者同签名，可互相覆盖升级（同 applicationId）。
+> 两者同签名，沿用原 applicationId，方便分别覆盖升级。两份 APK 在同一设备上会互相覆盖。
 
 ### 2.2 安装
 
 1. 从 Releases 或 Actions 构件下载 APK；
-2. 投影仪：U 盘拷贝后用文件管理器安装（或 `adb install -r JMGOControl-x.y.z-system.apk`）；
-3. 手机：直接安装 `standard` 变体；
-4. 首次启动时，触屏手机默认进入遥控模式。电视、无触摸屏设备和识别出的 M6 会显示模式选择，可选择「本机模式」。已有模式偏好会保留，也可在侧栏或应用设置中切换（见 `home/MainActivity.onCreate`）；
+2. 投影仪：U 盘拷贝后用文件管理器安装（或 `adb install -r JMGOControl-x.y.z-server.apk`）；
+3. 手机：直接安装 `client` 变体；
+4. 在手机端搜索设备或输入投影仪 IP；
 5. 如需工具箱扩展功能，投影仪端进入 应用设置 → 开启「远程助手服务」，记下 PIN；
 6. 手机端点「工具箱 → 连接远程助手」，用数字键盘输入 6 位 PIN。切换到其他投影仪或删除当前设备后需重新输入。
 
 ### 2.3 权限说明
 
-- 投影仪首次进入本机模式会请求存储权限（远程文件管理/APK 推送需要）；
-- system 变体额外声明：INSTALL_PACKAGES、READ_FRAME_BUFFER、INJECT_EVENTS、
+- 投影仪首次打开管家会请求存储权限（远程文件管理/APK 推送需要）；
+- `server` 变体额外声明：INSTALL_PACKAGES、READ_FRAME_BUFFER、INJECT_EVENTS、
   WRITE_SECURE_SETTINGS、REBOOT 等（平台签名自动授予，无需手动授权）；
 - 远程助手无云端依赖，仅在局域网内使用 PIN 鉴权；请勿在不受信任的网络中开启。
 
@@ -88,48 +80,23 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 - 本机无 Android 环境也可构建：推送到 `main`（改动 `app/**`）自动触发
   [Build APK](../.github/workflows/android.yml) 工作流；
 - **双端发布**：确认两端版本号后，从已推送的提交创建新标签并推送（例如 `git tag app-v0.11.0`，再执行 `git push origin app-v0.11.0`）。无需提前在网页创建 Release；
-- [Build APK](../.github/workflows/android.yml) 的 `ios` 任务调用 [iOS Core](../.github/workflows/ios.yml)，与 Android 并行构建同一标签。两端成功后，`release` 任务校验产物并创建 GitHub Release，附上 `standard.apk`、`system.apk`、按 iOS 实际版本命名的 `unsigned.ipa` 和 `SHA256SUMS.txt`。IPA 安装前需自行签名；
+- [Build APK](../.github/workflows/android.yml) 的 `ios` 任务调用 [iOS Core](../.github/workflows/ios.yml)，与 Android 并行构建同一标签。两端成功后，`release` 任务校验产物并创建 GitHub Release，附上 `client.apk`、`server.apk`、按 iOS 实际版本命名的 `unsigned.ipa` 和 `SHA256SUMS.txt`。IPA 安装前需自行签名；
 - **发布演练**：在 Actions → Build APK → Run workflow 勾选 `preview_release`，或执行 `gh workflow run android.yml --ref main -f preview_release=true`。成功后可下载 `release-preview` 核对四个附件，不会创建标签或发布版本；
 - 工作流会拉取 AOSP 公开 testkey 并与仓库内 `artifacts/certs/testkey.x509.pem`
   做公钥比对，确保与官方 ROM 平台证书一致后才签名；
-- 手动本地构建：`cd app && gradle assembleStandardRelease assembleSystemRelease`
+- 手动本地构建：`cd app && gradle assembleClientRelease assembleServerRelease`
   （需 JDK 17 + Android SDK 34；APK 为未签名产物，用 `apksigner` + testkey 签名）。
 - 最低支持 **Android 6.0（API 23）**（官方固件为 Android 7.0/API 24）；无原生库，单 APK 适配 arm64/arm32/x86_64。
 
-## 3.1 源码模块结构（feature-first 多级分包）
+## 3.1 源码与共享资源
 
-Kotlin 源码按「功能模块 → 通用组件」组织，每个功能独立成模块，便于按模块修复/扩展：
+`app/app/build.gradle` 以 `dist` 区分源码集：
 
-```
-com.gujiangjiang.jmgocontrol/
-├── App.kt                       # Application（per-app locale 初始化）
-├── core/                        # 跨功能公共基础（AppPrefs/BaseActivity/Locale/Lab 解锁）
-├── threading/                   # 主线程投递 + 生命周期守卫（onUi/postUi）
-├── ui/                          # 通用 UI 组件（RowBuilder/About/Dialogs/Formatters/Ui.span）
-├── systemapi/                   # 官方 SettingService 绑定客户端（SettingApi + SettingBinder）
-├── holatek/                     # 本机 HolatekOSManager 反射封装（HolatekApi + 命令码）
-├── home/                        # 主界面与模式选择（MainActivity/ModeSelectActivity/HomeEntry）
-├── settings/
-│   ├── LocalSettingsActivity.kt # 一般/高级/实验室页（spec 驱动）
-│   ├── spec/                    # 设置项清单（SettingSpec/SettingsPages）
-│   ├── appsettings/             # 应用设置
-│   └── system/                  # 系统设置：wifi/bluetooth/update/clean/fan/language/power/device
-├── remote/
-│   ├── connect/                 # 连接与发现（RemoteConnectActivity/RemoteDiscovery）
-│   ├── pad/                     # 遥控面板（RemotePadActivity/RemoteCapabilities）
-│   ├── protocol/                # Anymote 协议（Anymote/AnymoteClient）
-│   ├── toolbox/                 # 远程工具箱/文件管理（RemoteToolbox/RemoteFiles）
-│   ├── session/                 # 远程会话共享（RemoteSession）
-│   └── agent/                   # 远程助手 HTTP 客户端（AgentClient）
-└── agent/
-    ├── AgentService.kt          # 投影仪端远程助手服务
-    └── http/                    # 极简 HTTP 协议解析（AgentHttp）
-```
-
-通用组件收纳了此前在多个 Activity 中重复的样板：`SettingBinder`（SettingService
-绑定生命周期）、`Dialogs`（输入/确认对话框）、`onUi`（主线程守卫投递）、
-`Formatters`（字节大小格式化）、`RemoteSession`（ip/name 与会话客户端工厂）。
-新增功能只需在其对应子包下加一个独立模块，不需要改动整份代码。
+- `app/app/src/client`：手机首页、发现与连接、遥控、画面、状态及工具箱。
+- `app/app/src/server`：管理首页、系统设置、实验室、系统服务绑定与远程助手。
+- `app/app/src/main`：语言选择、关于、基础组件、主题与 Holatek 命令码。两端分别声明入口、权限、偏好和应用设置。
+- `shared/artwork`：启动图标和遥控功能图标 SVG，运行 `python3 tools/render_app_icon.py` 更新 Android 矢量图和 iOS 资源。
+- `shared/i18n/messages.json`：中英文文案。修改后运行 `python3 tools/render_languages.py`，生成两份 APK 各自使用的字符串和 iOS 权限文案；iOS 界面通过 `Models/Language.swift` 直接读取包内 JSON。提交前运行 `python3 tools/render_languages.py --check`。
 
 ## 4. 实现要点（与固件逆向结论的对应）
 
@@ -157,7 +124,7 @@ v0.2.5 修复了另一个真正导致“能发现、能收 sysconfig、但所有
 **Q2：工具箱提示连不上远程助手？**
 遥控面板**不需要**在投影仪安装任何应用（直接使用官方预装遥控服务，与坚果官方
 遥控器相同）。但工具箱的亮度 / APK 推送 / 文件管理 / 重置安装限制属于扩展能力，
-官方协议中并不存在，必须在投影仪上运行本应用（system 变体、本机模式）并开启
+官方协议中并不存在，必须在投影仪上运行本应用（`server`）并开启
 「远程助手服务」后才能使用。投影仪端的 PIN 可以在 应用设置 → 远程助手服务 中查看。
 
 **Q3：连接流程是什么样的？**
@@ -169,14 +136,10 @@ v0.2.5 修复了另一个真正导致“能发现、能收 sysconfig、但所有
 
 **Q4：界面语言？**
 应用设置 → 通用 → 语言，可选 跟随系统 / 简体中文 / English。
-实现说明：v0.2.3 起采用「双保险」——AppCompat 官方 per-app locale 向下兼容实现
-（`AppCompatDelegate.setApplicationLocales`，API 14+ 可用，配合 manifest 中必须声明的
-`AppLocalesMetadataHolderService`）+ BaseActivity 注入 Locale 兜底。
-语言项右侧会显示当前实际生效的区域（如 `English · en`），便于核对。
+两端默认跟随系统，手动选择会保存在本机。Android 使用 `AppCompatDelegate` 和 `LocaleHelper`；iOS 使用 `@AppStorage("language")`。投影仪的系统语言另在系统设置中调整。
 
-**Q5：实验室解锁了但主界面没有入口？**
-「实验室设置」是**本机专属**功能（直接读写投影仪硬件参数），只在**本机模式**下出现在主界面。
-v0.2.2 起在遥控模式下若已解锁，主界面会显示实验室入口，点击可一键切回本机模式并打开。
+**Q5：在哪里打开实验室？**
+在投影仪的 `server` 端解锁后，从管理首页进入。手机端不提供本机硬件设置。
 
 **Q6：界面版本与适配？**
 投影仪官方最后固件为 Android 7.0（API 24）；应用 minSdk 已降至 23（Android 6.0），

@@ -4,9 +4,9 @@
 
 ## 操作
 
-- 选择「方向键」「触控板」或「鼠标」。触控板滑动一次发送一个方向键，轻点确定。鼠标按滑动距离移动指针，轻点发送左键。按住音量键可连续调节。
+- 选择「方向键」「触控板」或「鼠标」。触控板滑动一次发送一个方向键，轻点确定。鼠标按滑动距离移动指针，轻点发送左键。按住音量键可连续调节。按住方向键可持续移动；主页、菜单和确定键将按住时长传给系统。[按键时序](remote-control.md)适用于普通与全屏遥控。
 - 顶部默认显示 `ProjectorCard`，此时不取帧。点右侧「画面同步」后，视频替换整张卡片。Android `ScreenPreview.onMeasure`、iOS `RemotePadView` 按可用宽度预留 16:9，开关同步、暂停或出现连接提示时，下方模式栏位置保持不变。
-- 单击画面显示或隐藏控件。点右下角进入全屏，右上角退出。全屏左侧中间的锁可防误触，锁定后仅保留解锁入口；系统手势仍由操作系统管理。右侧中间的相机按钮保存原图。iOS `ScreenPreview.player` 同时提供方向、导航和音量键。
+- 单击画面显示或隐藏控件。点右下角进入全屏，右上角退出。全屏左侧中间的锁可防误触，锁定后仅保留解锁入口；系统手势仍由操作系统管理。右侧中间的相机按钮保存原图。两端全屏均提供方向、导航和音量键。
 - 播放时点画中画图标进入后台浮窗，再通过系统浮窗返回。Android `RemotePadActivity.floatPreview` 需要支持画中画的 Android 8.0+ 设备；若被禁用，应用会尝试打开对应权限页。iOS `LivePicture` 使用 `AVPictureInPictureController` 和 `AVSampleBufferDisplayLayer`，`Info.plist` 声明后台媒体播放。两端都由用户主动开启，系统是否允许取决于设备和设置。未开启浮窗时切到后台会停止取帧。注意浮窗可能显示投影仪上的私人内容。
 - 输入文字前，用方向键或鼠标让投影仪输入框获得焦点。在手机上点「输入」，编辑好再发送。`input_method` 一次提交整段 UTF-8 文本；入队成功没有输入框回执，实际显示取决于投影仪输入法和前台应用。避免输入敏感内容。
 - 双端 `RemoteCapabilities.isFocusSupported` 根据型号及 `sysconfig.device` 隐藏已知不支持的对焦键。未知机型保留按键。未确认其他功能的机型限制。
@@ -26,7 +26,7 @@
 
 表中是默认 16:9 参数。iOS `DirectADB.displaySize()` 从 `dumpsys window displays` 读取 `cur=宽x高`，`ProjectorDisplay.videoSize` 按比例将长短边限制在对应档位并取偶数。解析不到尺寸时沿用默认参数。正常播放且能读取尺寸时，`ScreenPreview` 每 3 秒复查一次，变化后重新开流，可能短暂停顿。全屏等比显示完整画面，手机与视频比例不同时会留空。
 
-`artifacts/file-listing.txt:362` 可确认 M6 固件包含 `/bin/screenrecord`，尚未确认该版本支持原始 H.264 输出或上述编码参数。双端按 `shared/spec/preview.json` 请求 `screenrecord` 将码流写入标准输出，不在投影仪保存视频文件。每段最长 120 秒，正常结束后在同一 ADB 连接重新开流，衔接处可能短暂停顿。Android 切换全屏会重建视频输出，截图时也会中断视频流。关闭或暂停会断开手机连接，投影仪端编码器退出时机由固件决定。
+`artifacts/file-listing.txt:362` 可确认 M6 固件包含 `/bin/screenrecord`，尚未确认该版本支持原始 H.264 输出或上述编码参数。双端按 `shared/spec/preview.json` 请求 `screenrecord` 将码流写入标准输出，不在投影仪保存视频文件。每段最长 120 秒，正常结束后在同一 ADB 连接重新开流，衔接处可能短暂停顿。Android 切换全屏会重建视频输出，两端 `ScreenPreview` 截图使用独立 ADB 连接，保留直播解码器。需在真机核对并发连接和截图前后的视频连续性。关闭或暂停会断开手机连接，投影仪端编码器退出时机由固件决定。
 
 Android `remote/adb/LiveDecoder.kt` 将 Annex B 分包组帧，使用 MediaCodec 输出到 TextureView，在解码器支持时启用低延迟选项。iOS `JmgoRemoteCore/ADB/LiveVideo.swift` 使用 VideoToolbox 实时解码，待显示队列只保留最新一帧。视频模式不加固定帧间等待。两档均无音频，受保护内容可能黑屏。
 

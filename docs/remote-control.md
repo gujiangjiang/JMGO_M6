@@ -255,6 +255,10 @@ time.sleep(2)
 - 连接后设备会立刻推 `volume`、`sysconfig` 两条 Data；收到它们说明链路正常。
   长连接保活建议每 30s 发一条空 Fling 并检查是否有 `fling_result` 回包（无回包说明服务端读取线程已退出，应重连）。
 - 长按 = 只发 `DOWN`，松开再发 `UP`；单击通常成对发送。
+
+**M6 长按时序（离线核对）**：`apks/GoogleRemote.apk` 的 `classes.dex` 中，`CommandDispatcher.onKeyEvent`（code_item `0xf2cec`）把主页 3、方向 19–22、确认 23 和菜单 82 交给 `dispatchKeyEvent`（`0xf2410`）。后者在按下时安排 500 ms 后的消息 4097 和 5000 ms 后的消息 4098。`CommandDispatcher$1.handleMessage`（`0xb0004`）处理 4097 时递增重复计数、调用 `sendKeycodeDown`（`0xf283c`），每 60 ms 再次调度；4098 用于超时释放。抬键会取消重复。
+
+Android `RemotePadActivity.bindHold` 与 iOS `RemotePadView.press` 在触摸开始时发送 DOWN，结束或取消时发送 UP。方向键持续按住每 4.7 秒先释放再按下，避开固件的 5 秒超时，续按时可能短暂停顿。主页、菜单、确认只发一组 DOWN/UP。真机验收时分别短按和长按主页，确认是否打开多任务以及松开后是否误回桌面；再按住方向键超过 6 秒，验证连发、移出取消和切到后台后停止。系统长按动作取决于固件和前台应用。
 - 常用键码：HOME=3、BACK=4、DPAD_UP=19、DPAD_DOWN=20、DPAD_LEFT=21、
   DPAD_RIGHT=22、DPAD_CENTER=23、MENU=82、VOLUME_UP=24、VOLUME_DOWN=25、
   POWER=26、MUTE=91 或 VOLUME_MUTE=2009、MEDIA_PLAY_PAUSE=85。

@@ -2,20 +2,20 @@
 
 iOS 端「坚果遥控」App，针对 **JMGO M6** 的**手机遥控端**移植。
 本机无完整 Xcode（仅有 Command Line Tools），故 **UI 层（SwiftUI）无法在本机编译**；
-纯逻辑层（`../Sources/JmgoRemoteCore`）已用 `swiftc` 编译并通过全部逻辑自测。
+纯逻辑层（`../Sources/JmgoRemoteCore`）可用 `swift build` 编译；XCTest 用例需完整 Xcode。
 
 ## 能力边界
 
 | 功能 | iOS | 说明 |
 |---|---|---|
-| 遥控面板（Anymote TCP 9005） | ✅ | 方向键、触控板、相对鼠标、文字提交、长按音量 |
+| 遥控面板（Anymote TCP 9005） | ✅ | 方向键、触控板、相对鼠标、文字提交、方向连发、长按主页/菜单/确认和音量 |
 | [画面同步](../../docs/remote-preview.md) | ✅ | ADB 直连 H.264 流畅模式，暂停、全屏、截图原图保存到「坚果遥控器」相册（需完全访问照片） |
 | 设备状态 | ✅ | ADB 直连，刷新失败时保留上次读数 |
 | 自动发现 + 手动连接（UDP 9101） | ✅ | 已保存列表、SN 更新地址、左滑删除 |
-| 工具箱（ADB + Agent HTTP 9399） | ✅ | 亮度/截屏/推送安装/重置安装限制 |
+| 工具箱（ADB + Agent HTTP 9399） | ✅ | 亮度/截屏/推送安装/重置安装限制/文件浏览与传输 |
 | 投影仪本机设置（替代原生设置） | ❌ | 依赖 Android 系统服务 `HolatekOSManager`，iOS 无法访问 |
 
-iOS 版是 Android **遥控模式**的移植。工具箱截图通过 ADB 获取，其他扩展功能按需连接投影仪端 Agent 服务。
+iOS 版是 Android **client**的移植。工具箱截图通过 ADB 获取，其他扩展功能按需连接投影仪端 Agent 服务。
 
 ## 目录结构
 
