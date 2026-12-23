@@ -6,6 +6,7 @@ import UIKit
 /// 对应 Android 端 `remote/pad/RemotePadActivity.kt`。
 struct RemotePadView: View {
     @Binding var picker: Bool
+    @State private var homeClient: AnymoteClient?
     @State private var ready = false
     @State private var model = ""
     @State private var toolbox = false
@@ -30,7 +31,7 @@ struct RemotePadView: View {
                 VStack(spacing: 12) {
                     let width = min(720, max(0, geometry.size.width - 24))
                     ScreenPreview(model: model.isEmpty ? device.name : model, state: connState,
-                                  expanded: $expanded, sendKey: sendKey)
+                                  expanded: $expanded, sendKey: sendKey, homePress: homePress)
                         .frame(width: expanded ? geometry.size.width : width,
                                height: expanded ? geometry.size.height : width * 9 / 16)
                         .clipShape(RoundedRectangle(cornerRadius: expanded ? 0 : ProjectorCard.cornerRadius))
@@ -81,8 +82,9 @@ struct RemotePadView: View {
         .navigationDestination(isPresented: $status) { StatusView() }
         .toolbar(expanded ? .hidden : .visible, for: .navigationBar)
         .onAppear { if client == nil { connect() } }
-        .onDisappear { if !showTextInput { client?.disconnect(); client = nil } }
+        .onDisappear { homePress(false); if !showTextInput { client?.disconnect(); client = nil } }
         .onChange(of: phase) { _, next in
+            if next != .active { homePress(false) }
             if next == .background { client?.disconnect(); client = nil }
             if next == .active && client == nil { connect() }
         }
@@ -212,12 +214,26 @@ struct RemotePadView: View {
             .frame(minHeight: 50)
         }
         .buttonStyle(.glass)
+        .homeHold(def.keycode == Keycode.home, press: homePress)
         .buttonRepeatBehavior(volume ? .enabled : .disabled)
     }
 
     // MARK: 连接与发送
 
+    private func homePress(_ down: Bool) {
+        if down {
+            guard homeClient == nil, let client, client.connected, phase == .active else { return }
+            homeClient = client
+            client.sendKeyDown(Keycode.home)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        } else {
+            homeClient?.sendKeyUp(Keycode.home)
+            homeClient = nil
+        }
+    }
+
     private func connect() {
+        homePress(false)
         ready = false
         client?.disconnect()
         guard device.hasDevice else { connState = "未指定设备"; return }
@@ -285,6 +301,7 @@ struct DirectionKeys: View {
                 .glassEffect(.regular.interactive(), in: .capsule)
                 .contentShape(Capsule())
         }.buttonStyle(.plain).accessibilityLabel(label)
+            .buttonRepeatBehavior(key == Keycode.dpadCenter ? .disabled : .enabled)
     }
 }
 
@@ -363,4 +380,28 @@ enum Keycode {
     static let onekey3d = 606
     static let focusLeft = 601
     static let focusRight = 602
+}
+
+// HOME 只发送一次 DOWN；GestureState 在松开和系统取消手势时都会复位。
+private struct HomeHold: PrimitiveButtonStyle {
+    let press: (Bool) -> Void
+    @GestureState private var held = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .glassEffect(.regular.interactive(), in: .capsule)
+            .contentShape(Rectangle())
+            .opacity(held ? 0.65 : 1)
+            .simultaneousGesture(DragGesture(minimumDistance: 0).updating($held) { _, state, _ in state = true })
+            .onChange(of: held) { _, down in press(down) }
+            .onDisappear { if held { press(false) } }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { configuration.trigger() }
+    }
+}
+
+extension View {
+    @ViewBuilder func homeHold(_ home: Bool, press: @escaping (Bool) -> Void) -> some View {
+        if home { buttonStyle(HomeHold(press: press)) } else { self }
+    }
 }

@@ -8,6 +8,7 @@ struct ScreenPreview: View {
     let state: String
     @Binding var expanded: Bool
     let sendKey: (Int) -> Void
+    let homePress: (Bool) -> Void
     @EnvironmentObject private var device: RemoteDeviceModel
     @Environment(\.scenePhase) private var phase
     @State private var original = false
@@ -214,6 +215,7 @@ struct ScreenPreview: View {
                 .glassEffect(.regular.interactive(), in: .circle).contentShape(Circle())
         }
         .buttonStyle(.plain).accessibilityLabel(label)
+        .homeHold(key == Keycode.home, press: homePress)
         .buttonRepeatBehavior(key == Keycode.volumeDown || key == Keycode.volumeUp ? .enabled : .disabled)
     }
 

@@ -104,7 +104,14 @@ class RemotePadActivity : BaseActivity() {
         }
     }
 
+    private var heldView: View? = null
+    private var heldHome: AnymoteClient? = null
+
     private fun stopRepeat() {
+        heldView?.isPressed = false
+        heldView = null
+        heldHome?.sendKeyUp(KEYCODE_HOME)
+        heldHome = null
         repeatAction = null
         b.root.removeCallbacks(repeatTick)
     }
@@ -248,11 +255,39 @@ class RemotePadActivity : BaseActivity() {
         }
     }
 
+    private fun bindHold(button: View, home: Boolean = false) {
+        button.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    stopRepeat()
+                    val connection = client?.takeIf { it.connected } ?: return@setOnTouchListener true
+                    heldView = view
+                    view.isPressed = true
+                    if (home) {
+                        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        heldHome = connection
+                        connection.sendKeyDown(KEYCODE_HOME)
+                    } else {
+                        view.performClick()
+                        repeatAction = { view.performClick() }
+                        b.root.postDelayed(repeatTick, 400)
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN ->
+                    if (heldView === view) stopRepeat()
+                MotionEvent.ACTION_MOVE -> if (heldView === view &&
+                    (event.x !in 0f..view.width.toFloat() || event.y !in 0f..view.height.toFloat())) stopRepeat()
+            }
+            true
+        }
+    }
+
     private fun bindDpad() {
-        b.keyUp.setOnClickListener { sendKey(KEYCODE_DPAD_UP) }
-        b.keyDown.setOnClickListener { sendKey(KEYCODE_DPAD_DOWN) }
-        b.keyLeft.setOnClickListener { sendKey(KEYCODE_DPAD_LEFT) }
-        b.keyRight.setOnClickListener { sendKey(KEYCODE_DPAD_RIGHT) }
+        for ((button, code) in listOf(b.keyUp to KEYCODE_DPAD_UP, b.keyDown to KEYCODE_DPAD_DOWN,
+            b.keyLeft to KEYCODE_DPAD_LEFT, b.keyRight to KEYCODE_DPAD_RIGHT)) {
+            button.setOnClickListener { sendKey(code) }
+            bindHold(button)
+        }
         b.keyOk.setOnClickListener { sendKey(KEYCODE_DPAD_CENTER) }
     }
 
@@ -350,27 +385,9 @@ class RemotePadActivity : BaseActivity() {
                 item.root.layoutParams = lp
                 if (def.isFocusKey) focusKeyViews.add(item)
                 item.root.setOnClickListener { def.action() }
-                if (def.icon == R.drawable.ic_vol_up || def.icon == R.drawable.ic_vol_down) {
-                    item.root.setOnTouchListener { view, event ->
-                        when (event.actionMasked) {
-                            MotionEvent.ACTION_DOWN -> {
-                                stopRepeat()
-                                view.isPressed = true
-                                view.performClick()
-                                repeatAction = def.action
-                                b.root.postDelayed(repeatTick, 400)
-                            }
-                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                                view.isPressed = false
-                                stopRepeat()
-                            }
-                            MotionEvent.ACTION_MOVE -> if (event.x !in 0f..view.width.toFloat() || event.y !in 0f..view.height.toFloat()) {
-                                view.isPressed = false
-                                stopRepeat()
-                            }
-                        }
-                        true
-                    }
+                when (def.icon) {
+                    R.drawable.ic_vol_up, R.drawable.ic_vol_down -> bindHold(item.root)
+                    R.drawable.ic_home -> bindHold(item.root, home = true)
                 }
                 row.addView(item.root)
             }
