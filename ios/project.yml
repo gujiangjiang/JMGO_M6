@@ -12,6 +12,8 @@ targets:
         excludes: [Info.plist]
       - path: ../shared/spec/commands.json
         buildPhase: resources
+      - path: ../shared/i18n/messages.json
+        buildPhase: resources
     dependencies:
       - package: JmgoRemoteCore
     settings:

@@ -8,16 +8,16 @@ enum ScreenshotAlbum {
         let access = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
         let useAlbum = access == .authorized
         guard useAlbum || access == .limited || PHPhotoLibrary.authorizationStatus(for: .addOnly) == .authorized else {
-            return "截图未保存，请在设置中允许添加照片"
+            return L("photo_permission")
         }
         // 串行查找和创建，避免首次连续截图时创建多个同名相册。
         return await withCheckedContinuation { continuation in
             queue.async {
                 do {
                     try write(png, useAlbum: useAlbum)
-                    continuation.resume(returning: useAlbum ? "截图已保存到「\(title)」相册" : "截图已保存到照片图库，允许完全访问后可使用「\(title)」相册")
+                    continuation.resume(returning: useAlbum ? L("live_saved") : L("photo_limited", title))
                 } catch {
-                    continuation.resume(returning: "截图保存失败，请检查照片权限和可用空间")
+                    continuation.resume(returning: L("photo_error"))
                 }
             }
         }

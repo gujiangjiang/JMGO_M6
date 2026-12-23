@@ -1,0 +1,1454 @@
+{
+  "NSLocalNetworkUsageDescription": {
+    "en": "Discover and connect to your JMGO projector on the local network.",
+    "zh": "需要访问局域网以发现并连接你的 JMGO 投影仪。"
+  },
+  "NSPhotoLibraryAddUsageDescription": {
+    "en": "Save projector screenshots to Photos.",
+    "zh": "需要将投影仪截屏保存到你的相册。"
+  },
+  "NSPhotoLibraryUsageDescription": {
+    "en": "Save projector screenshots to a dedicated album.",
+    "zh": "用于查找或创建「坚果遥控器」相册，并将投影仪截图保存到该相册。"
+  },
+  "about_author": {
+    "en": "By gujiangjiang",
+    "zh": "作者：gujiangjiang"
+  },
+  "about_dlp": {
+    "en": "DLP version",
+    "zh": "DLP 版本"
+  },
+  "about_done": {
+    "en": "Done",
+    "zh": "完成"
+  },
+  "about_fw": {
+    "en": "System version",
+    "zh": "系统版本"
+  },
+  "about_mac": {
+    "en": "MAC address",
+    "zh": "MAC 地址"
+  },
+  "about_mcu": {
+    "en": "MCU version",
+    "zh": "MCU 版本"
+  },
+  "about_model": {
+    "en": "Model",
+    "zh": "型号"
+  },
+  "about_msg_short": {
+    "en": "Version %1$s (%2$d)\nBy gujiangjiang",
+    "zh": "版本 %1$s (%2$d)\n作者：gujiangjiang"
+  },
+  "about_ram": {
+    "en": "RAM (avail / total)",
+    "zh": "内存（可用 / 总）"
+  },
+  "about_repo": {
+    "en": "Project homepage",
+    "zh": "项目主页"
+  },
+  "about_sn": {
+    "en": "Serial number",
+    "zh": "序列号 SN"
+  },
+  "about_storage": {
+    "en": "Storage (avail / total)",
+    "zh": "存储空间（可用 / 总）"
+  },
+  "about_title": {
+    "en": "About JMGO Remote",
+    "zh": "关于坚果遥控"
+  },
+  "about_version": {
+    "en": "Version %1$s",
+    "zh": "版本 %1$s"
+  },
+  "action_done": {
+    "en": "Done",
+    "zh": "已执行"
+  },
+  "agent_channel_name": {
+    "en": "Remote assistant",
+    "zh": "远程助手"
+  },
+  "agent_notif_text": {
+    "en": "PIN %1$s · port %2$d",
+    "zh": "PIN %1$s · 端口 %2$d"
+  },
+  "agent_notif_title": {
+    "en": "Remote assistant is running",
+    "zh": "远程助手运行中"
+  },
+  "agent_pin_msg": {
+    "en": "Current PIN: %1$s\nThe phone must enter this PIN to use advanced local features. Regenerating requires re-entering it on paired phones.",
+    "zh": "当前 PIN：%1$s\n手机端连接本机高级功能时需要输入此 PIN。重新生成后，已保存旧 PIN 的手机需重新输入。"
+  },
+  "agent_pin_new": {
+    "en": "New PIN: %1$s",
+    "zh": "新 PIN：%1$s"
+  },
+  "agent_pin_title": {
+    "en": "Remote assistant PIN",
+    "zh": "远程助手 PIN"
+  },
+  "agent_regen": {
+    "en": "Regenerate",
+    "zh": "重新生成"
+  },
+  "agent_sub_on": {
+    "en": "PIN %1$s · port 9399 · long-press to manage PIN",
+    "zh": "PIN %1$s · 端口 9399 · 长按可管理 PIN"
+  },
+  "app_name": {
+    "en": "JMGO Remote",
+    "zh": "坚果遥控"
+  },
+  "app_slogan": {
+    "en": "Settings & remote tool for JMGO M6",
+    "zh": "JMGO M6 设置与遥控工具"
+  },
+  "arrow_down": {
+    "en": "Down",
+    "zh": "下"
+  },
+  "arrow_left": {
+    "en": "Left",
+    "zh": "左"
+  },
+  "arrow_right": {
+    "en": "Right",
+    "zh": "右"
+  },
+  "arrow_up": {
+    "en": "Up",
+    "zh": "上"
+  },
+  "as_about_section": {
+    "en": "About",
+    "zh": "关于"
+  },
+  "as_about_title": {
+    "en": "About",
+    "zh": "关于"
+  },
+  "as_agent": {
+    "en": "Remote assistant service",
+    "zh": "远程助手服务"
+  },
+  "as_agent_sub": {
+    "en": "Allow the phone app to use advanced remote features (app must keep running)",
+    "zh": "允许手机端使用本机的高级遥控功能（需本应用在后台运行）"
+  },
+  "as_bri_floor": {
+    "en": "Minimum brightness floor",
+    "zh": "最低亮度阈值"
+  },
+  "as_bri_floor_sub": {
+    "en": "Prevents setting brightness to 0 (lamp off). Range 0–50",
+    "zh": "防止把亮度调到 0 导致光机熄灭（范围 0–50）"
+  },
+  "as_footnote": {
+    "en": "This app is signed with the AOSP test key (same as the official ROM platform certificate) for self-built device extensions.",
+    "zh": "本应用使用与官方 ROM 相同的 AOSP 测试密钥签名（平台签名），仅用于自建设备的功能扩展。"
+  },
+  "as_general_section": {
+    "en": "General",
+    "zh": "通用"
+  },
+  "as_lab": {
+    "en": "Lab unlock status",
+    "zh": "实验室解锁状态"
+  },
+  "as_lab_locked": {
+    "en": "Locked",
+    "zh": "未解锁"
+  },
+  "as_lab_sub": {
+    "en": "Unlock sequence: Up Up Down Down Left Right Left Right OK; or tap this row 7 times quickly",
+    "zh": "解锁序列：上上下下左右左右 OK；或快速连点本行 7 次"
+  },
+  "as_lab_unlocked": {
+    "en": "Unlocked",
+    "zh": "已解锁"
+  },
+  "as_lang": {
+    "en": "Language",
+    "zh": "语言"
+  },
+  "as_lang_sub": {
+    "en": "Interface language, follows the system by default",
+    "zh": "界面语言，默认跟随系统"
+  },
+  "as_local_section": {
+    "en": "Projector management",
+    "zh": "投影仪管理"
+  },
+  "as_relock_msg": {
+    "en": "The Lab settings entry will be hidden until the unlock sequence is entered again.",
+    "zh": "上锁后「实验室设置」入口将隐藏，直到再次输入解锁序列。"
+  },
+  "as_relock_title": {
+    "en": "Re-lock lab settings",
+    "zh": "重新上锁实验室"
+  },
+  "as_repo": {
+    "en": "Project homepage",
+    "zh": "项目主页"
+  },
+  "as_version": {
+    "en": "Version",
+    "zh": "版本"
+  },
+  "assistant_connect": {
+    "en": "Connect to assistant",
+    "zh": "连接远程助手"
+  },
+  "assistant_hint": {
+    "en": "Brightness, app installation and resetting the install limit require Remote assistant.",
+    "zh": "光机亮度、应用推送和安装限制重置需要远程助手。"
+  },
+  "auto_search": {
+    "en": "Automatic discovery",
+    "zh": "自动搜索"
+  },
+  "bri_floor_hint": {
+    "en": "Enter an integer 0–50",
+    "zh": "输入 0–50 的整数"
+  },
+  "bri_floor_title": {
+    "en": "Minimum brightness floor",
+    "zh": "最低亮度阈值"
+  },
+  "bri_floor_toast": {
+    "en": "Clamped to the minimum brightness floor: %1$d",
+    "zh": "已限制为最低亮度阈值 %1$d"
+  },
+  "broadcast_error": {
+    "en": "Discovery failed (error %1$s). Check Wi-Fi and Local Network access, or enter an IP address.",
+    "zh": "广播失败（错误 %1$s），请检查 Wi-Fi 和本地网络权限，或手动输入 IP。"
+  },
+  "bt_disabled_hint": {
+    "en": "Bluetooth is not enabled on this device",
+    "zh": "本机蓝牙未启用"
+  },
+  "bt_discover": {
+    "en": "Scan for devices",
+    "zh": "搜索新设备"
+  },
+  "bt_enable": {
+    "en": "Enable Bluetooth",
+    "zh": "开启设备蓝牙"
+  },
+  "bt_no_devices": {
+    "en": "No devices found",
+    "zh": "未发现设备"
+  },
+  "bt_pair": {
+    "en": "Pair",
+    "zh": "配对"
+  },
+  "bt_paired": {
+    "en": "Paired devices",
+    "zh": "已配对设备"
+  },
+  "bt_paired_already": {
+    "en": "Paired",
+    "zh": "已配对"
+  },
+  "bt_pairing": {
+    "en": "Pairing with %1$s…",
+    "zh": "正在配对 %1$s…"
+  },
+  "bt_searching": {
+    "en": "Searching…",
+    "zh": "正在搜索设备…"
+  },
+  "build_info": {
+    "en": "Version %1$s (%2$d)",
+    "zh": "版本 %1$s (%2$d)"
+  },
+  "cd_keep": {
+    "en": "Keep this setting",
+    "zh": "保留此设置"
+  },
+  "cd_msg": {
+    "en": "Reverting automatically in %1$d s unless confirmed",
+    "zh": "%1$d 秒内未确认将自动恢复原设置"
+  },
+  "cd_reverted": {
+    "en": "Previous setting restored automatically",
+    "zh": "已自动恢复原设置"
+  },
+  "cd_title": {
+    "en": "Confirm \"%1$s\" change",
+    "zh": "确认「%1$s」变更"
+  },
+  "clean_cache": {
+    "en": "App cache",
+    "zh": "应用缓存"
+  },
+  "clean_done": {
+    "en": "Cleaning done",
+    "zh": "清理完成"
+  },
+  "clean_mem": {
+    "en": "System memory",
+    "zh": "系统内存"
+  },
+  "clean_need": {
+    "en": "%1$s app(s) to clean",
+    "zh": "%1$s 个应用待清理"
+  },
+  "clean_pkg": {
+    "en": "Unused packages",
+    "zh": "无用安装包"
+  },
+  "clean_run": {
+    "en": "Clean now",
+    "zh": "立即清理"
+  },
+  "clean_working": {
+    "en": "Cleaning: %1$s",
+    "zh": "正在清理：%1$s"
+  },
+  "closed": {
+    "en": "Connection closed",
+    "zh": "连接已断开"
+  },
+  "confirm_reset": {
+    "en": "Confirm reset",
+    "zh": "确认重置"
+  },
+  "connect_assistant": {
+    "en": "Connect assistant for brightness, apps and files",
+    "zh": "连接远程助手 · 亮度、安装和文件管理"
+  },
+  "connect_bad_ip": {
+    "en": "Please enter a valid IP address",
+    "zh": "请输入有效的 IP 地址"
+  },
+  "connect_button": {
+    "en": "Connect",
+    "zh": "连接"
+  },
+  "connect_found": {
+    "en": "%1$d device(s) found",
+    "zh": "已发现 %1$d 台设备"
+  },
+  "connect_hint": {
+    "en": "Basic controls work out of the box. Enable Remote assistant on the projector for brightness, app installation and files.",
+    "zh": "基本遥控无需额外安装。亮度、应用推送和文件管理需要投影仪端开启远程助手。"
+  },
+  "connect_last": {
+    "en": "Last device",
+    "zh": "上次设备"
+  },
+  "connect_last_none": {
+    "en": "No previous device",
+    "zh": "暂无可用的上次设备"
+  },
+  "connect_manual_hint": {
+    "en": "Enter device IP manually",
+    "zh": "手动输入设备 IP"
+  },
+  "connect_none": {
+    "en": "No devices found. Make sure the phone and projector are on the same LAN and the projector is powered on.",
+    "zh": "暂未发现设备：请确认手机与投影仪处于同一局域网，且投影仪已开机"
+  },
+  "connect_ok": {
+    "en": "Connected: %1$s (%2$s)",
+    "zh": "已连接：%1$s（%2$s）"
+  },
+  "connect_scan": {
+    "en": "Rescan",
+    "zh": "重新扫描"
+  },
+  "connect_scanning": {
+    "en": "Scanning for projectors on your LAN…",
+    "zh": "正在扫描局域网内的投影仪…"
+  },
+  "connect_test_fail": {
+    "en": "Connection failed: make sure the projector is on, on the same LAN, and its remote service is running",
+    "zh": "连接失败：请确认投影仪已开机、与本机处于同一局域网，且遥控服务正常"
+  },
+  "connect_testing": {
+    "en": "Connecting to %1$s …",
+    "zh": "正在连接 %1$s …"
+  },
+  "connect_title": {
+    "en": "Connect projector",
+    "zh": "连接投影仪"
+  },
+  "control_mode": {
+    "en": "Control mode",
+    "zh": "操作方式"
+  },
+  "cpu_unavailable": {
+    "en": "System load unavailable",
+    "zh": "系统未提供整机负载"
+  },
+  "device_line": {
+    "en": "%1$s · Android %2$s",
+    "zh": "%1$s · Android %2$s"
+  },
+  "dialog_cancel": {
+    "en": "Cancel",
+    "zh": "取消"
+  },
+  "dialog_ok": {
+    "en": "OK",
+    "zh": "确定"
+  },
+  "dmd_version": {
+    "en": "DMD version",
+    "zh": "DMD 版本"
+  },
+  "entry_advanced": {
+    "en": "Advanced settings",
+    "zh": "高级设置"
+  },
+  "entry_advanced_sub": {
+    "en": "Keystone, digital zoom, color tuning, etc.",
+    "zh": "梯形校正、数码变焦、色彩微调等"
+  },
+  "entry_app_settings": {
+    "en": "App settings",
+    "zh": "应用设置"
+  },
+  "entry_connect": {
+    "en": "Connect device",
+    "zh": "连接设备"
+  },
+  "entry_connect_sub": {
+    "en": "Connect your phone and projector to the same Wi-Fi network",
+    "zh": "请将手机和投影仪连接到同一 Wi-Fi"
+  },
+  "entry_general": {
+    "en": "General settings",
+    "zh": "一般设置"
+  },
+  "entry_general_sub": {
+    "en": "Brightness, picture, sound, input source and more",
+    "zh": "亮度、画面、声音、信号源等常用项"
+  },
+  "entry_lab": {
+    "en": "Lab settings",
+    "zh": "实验室设置"
+  },
+  "entry_lab_sub_unlocked": {
+    "en": "Caution: factory-level parameters, each action needs double confirmation",
+    "zh": "谨慎操作：工厂级参数，每项操作均有二次确认"
+  },
+  "entry_need_connect": {
+    "en": "Connect a device first",
+    "zh": "请先连接设备"
+  },
+  "entry_need_connect_toast": {
+    "en": "Please connect a projector first",
+    "zh": "请先连接投影仪"
+  },
+  "entry_remote_pad": {
+    "en": "Remote pad",
+    "zh": "遥控面板"
+  },
+  "entry_remote_pad_sub": {
+    "en": "Keys, mouse pad, text input",
+    "zh": "按键、鼠标、文本输入"
+  },
+  "entry_system": {
+    "en": "System settings",
+    "zh": "系统设置"
+  },
+  "entry_system_sub": {
+    "en": "Wi-Fi, Bluetooth, system update, one-key clean, fan, etc.",
+    "zh": "无线网络、蓝牙、系统升级、一键清理、风扇等"
+  },
+  "entry_toolbox": {
+    "en": "Toolbox",
+    "zh": "工具箱"
+  },
+  "entry_toolbox_sub": {
+    "en": "Brightness, screenshot, APK push, file manager",
+    "zh": "亮度、截屏、应用推送、文件管理"
+  },
+  "fan_auto": {
+    "en": "Auto",
+    "zh": "自动档"
+  },
+  "fan_level": {
+    "en": "Level %1$d",
+    "zh": "%1$d 档"
+  },
+  "feature_summary": {
+    "en": "Control the projector over Wi-Fi with the D-pad, touchpad or mouse. Hold a direction to repeat or hold Home for the system shortcut. Live view, screenshots and device status use ADB. Enable Remote assistant on the projector for brightness, app installation and file management.",
+    "zh": "通过同一 Wi-Fi 使用方向键、触控板或鼠标遥控投影仪。长按方向键可连发，按住主页键可调用系统长按操作。画面同步、截图和设备状态使用 ADB。亮度、安装和文件管理需要在投影仪上开启远程助手。"
+  },
+  "feature_title": {
+    "en": "Features",
+    "zh": "功能简介"
+  },
+  "focus_unsupported": {
+    "en": "This projector does not support electronic focus",
+    "zh": "该投影仪不支持电子调焦"
+  },
+  "forget_projector": {
+    "en": "Delete",
+    "zh": "删除"
+  },
+  "fs_dir": {
+    "en": "Folder",
+    "zh": "目录"
+  },
+  "fs_downloading": {
+    "en": "Downloading %1$s …",
+    "zh": "正在下载 %1$s …"
+  },
+  "fs_empty": {
+    "en": "Empty folder",
+    "zh": "目录为空"
+  },
+  "fs_fail": {
+    "en": "Failed: %1$s",
+    "zh": "操作失败：%1$s"
+  },
+  "fs_refresh": {
+    "en": "Refresh",
+    "zh": "刷新"
+  },
+  "fs_saved": {
+    "en": "Saved to %1$s",
+    "zh": "已保存到 %1$s"
+  },
+  "fs_up": {
+    "en": "Parent",
+    "zh": "上级目录"
+  },
+  "fs_upload": {
+    "en": "Upload here",
+    "zh": "上传到当前目录"
+  },
+  "fs_upload_ok": {
+    "en": "Uploaded: %1$s",
+    "zh": "上传成功：%1$s"
+  },
+  "fs_uploading": {
+    "en": "Uploading…",
+    "zh": "正在上传…"
+  },
+  "holatek_unavailable": {
+    "en": "JMGO services unavailable. Install the server app on a compatible projector.",
+    "zh": "未检测到 JMGO 系统服务，请在兼容的投影仪上安装 server 版。"
+  },
+  "ime_set": {
+    "en": "Default input method",
+    "zh": "修改默认输入法"
+  },
+  "install_active": {
+    "en": "Installing %1$s…",
+    "zh": "正在安装 %1$s…"
+  },
+  "install_done": {
+    "en": "Installed",
+    "zh": "安装完成"
+  },
+  "install_error": {
+    "en": "Installation failed",
+    "zh": "安装失败"
+  },
+  "invalid_frame": {
+    "en": "Invalid message",
+    "zh": "消息格式错误"
+  },
+  "key_autofocus": {
+    "en": "Auto focus",
+    "zh": "自动对焦"
+  },
+  "key_back": {
+    "en": "Back",
+    "zh": "返回"
+  },
+  "key_cast": {
+    "en": "Cast",
+    "zh": "投屏"
+  },
+  "key_focus_minus": {
+    "en": "Focus−",
+    "zh": "对焦−"
+  },
+  "key_focus_plus": {
+    "en": "Focus+",
+    "zh": "对焦+"
+  },
+  "key_home": {
+    "en": "Home",
+    "zh": "主页"
+  },
+  "key_jmgo": {
+    "en": "JMGO key",
+    "zh": "坚果键"
+  },
+  "key_keyboard": {
+    "en": "Input",
+    "zh": "输入"
+  },
+  "key_menu": {
+    "en": "Menu",
+    "zh": "菜单"
+  },
+  "key_mute": {
+    "en": "Mute",
+    "zh": "静音"
+  },
+  "key_onekey3d": {
+    "en": "One-key 3D",
+    "zh": "一键3D"
+  },
+  "key_power": {
+    "en": "Power",
+    "zh": "电源"
+  },
+  "key_settings": {
+    "en": "Settings",
+    "zh": "设置"
+  },
+  "key_vol_down": {
+    "en": "Vol−",
+    "zh": "音量−"
+  },
+  "key_vol_up": {
+    "en": "Vol+",
+    "zh": "音量+"
+  },
+  "lab_locked_toast": {
+    "en": "Lab settings are locked",
+    "zh": "实验室尚未解锁"
+  },
+  "lab_unlocked_toast": {
+    "en": "Lab settings unlocked",
+    "zh": "实验室设置已解锁"
+  },
+  "lab_warn_msg": {
+    "en": "\"%1$s\" is a lab/factory-level setting and may affect device stability. Continue?",
+    "zh": "「%1$s」属于实验室/工厂级设置，可能影响设备正常工作与稳定性。确定继续吗？"
+  },
+  "lab_warn_title": {
+    "en": "High-risk action",
+    "zh": "高风险操作确认"
+  },
+  "lang_en": {
+    "en": "English",
+    "zh": "English"
+  },
+  "lang_set": {
+    "en": "Language",
+    "zh": "语言设置"
+  },
+  "lang_set_done": {
+    "en": "Language set",
+    "zh": "语言已设置，正在生效"
+  },
+  "lang_switched": {
+    "en": "Language changed",
+    "zh": "语言已切换"
+  },
+  "lang_system": {
+    "en": "System default",
+    "zh": "跟随系统"
+  },
+  "lang_zh": {
+    "en": "简体中文",
+    "zh": "简体中文"
+  },
+  "live_adb": {
+    "en": "Direct ADB",
+    "zh": "ADB 直连"
+  },
+  "live_allow_pip": {
+    "en": "Allow picture-in-picture in system settings and try again.",
+    "zh": "请在系统设置中允许画中画，然后重试"
+  },
+  "live_close": {
+    "en": "Close preview",
+    "zh": "关闭画面"
+  },
+  "live_connect_error": {
+    "en": "Check network debugging and authorization. Try again.",
+    "zh": "请检查网络调试和授权，请重试"
+  },
+  "live_denied": {
+    "en": "Authorization pending. Resume and approve on the projector.",
+    "zh": "未获得授权，请点继续后在投影仪上确认"
+  },
+  "live_error": {
+    "en": "Check connection and screen capture permission",
+    "zh": "读取失败，请检查连接和截屏权限"
+  },
+  "live_exit": {
+    "en": "Exit",
+    "zh": "退出全屏"
+  },
+  "live_failed": {
+    "en": "Save failed",
+    "zh": "保存失败"
+  },
+  "live_full": {
+    "en": "Expand",
+    "zh": "全屏"
+  },
+  "live_identity": {
+    "en": "Debug key unavailable. Unlock your phone and retry.",
+    "zh": "无法使用手机调试密钥，请解锁后重试"
+  },
+  "live_lock": {
+    "en": "Lock",
+    "zh": "锁定"
+  },
+  "live_no_pip": {
+    "en": "Picture-in-picture requires a compatible Android 8.0 or newer device.",
+    "zh": "此设备不支持画中画，需要 Android 8.0 或以上版本"
+  },
+  "live_pause": {
+    "en": "Pause",
+    "zh": "暂停"
+  },
+  "live_pip": {
+    "en": "PiP",
+    "zh": "画中画"
+  },
+  "live_resume": {
+    "en": "Resume",
+    "zh": "继续"
+  },
+  "live_saved": {
+    "en": "Screenshot saved to the 坚果遥控器 album",
+    "zh": "截图已保存到「坚果遥控器」相册"
+  },
+  "live_screen": {
+    "en": "Projector screen",
+    "zh": "投影仪画面"
+  },
+  "live_shot": {
+    "en": "Capture",
+    "zh": "截图"
+  },
+  "live_streaming": {
+    "en": "Direct ADB · Smooth video",
+    "zh": "ADB 直连 · 流畅模式"
+  },
+  "live_sub": {
+    "en": "Direct ADB · Smooth streaming",
+    "zh": "ADB 直连 · 流畅模式"
+  },
+  "live_tip": {
+    "en": "Trusted networks only. Approve debugging for this phone on the projector. This permission includes device control.",
+    "zh": "仅在可信网络使用。首次连接请在投影仪上允许此手机进行调试。调试授权范围包括设备控制。"
+  },
+  "live_title": {
+    "en": "Screen preview",
+    "zh": "画面同步"
+  },
+  "live_unlock": {
+    "en": "Unlock",
+    "zh": "解锁"
+  },
+  "live_wait": {
+    "en": "Connecting… Approve debugging on the projector.",
+    "zh": "正在连接，请在投影仪上确认调试授权…"
+  },
+  "manual_connect": {
+    "en": "Manual connection",
+    "zh": "手动连接"
+  },
+  "missing_command": {
+    "en": "Missing brightness command in commands.json.",
+    "zh": "缺少亮度命令配置，请检查应用资源 commands.json。"
+  },
+  "nav_advanced_short": {
+    "en": "Advanced",
+    "zh": "高级"
+  },
+  "nav_general_short": {
+    "en": "General",
+    "zh": "一般"
+  },
+  "nav_home": {
+    "en": "Home",
+    "zh": "主页"
+  },
+  "nav_pad_short": {
+    "en": "Remote",
+    "zh": "遥控"
+  },
+  "nav_section_local": {
+    "en": "Local settings",
+    "zh": "本机设置"
+  },
+  "nav_section_more": {
+    "en": "More",
+    "zh": "更多"
+  },
+  "nav_section_pages": {
+    "en": "Pages",
+    "zh": "页面"
+  },
+  "nav_section_remote": {
+    "en": "Remote",
+    "zh": "遥控"
+  },
+  "nav_settings_short": {
+    "en": "Settings",
+    "zh": "设置"
+  },
+  "nav_system_short": {
+    "en": "System",
+    "zh": "系统"
+  },
+  "nav_toolbox_short": {
+    "en": "Toolbox",
+    "zh": "工具箱"
+  },
+  "no_browser": {
+    "en": "No browser available",
+    "zh": "未找到可用的浏览器"
+  },
+  "no_device": {
+    "en": "No device selected",
+    "zh": "未指定设备"
+  },
+  "off": {
+    "en": "Off",
+    "zh": "已关闭"
+  },
+  "offline_name": {
+    "en": "%1$s is offline. Tap to choose another device.",
+    "zh": "%1$s 当前离线，轻点重新选择"
+  },
+  "on": {
+    "en": "On",
+    "zh": "已开启"
+  },
+  "pad_access": {
+    "en": "%1$s, %2$s, switch device",
+    "zh": "%1$s，%2$s，切换设备"
+  },
+  "pad_closed": {
+    "en": "Disconnected: %1$s",
+    "zh": "已断开：%1$s"
+  },
+  "pad_connecting": {
+    "en": "Connecting to %1$s …",
+    "zh": "正在连接 %1$s …"
+  },
+  "pad_directions": {
+    "en": "D-pad",
+    "zh": "方向键"
+  },
+  "pad_focus_hint": {
+    "en": "Focus a text field on the projector first",
+    "zh": "请先选中投影仪上的输入框"
+  },
+  "pad_mouse": {
+    "en": "Mouse",
+    "zh": "鼠标"
+  },
+  "pad_mouse_hint": {
+    "en": "Slide to move · tap to click",
+    "zh": "滑动移动指针 · 轻点左键"
+  },
+  "pad_queued": {
+    "en": "Queued. Check the projector input field.",
+    "zh": "已提交，请查看投影仪输入框"
+  },
+  "pad_ready": {
+    "en": "Connected",
+    "zh": "已连接"
+  },
+  "pad_reconnect": {
+    "en": "Reconnect",
+    "zh": "重连"
+  },
+  "pad_text_fail": {
+    "en": "Send failed (not connected)",
+    "zh": "发送失败（连接不可用）"
+  },
+  "pad_text_hint": {
+    "en": "Text will be typed into the focused input field on the projector",
+    "zh": "输入要发送到投影仪当前输入框的文本"
+  },
+  "pad_text_sent": {
+    "en": "Sent",
+    "zh": "已发送"
+  },
+  "pad_text_title": {
+    "en": "Send text",
+    "zh": "发送文本"
+  },
+  "pad_touch": {
+    "en": "Touchpad",
+    "zh": "触控板"
+  },
+  "pad_touchpad_hint": {
+    "en": "Swipe for direction · tap for OK",
+    "zh": "滑动切换方向 · 点击确定"
+  },
+  "pad_volume": {
+    "en": "Connected · volume %1$s",
+    "zh": "已连接 · 音量 %1$s"
+  },
+  "permission_go": {
+    "en": "Open Settings",
+    "zh": "前往设置"
+  },
+  "permission_help": {
+    "en": "If the switch is missing, open Settings → Privacy & Security → Local Network. If JMGO Remote is absent, join Wi-Fi and search again or enter the projector IP.",
+    "zh": "若应用设置中没有权限开关，请查看“设置 → 隐私与安全性 → 本地网络”。若列表中没有坚果遥控，请连接 Wi-Fi 后重新搜索，或输入投影仪 IP 连接。"
+  },
+  "permission_local": {
+    "en": "Allow JMGO Remote to access your local network in Settings.",
+    "zh": "本地网络访问受限。请在设置中允许“坚果遥控”访问本地网络。"
+  },
+  "photo_error": {
+    "en": "Could not save the screenshot. Check photo access and available space.",
+    "zh": "截图保存失败，请检查照片权限和可用空间"
+  },
+  "photo_limited": {
+    "en": "Saved to Photos. Allow full access to use the %1$s album.",
+    "zh": "截图已保存到照片图库，允许完全访问后可使用「%1$s」相册"
+  },
+  "photo_permission": {
+    "en": "Allow adding photos in Settings to save screenshots.",
+    "zh": "截图未保存，请在设置中允许添加照片"
+  },
+  "pin_back": {
+    "en": "Delete",
+    "zh": "退格"
+  },
+  "pin_count": {
+    "en": "%1$d of 6 digits entered",
+    "zh": "已输入 %1$d 位，共 6 位"
+  },
+  "pin_edit": {
+    "en": "Change PIN",
+    "zh": "修改 PIN"
+  },
+  "pin_empty": {
+    "en": "Not set",
+    "zh": "未设置"
+  },
+  "pip_audio": {
+    "en": "Background playback unavailable.",
+    "zh": "无法启用后台播放"
+  },
+  "pip_error": {
+    "en": "Picture in Picture unavailable. Check Settings or try again later.",
+    "zh": "画中画暂不可用，请检查系统设置或稍后重试"
+  },
+  "pip_unavailable": {
+    "en": "This device does not support Picture in Picture.",
+    "zh": "此设备不支持画中画"
+  },
+  "pwr_off_light": {
+    "en": "Turn off light source",
+    "zh": "仅关闭光源"
+  },
+  "pwr_off_light_msg": {
+    "en": "The device stays running while the light is off. Continue?",
+    "zh": "关闭后设备仍保持运行状态，可按电源键或本页重新开启光源。确定继续吗？"
+  },
+  "pwr_restart": {
+    "en": "Restart",
+    "zh": "重启设备"
+  },
+  "pwr_restart_msg": {
+    "en": "Restart the device?",
+    "zh": "确定重新启动设备吗？"
+  },
+  "pwr_shutdown": {
+    "en": "Power off",
+    "zh": "关机"
+  },
+  "pwr_shutdown_msg": {
+    "en": "Power off the device?",
+    "zh": "确定关闭设备电源吗？"
+  },
+  "quality_hd": {
+    "en": "HD",
+    "zh": "高清"
+  },
+  "quality_standard": {
+    "en": "Standard",
+    "zh": "标准"
+  },
+  "ram": {
+    "en": "Memory (RAM)",
+    "zh": "内存 RAM"
+  },
+  "read_error": {
+    "en": "Could not load data",
+    "zh": "获取失败"
+  },
+  "reading": {
+    "en": "Loading…",
+    "zh": "正在读取…"
+  },
+  "refreshing": {
+    "en": "Refreshing…",
+    "zh": "正在刷新…"
+  },
+  "remote_agent_error": {
+    "en": "Check the remote assistant and network",
+    "zh": "无法读取，请检查远程助手和网络"
+  },
+  "remote_dmd": {
+    "en": "DMD type",
+    "zh": "DMD 类型"
+  },
+  "remote_fw": {
+    "en": "Firmware",
+    "zh": "固件版本"
+  },
+  "remote_memory": {
+    "en": "RAM · Used / total",
+    "zh": "内存 RAM · 已用 / 总量"
+  },
+  "remote_old_agent": {
+    "en": "Update the projector assistant to 0.6.0 or later",
+    "zh": "请升级投影仪端远程助手至 0.6.0 或更高版本"
+  },
+  "remote_pin_error": {
+    "en": "Enter the projector assistant PIN below",
+    "zh": "请在下方输入投影仪的远程助手 PIN"
+  },
+  "remote_section": {
+    "en": "Remote",
+    "zh": "远程"
+  },
+  "remote_status": {
+    "en": "Device status",
+    "zh": "设备状态"
+  },
+  "remote_storage": {
+    "en": "Storage · Used / total",
+    "zh": "存储 ROM · 已用 / 总量"
+  },
+  "remote_updated": {
+    "en": "Every 2 seconds · %1$s",
+    "zh": "每 2 秒刷新 · %1$s"
+  },
+  "remote_usage": {
+    "en": "CPU, memory, storage and device info",
+    "zh": "CPU、内存、存储与设备信息"
+  },
+  "reset_done": {
+    "en": "Install limit reset",
+    "zh": "安装限制已重置"
+  },
+  "reset_error": {
+    "en": "Reset failed",
+    "zh": "重置失败"
+  },
+  "rom": {
+    "en": "Storage (ROM)",
+    "zh": "存储 ROM"
+  },
+  "sampling": {
+    "en": "Sampling…",
+    "zh": "正在取样…"
+  },
+  "saved_empty": {
+    "en": "No saved projectors",
+    "zh": "暂无已保存的设备"
+  },
+  "saved_projectors": {
+    "en": "Saved projectors",
+    "zh": "已保存的投影仪"
+  },
+  "search_again": {
+    "en": "Search again",
+    "zh": "重新搜索"
+  },
+  "search_start": {
+    "en": "Start search",
+    "zh": "开始搜索"
+  },
+  "server_about_title": {
+    "en": "About JMGO Projector Manager",
+    "zh": "关于坚果投影管家"
+  },
+  "server_app_name": {
+    "en": "JMGO Projector Manager",
+    "zh": "坚果投影管家"
+  },
+  "server_feature_summary": {
+    "en": "Manage picture, network, fan and storage. Open App settings to enable Remote assistant and view the pairing PIN.",
+    "zh": "管理画面、网络、风扇和存储空间。可在应用设置中启用远程助手并查看配对 PIN。"
+  },
+  "set_error": {
+    "en": "Could not apply setting",
+    "zh": "设置失败"
+  },
+  "shot_adb": {
+    "en": "Screenshot · ADB",
+    "zh": "截图 · ADB"
+  },
+  "shot_direct": {
+    "en": "Screenshots use a direct ADB connection.",
+    "zh": "截图使用 ADB 直连"
+  },
+  "shot_error": {
+    "en": "Capture failed. Check network debugging and authorization.",
+    "zh": "截图失败，请检查网络调试和授权"
+  },
+  "shot_permission": {
+    "en": "Allow storage access in Settings to save screenshots",
+    "zh": "请在设置中允许存储权限，以保存截图"
+  },
+  "stale_adb": {
+    "en": "Refresh failed · Last update %1$s",
+    "zh": "刷新失败 · 上次更新 %1$s"
+  },
+  "status_authorize": {
+    "en": "Allow debugging on the projector, then refresh.",
+    "zh": "请在投影仪上确认调试授权后刷新"
+  },
+  "status_checking": {
+    "en": "Checking…",
+    "zh": "检测中…"
+  },
+  "status_connected": {
+    "en": "Connected",
+    "zh": "已连接"
+  },
+  "status_no_device": {
+    "en": "No device",
+    "zh": "未连接设备"
+  },
+  "status_no_device_hint": {
+    "en": "Tap to discover or add a projector",
+    "zh": "点击本卡片发现或手动添加投影仪"
+  },
+  "status_offline": {
+    "en": "Offline",
+    "zh": "未连接"
+  },
+  "status_unlock": {
+    "en": "Unlock your phone, then refresh.",
+    "zh": "请解锁手机后刷新"
+  },
+  "sys_about": {
+    "en": "About device",
+    "zh": "关于设备"
+  },
+  "sys_about_sub": {
+    "en": "Model, SN, version, memory, storage, DLP info",
+    "zh": "型号、SN、版本、内存、存储、DLP 信息"
+  },
+  "sys_bluetooth": {
+    "en": "Bluetooth",
+    "zh": "蓝牙"
+  },
+  "sys_bluetooth_sub": {
+    "en": "Enable, scan and pair devices",
+    "zh": "开启蓝牙、扫描并配对设备"
+  },
+  "sys_clean": {
+    "en": "One-key clean",
+    "zh": "一键清理"
+  },
+  "sys_clean_sub": {
+    "en": "Clean system memory, app caches and unused packages",
+    "zh": "清理系统内存、应用缓存与无用安装包"
+  },
+  "sys_fan": {
+    "en": "Fan management",
+    "zh": "风扇管理"
+  },
+  "sys_fan_sub": {
+    "en": "Auto / level 1 / 2 / 3",
+    "zh": "自动档 / 1 档 / 2 档 / 3 档"
+  },
+  "sys_lang": {
+    "en": "Language & input",
+    "zh": "语言和输入法"
+  },
+  "sys_lang_sub": {
+    "en": "Set system language and default input method",
+    "zh": "设置系统语言与默认输入法"
+  },
+  "sys_power": {
+    "en": "Power management",
+    "zh": "电源管理"
+  },
+  "sys_power_sub": {
+    "en": "Light source off, restart, shutdown",
+    "zh": "仅关闭光源、重启、关机"
+  },
+  "sys_update": {
+    "en": "System update",
+    "zh": "系统升级"
+  },
+  "sys_update_sub": {
+    "en": "Check update, online/local upgrade, factory reset",
+    "zh": "检测更新、在线/本地升级、还原出厂"
+  },
+  "sys_wifi": {
+    "en": "Wi-Fi",
+    "zh": "无线网络"
+  },
+  "sys_wifi_sub": {
+    "en": "Toggle, scan and connect Wi-Fi, add network",
+    "zh": "开关、扫描并连接附近 Wi-Fi、添加网络"
+  },
+  "tb_brightness": {
+    "en": "Lamp brightness",
+    "zh": "光机亮度"
+  },
+  "tb_brightness_set": {
+    "en": "Brightness set to %1$d",
+    "zh": "亮度已设置为 %1$d"
+  },
+  "tb_connecting": {
+    "en": "Connecting…",
+    "zh": "连接中…"
+  },
+  "tb_device_line": {
+    "en": "%1$s · %2$s",
+    "zh": "%1$s · %2$s"
+  },
+  "tb_fail": {
+    "en": "Failed: %1$s",
+    "zh": "失败：%1$s"
+  },
+  "tb_files": {
+    "en": "Remote file manager",
+    "zh": "远程文件管理"
+  },
+  "tb_files_sub": {
+    "en": "Browse, upload and download files on the projector",
+    "zh": "浏览投影仪文件、上传与下载"
+  },
+  "tb_install": {
+    "en": "Push APK install",
+    "zh": "推送安装 APK"
+  },
+  "tb_install_ok": {
+    "en": "Installed: %1$s",
+    "zh": "安装成功：%1$s"
+  },
+  "tb_install_sub": {
+    "en": "Pick an APK on your phone and install it on the projector",
+    "zh": "选择手机中的 APK，推送到投影仪并静默安装"
+  },
+  "tb_install_working": {
+    "en": "Uploading and installing…",
+    "zh": "正在上传并安装…"
+  },
+  "tb_need_pin": {
+    "en": "PIN required",
+    "zh": "需要 PIN"
+  },
+  "tb_offline": {
+    "en": "Not connected",
+    "zh": "未连接"
+  },
+  "tb_offline_hint": {
+    "en": "Assistant unavailable. Install the server app on the projector and enable Remote assistant. Basic controls work without it.",
+    "zh": "无法连接远程助手。请在投影仪安装 server 版并开启远程助手服务。基本遥控无需安装。"
+  },
+  "tb_pick_fail": {
+    "en": "No file picker available",
+    "zh": "无法打开文件选择器"
+  },
+  "tb_pin_hint": {
+    "en": "6-digit PIN",
+    "zh": "6 位数字 PIN"
+  },
+  "tb_pin_msg": {
+    "en": "Find the six-digit PIN on the projector under App settings → Remote assistant service.",
+    "zh": "在投影仪的“应用设置 → 远程助手服务”中查看 6 位 PIN。"
+  },
+  "tb_pin_title": {
+    "en": "Enter remote assistant PIN",
+    "zh": "输入远程助手 PIN"
+  },
+  "tb_pkgreset": {
+    "en": "Reset install limit",
+    "zh": "重置安装数量限制"
+  },
+  "tb_pkgreset_msg": {
+    "en": "This clears app data of com.android.packageinstaller to reset the install counter. Installed apps are not affected. Continue?",
+    "zh": "将清除系统包安装器（com.android.packageinstaller）的应用数据，用于重置安装数量计数。投影仪上已安装的应用不受影响。确定继续吗？"
+  },
+  "tb_pkgreset_ok": {
+    "en": "Reset done: %1$s",
+    "zh": "已重置：%1$s"
+  },
+  "tb_pkgreset_sub": {
+    "en": "Clear the system installer records to lift the ~10-app install limit",
+    "zh": "清除系统安装器记录，解除约 10 个应用的安装数量限制"
+  },
+  "tb_ready": {
+    "en": "Connected",
+    "zh": "已连接"
+  },
+  "tb_screenshot": {
+    "en": "Capture projector screen",
+    "zh": "截取投影仪画面"
+  },
+  "tb_screenshot_sub": {
+    "en": "Save the projector screen image to your phone",
+    "zh": "保存投影仪当前屏幕截图到手机"
+  },
+  "tb_shot_preview": {
+    "en": "Projector screenshot",
+    "zh": "投影仪屏幕截图"
+  },
+  "tb_shot_saved": {
+    "en": "Saved to %1$s",
+    "zh": "已保存到 %1$s"
+  },
+  "tb_shot_working": {
+    "en": "Capturing…",
+    "zh": "正在截屏…"
+  },
+  "tb_working": {
+    "en": "Working…",
+    "zh": "处理中…"
+  },
+  "text_access": {
+    "en": "Text to send to the projector",
+    "zh": "发送到投影仪的文字"
+  },
+  "text_clear": {
+    "en": "Clear",
+    "zh": "清空"
+  },
+  "text_count": {
+    "en": "Characters: %1$d",
+    "zh": "%1$d 字"
+  },
+  "text_placeholder": {
+    "en": "Enter text…",
+    "zh": "输入文字…"
+  },
+  "text_send": {
+    "en": "Send",
+    "zh": "发送"
+  },
+  "timeout": {
+    "en": "Connection timed out",
+    "zh": "连接无响应"
+  },
+  "unreachable": {
+    "en": "Cannot connect to the device",
+    "zh": "无法连接到设备"
+  },
+  "up_check": {
+    "en": "Check for updates",
+    "zh": "检查更新"
+  },
+  "up_check_fail": {
+    "en": "Check failed: %1$s",
+    "zh": "检查更新失败：%1$s"
+  },
+  "up_checking": {
+    "en": "Checking…",
+    "zh": "正在检查更新…"
+  },
+  "up_current": {
+    "en": "You are up to date",
+    "zh": "当前已是最新版本"
+  },
+  "up_new": {
+    "en": "New version available: %1$s",
+    "zh": "发现新版本：%1$s"
+  },
+  "up_open_official": {
+    "en": "Open official system update",
+    "zh": "打开官方系统升级"
+  },
+  "up_open_official_sub": {
+    "en": "Online upgrade (download ROM) and local upgrade (USB)",
+    "zh": "在线升级（下载 ROM）与本地升级（U 盘）"
+  },
+  "up_restore": {
+    "en": "Factory reset",
+    "zh": "还原出厂设置"
+  },
+  "up_restore_msg": {
+    "en": "This clears all data and resets the device. Continue?",
+    "zh": "将清空所有数据并恢复出厂设置，此操作不可撤销。确定继续吗？"
+  },
+  "updated": {
+    "en": "Updated at %1$s",
+    "zh": "更新于 %1$s"
+  },
+  "used": {
+    "en": "Used %1$s / %2$s",
+    "zh": "已用 %1$s / %2$s"
+  },
+  "wifi_add": {
+    "en": "Add network",
+    "zh": "添加网络"
+  },
+  "wifi_add_hint": {
+    "en": "Enter network name (SSID)",
+    "zh": "输入网络名称（SSID）"
+  },
+  "wifi_connect_pwd": {
+    "en": "Enter Wi-Fi password",
+    "zh": "输入 Wi-Fi 密码"
+  },
+  "wifi_connecting": {
+    "en": "Connecting to %1$s…",
+    "zh": "正在连接 %1$s…"
+  },
+  "wifi_current": {
+    "en": "Current Wi-Fi: %1$s",
+    "zh": "当前 WIFI：%1$s"
+  },
+  "wifi_disabled_hint": {
+    "en": "Enable Wi-Fi first",
+    "zh": "请先开启无线网络"
+  },
+  "wifi_fail": {
+    "en": "Connection failed: %1$s",
+    "zh": "连接失败：%1$s"
+  },
+  "wifi_fail_hint": {
+    "en": "Cannot connect to this network",
+    "zh": "无法连接该网络"
+  },
+  "wifi_no_net": {
+    "en": "No networks found",
+    "zh": "未发现可用网络"
+  },
+  "wifi_none": {
+    "en": "Not connected",
+    "zh": "未连接"
+  },
+  "wifi_on": {
+    "en": "Wi-Fi on",
+    "zh": "开启无线"
+  },
+  "wifi_open": {
+    "en": "Open",
+    "zh": "开放"
+  },
+  "wifi_scan": {
+    "en": "Scan for Wi-Fi",
+    "zh": "扫描附近 Wi-Fi"
+  },
+  "wifi_scanning": {
+    "en": "Scanning…",
+    "zh": "正在扫描…"
+  },
+  "wip": {
+    "en": "This feature is under development",
+    "zh": "该功能正在开发中，敬请期待"
+  }
+}

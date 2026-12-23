@@ -6,7 +6,8 @@ import Network
 /// 连接后设备会主动推 volume / sysconfig 两条 Data，收到 sysconfig 视为就绪。
 /// 发送走串行队列 + 后台写线程（iOS 上使用 NWConnection，避免主线程阻塞）。
 public final class AnymoteClient {
-    public init() {}
+    private let message: (String) -> String
+    public init(message: @escaping (String) -> String = { $0 }) { self.message = message }
 
     public static let defaultPort: UInt16 = 9005
 
@@ -50,9 +51,9 @@ public final class AnymoteClient {
                 self.sendQueue.async { self.startHeartbeat() }
                 self.receiveLoop(conn)
             case .failed(let err):
-                self.closed("连接失败：\(err.localizedDescription)")
+                self.closed(self.message("unreachable") + ": " + err.localizedDescription)
             case .cancelled:
-                self.closed("连接已断开")
+                self.closed(self.message("closed"))
             default:
                 break
             }
@@ -66,15 +67,15 @@ public final class AnymoteClient {
             guard let data = data, !data.isEmpty else {
                 // error 或对端关闭
                 if let error = error {
-                    self.closed("连接已断开：\(error.localizedDescription)")
+                    self.closed(self.message("closed") + ": " + error.localizedDescription)
                 } else {
-                    self.closed("连接已断开")
+                    self.closed(self.message("closed"))
                 }
                 return
             }
             self.lastActivity = Date()
             var stream = decoder
-            guard let frames = stream.append(data) else { self.closed("消息格式错误"); return }
+            guard let frames = stream.append(data) else { self.closed(self.message("invalid_frame")); return }
             self.sendQueue.async { self.pingAt = nil }
             for frame in frames {
                 guard let push = Anymote.parseDataPush(frame) else { continue }
@@ -96,7 +97,7 @@ public final class AnymoteClient {
             let now = Date()
             // 上一轮心跳发出后长时间没有任何回包：读取线程可能已异常退出
             if let pingAt = self.pingAt, now.timeIntervalSince(pingAt) > pongTimeout {
-                self.closed("连接无响应")
+                self.closed(self.message("timeout"))
                 loopAlive = false
                 return
             }

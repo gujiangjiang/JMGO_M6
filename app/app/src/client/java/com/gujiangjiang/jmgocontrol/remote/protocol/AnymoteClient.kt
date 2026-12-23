@@ -1,5 +1,7 @@
 package com.gujiangjiang.jmgocontrol.remote.protocol
 
+import com.gujiangjiang.jmgocontrol.R
+
 import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -14,6 +16,7 @@ import java.util.concurrent.LinkedBlockingQueue
  * DeviceManager.send() 队列一致）。
  */
 class AnymoteClient(
+    private val message: (Int) -> String,
     private val onReady: () -> Unit,
     private val onData: (type: String, data: String) -> Unit,
     private val onClosed: (reason: String) -> Unit
@@ -44,14 +47,14 @@ class AnymoteClient(
         closeReason = null
         lastActivity = System.currentTimeMillis()
         Thread {
-            var reason = "无法连接到设备"
+            var reason = message(R.string.unreachable)
             try {
                 val s = Socket()
                 s.connect(InetSocketAddress(ip, port), 5000)
                 socket = s
                 out = s.getOutputStream()
                 connected = true
-                reason = "连接已断开"
+                reason = message(R.string.closed)
                 sendQueue.clear()
 
                 Thread {
@@ -67,7 +70,7 @@ class AnymoteClient(
                         val now = System.currentTimeMillis()
                         // 上一轮心跳发出后长时间没有任何回包：服务端读取线程可能已异常退出
                         if (pingAt != 0L && lastActivity < pingAt && now - pingAt > PONG_TIMEOUT_MS) {
-                            closeReason = "连接无响应"
+                            closeReason = message(R.string.timeout)
                             try {
                                 socket?.close()
                             } catch (t: Throwable) {
@@ -115,7 +118,7 @@ class AnymoteClient(
                     onData(push.first, push.second)
                 }
             } catch (t: Throwable) {
-                reason = "连接失败：" + (t.message ?: t.javaClass.simpleName)
+                reason = t.message ?: message(R.string.unreachable)
             } finally {
                 connected = false
                 runCatching { socket?.close() }

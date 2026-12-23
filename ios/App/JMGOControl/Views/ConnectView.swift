@@ -24,56 +24,56 @@ struct ConnectView: View {
         NavigationStack {
             List {
                 if let pending {
-                    HStack { ProgressView(); Text("正在连接 \(pending.displayName)…") }
+                    HStack { ProgressView(); Text(L("connect_testing", pending.displayName)) }
                 } else if failed {
-                    Text("连接失败，请确认投影仪已开机并连接到同一 Wi-Fi。可重试或输入其他 IP。")
+                    Text(L("connect_test_fail"))
                         .foregroundStyle(.red).font(.subheadline)
                 }
-                Section("已保存的投影仪") {
-                    if device.saved.isEmpty { Text("暂无已保存的设备").foregroundStyle(.secondary) }
+                Section(L("saved_projectors")) {
+                    if device.saved.isEmpty { Text(L("saved_empty")).foregroundStyle(.secondary) }
                     ForEach(device.saved, id: \.ip) { item in
                         row(item, recent: item.ip == device.ip)
                             .swipeActions {
-                                Button("删除", role: .destructive) {
+                                Button(L("forget_projector"), role: .destructive) {
                                     device.forget(item, settings: settings)
                                     if device.saved.isEmpty { scanID = UUID() }
                                 }
                             }
                     }
                 }
-                Section("自动搜索") {
-                    Button(searched ? "重新搜索" : "开始搜索") { failed = false; searched = true; scanID = UUID() }
+                Section(L("auto_search")) {
+                    Button(searched ? L("search_again") : L("search_start")) { failed = false; searched = true; scanID = UUID() }
                         .disabled(scanning)
                     ForEach(found, id: \.ip) { row($0, recent: false) }
                     if policyDenied {
-                        Text("本地网络访问受限。请在设置中允许“坚果遥控”访问本地网络。")
+                        Text(L("permission_local"))
                     } else if scanning {
-                        HStack { ProgressView(); Text("正在搜索同一 Wi-Fi 下的投影仪…") }
+                        HStack { ProgressView(); Text(L("connect_scanning")) }
                     } else if found.isEmpty, let broadcastError {
-                        Text("无法发送设备发现广播（错误 \(broadcastError)）。请检查 Wi-Fi 和本地网络权限。若签名不支持广播，请手动输入投影仪 IP。")
+                        Text(L("broadcast_error", broadcastError))
                     } else if searched && found.isEmpty {
-                        Text("未发现其他设备。请确认连接到同一 Wi-Fi，或手动输入投影仪 IP。")
+                        Text(L("connect_none"))
                     }
                     if policyDenied || (searched && !scanning && found.isEmpty) {
-                        Text("若应用设置中没有权限开关，请查看“设置 → 隐私与安全性 → 本地网络”。若列表中没有坚果遥控，请连接 Wi-Fi 后重新搜索，或输入投影仪 IP 连接。")
+                        Text(L("permission_help"))
                             .font(.footnote).foregroundStyle(.secondary)
-                        Button("前往设置") {
+                        Button(L("permission_go")) {
                             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                         }
                     }
                 }
-                Section("手动连接") {
+                Section(L("manual_connect")) {
                     HStack {
-                        TextField("投影仪 IP 地址", text: $manual)
+                        TextField(L("connect_manual_hint"), text: $manual)
                             .keyboardType(.numbersAndPunctuation).autocorrectionDisabled()
-                        Button("连接") { pending = RemoteSession(ip: address, name: address) }
+                        Button(L("connect_button")) { pending = RemoteSession(ip: address, name: address) }
                             .buttonStyle(.glass).disabled(IPv4Address(address) == nil)
                     }
                 }
             }
             .disabled(pending != nil)
-            .navigationTitle("连接设备").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
+            .navigationTitle(L("entry_connect")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("dialog_cancel")) { dismiss() } } }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active && pending == nil && device.saved.isEmpty { scanID = UUID() }
@@ -96,7 +96,7 @@ struct ConnectView: View {
                 Image(systemName: "videoprojector")
                 Text(target.label).font(.subheadline.weight(.medium))
                 Spacer()
-                if recent { Text(device.connected ? "已连接" : "上次设备").font(.caption) }
+                if recent { Text(device.connected ? L("pad_ready") : L("connect_last")).font(.caption) }
                 Image(systemName: "chevron.right").font(.caption)
             }
         }

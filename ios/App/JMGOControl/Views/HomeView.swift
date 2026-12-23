@@ -21,25 +21,25 @@ struct HomeView: View {
                             .frame(width: 104, height: 104).glassEffect(.regular, in: .circle)
                             .accessibilityHidden(true)
                         if device.checking {
-                            ProgressView("正在连接 \(device.name)…")
+                            ProgressView(L("connect_testing", device.name))
                         } else {
                             Button { picker = true } label: {
-                                Label("连接设备", systemImage: "wifi").font(.headline)
+                                Label(L("entry_connect"), systemImage: "wifi").font(.headline)
                                     .padding(.horizontal, 24).padding(.vertical, 6)
                             }
                             .buttonStyle(.glassProminent).tint(Design.accent).foregroundStyle(.black)
-                            Text(device.hasDevice ? "\(device.name) 当前离线，轻点重新选择" : "请将手机和投影仪连接到同一 Wi-Fi")
+                            Text(device.hasDevice ? L("offline_name", device.name) : L("entry_connect_sub"))
                                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         }
                     }.padding()
                 }.defaultScrollAnchor(.center, for: .alignment)
             }
         }
-        .navigationTitle(device.connected ? "" : "坚果遥控")
+        .navigationTitle(device.connected ? "" : L("app_name"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button("设置", systemImage: "gearshape") { preferences = true }
+                Button(L("key_settings"), systemImage: "gearshape") { preferences = true }
             }
         }
         .animation(reduceMotion ? nil : .smooth, value: device.connected)

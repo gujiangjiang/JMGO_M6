@@ -4,23 +4,32 @@ import SwiftUI
 /// 对应 Android 端 `settings/appsettings/AppSettingsActivity.kt` 的遥控部分。
 struct SettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
+    @AppStorage("language") private var language = "system"
     @State private var showAbout = false
     @State private var editPin = false
 
     var body: some View {
         NavigationStack {
             List {
-                Section("远程") {
-                    LabeledContent("远程助手 PIN", value: settings.agentClientPin.isEmpty ? "未设置" : "••••••")
-                    Button("修改 PIN") { editPin = true }
+                Section(L("as_general_section")) {
+                    Picker(L("as_lang"), selection: $language) {
+                        Text(L("lang_system")).tag("system")
+                        Text(L("lang_zh")).tag("zh")
+                        Text(L("lang_en")).tag("en")
+                    }
+                }
+                Section(L("remote_section")) {
+                    LabeledContent(L("agent_pin_title"), value: settings.agentClientPin.isEmpty ? L("pin_empty") : "••••••")
+                    Button(L("pin_edit")) { editPin = true }
                 }
 
-                Section("关于") {
-                    LabeledContent("版本", value: AboutView.version)
-                    Button("关于坚果遥控") { showAbout = true }
+                Section(L("as_about_section")) {
+                    LabeledContent(L("as_version"), value: AboutView.version)
+                    Button(L("about_title")) { showAbout = true }
+                    Link(L("as_repo"), destination: AboutView.repository)
                 }
             }
-            .navigationTitle("设置")
+            .navigationTitle(L("key_settings"))
             .background(BackgroundMaterial())
             .sheet(isPresented: $showAbout) { AboutView() }
             .sheet(isPresented: $editPin) {
@@ -32,22 +41,26 @@ struct SettingsView: View {
 
 /// 关于页（玻璃卡片风格）。
 struct AboutView: View {
+    static let repository = URL(string: "https://github.com/gujiangjiang/JMGO_M6")!
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        ScrollView {
         VStack(spacing: Design.pad) {
-            Image(systemName: "tv.and.mediabox").font(.system(size: 56)).foregroundStyle(Design.accent)
-            Text("坚果遥控").font(Design.title)
-            Text("版本 \(Self.version)")
-            Text("作者：gujiangjiang")
-            Link("项目主页", destination: URL(string: "https://github.com/gujiangjiang/JMGO_M6")!)
-            Text("遥控使用 Anymote，画面同步、截图和设备状态使用 ADB。部分工具需要投影仪开启远程助手。")
+            Image("ProjectorLogo").resizable().frame(width: 80, height: 80).clipShape(RoundedRectangle(cornerRadius: 18))
+            Text(L("app_name")).font(Design.title)
+            Text(L("about_version", Self.version))
+            Text(L("about_author"))
+            Link(L("as_repo"), destination: Self.repository)
+            Text(L("feature_title")).font(Design.headline)
+            Text(L("feature_summary"))
                 .multilineTextAlignment(.center)
                 .font(Design.caption).foregroundStyle(.secondary)
-            Button("完成") { dismiss() }.buttonStyle(.borderedProminent).padding(.top, Design.pad)
+            Button(L("about_done")) { dismiss() }.buttonStyle(.borderedProminent).padding(.top, Design.pad)
         }
         .padding(Design.padLarge)
+        }.defaultScrollAnchor(.center, for: .alignment)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(BackgroundMaterial())
     }

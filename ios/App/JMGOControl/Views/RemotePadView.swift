@@ -14,7 +14,7 @@ struct RemotePadView: View {
     @State private var expanded = false
     @EnvironmentObject private var device: RemoteDeviceModel
     @State private var client: AnymoteClient?
-    @State private var connState = "连接中…"
+    @State private var connState = L("tb_connecting")
     @State private var focusSupported = true
     @State private var showTextInput = false
 
@@ -67,14 +67,14 @@ struct RemotePadView: View {
                     .padding(.horizontal, 12).frame(height: 44)
                     .glassEffect(.regular.interactive(), in: .capsule).contentShape(Capsule())
                 }.buttonStyle(.plain)
-                    .accessibilityLabel("\(device.name)，\(connState)，切换设备")
+                    .accessibilityLabel(L("pad_access", device.name,connState))
                     .accessibilityValue(Text(verbatim: "\(device.ip):\(AnymoteClient.defaultPort)"))
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("更多", systemImage: "ellipsis") {
-                    Button("工具箱", systemImage: "wrench.and.screwdriver") { toolbox = true }
-                    Button("设备状态", systemImage: "chart.bar") { status = true }
-                    Button("刷新", systemImage: "arrow.clockwise", action: connect)
+                Menu(L("nav_section_more"), systemImage: "ellipsis") {
+                    Button(L("entry_toolbox"), systemImage: "wrench.and.screwdriver") { toolbox = true }
+                    Button(L("remote_status"), systemImage: "chart.bar") { status = true }
+                    Button(L("fs_refresh"), systemImage: "arrow.clockwise", action: connect)
                 }
             }
         }
@@ -93,10 +93,10 @@ struct RemotePadView: View {
 
     private var controls: some View {
         VStack(spacing: 10) {
-            Picker("操作方式", selection: $mode) {
-                Text("方向键").tag(0)
-                Text("触控板").tag(1)
-                Text("鼠标").tag(2)
+            Picker(L("control_mode"), selection: $mode) {
+                Text(L("pad_directions")).tag(0)
+                Text(L("pad_touch")).tag(1)
+                Text(L("pad_mouse")).tag(2)
             }.pickerStyle(.segmented)
             Color.clear.frame(height: 180).overlay {
                 if mode == 0 { DirectionKeys(sendKey: sendKey) } else { touchpad }
@@ -112,7 +112,7 @@ struct RemotePadView: View {
             .overlay(
                 VStack(spacing: 4) {
                     Image(mode == 2 ? "pad_mouse" : "pad_touch").resizable().frame(width: 28, height: 28)
-                    Text(mode == 2 ? "滑动移动指针 · 轻点左键" : "滑动方向 · 轻点确定").font(Design.caption).foregroundStyle(.secondary)
+                    Text(mode == 2 ? L("pad_mouse_hint") : L("pad_touchpad_hint")).font(Design.caption).foregroundStyle(.secondary)
                 }
             )
             .contentShape(RoundedRectangle(cornerRadius: Design.corner, style: .continuous))
@@ -160,19 +160,19 @@ struct RemotePadView: View {
     private var keypadGrid: some View {
         // 三行：导航 / 音量 / 功能
         VStack(spacing: Design.padSmall) {
-            row([KeyDef(icon: "pad_keyboard", title: "输入", keycode: nil) { showTextInput = true },
-                 KeyDef(icon: "pad_display", title: "坚果键", keycode: Keycode.jianguo),
-                 KeyDef(icon: "pad_cube", title: "一键3D", keycode: Keycode.onekey3d)])
-            row([KeyDef(icon: "pad_focus_minus", title: "对焦-", keycode: Keycode.focusLeft, focusKey: true),
-                 KeyDef(icon: "pad_focus_plus", title: "对焦+", keycode: Keycode.focusRight, focusKey: true),
-                 KeyDef(icon: "pad_general", title: "设置", keycode: Keycode.settings),
-                 KeyDef(icon: "pad_power", title: "电源", keycode: Keycode.power)])
-            row([KeyDef(icon: "pad_back", title: "返回", keycode: Keycode.back),
-                 KeyDef(icon: "pad_home", title: "主页", keycode: Keycode.home),
-                 KeyDef(icon: "pad_menu", title: "菜单", keycode: Keycode.menu)])
-            row([KeyDef(icon: "pad_vol_down", title: "音量-", keycode: Keycode.volumeDown),
-                 KeyDef(icon: "pad_mute", title: "静音", keycode: Keycode.volumeMute),
-                 KeyDef(icon: "pad_vol_up", title: "音量+", keycode: Keycode.volumeUp)])
+            row([KeyDef(icon: "pad_keyboard", title: L("key_keyboard"), keycode: nil) { showTextInput = true },
+                 KeyDef(icon: "pad_display", title: L("key_jmgo"), keycode: Keycode.jianguo),
+                 KeyDef(icon: "pad_cube", title: L("key_onekey3d"), keycode: Keycode.onekey3d)])
+            row([KeyDef(icon: "pad_focus_minus", title: L("key_focus_minus"), keycode: Keycode.focusLeft, focusKey: true),
+                 KeyDef(icon: "pad_focus_plus", title: L("key_focus_plus"), keycode: Keycode.focusRight, focusKey: true),
+                 KeyDef(icon: "pad_general", title: L("key_settings"), keycode: Keycode.settings),
+                 KeyDef(icon: "pad_power", title: L("key_power"), keycode: Keycode.power)])
+            row([KeyDef(icon: "pad_back", title: L("key_back"), keycode: Keycode.back),
+                 KeyDef(icon: "pad_home", title: L("key_home"), keycode: Keycode.home),
+                 KeyDef(icon: "pad_menu", title: L("key_menu"), keycode: Keycode.menu)])
+            row([KeyDef(icon: "pad_vol_down", title: L("key_vol_down"), keycode: Keycode.volumeDown),
+                 KeyDef(icon: "pad_mute", title: L("key_mute"), keycode: Keycode.volumeMute),
+                 KeyDef(icon: "pad_vol_up", title: L("key_vol_up"), keycode: Keycode.volumeUp)])
         }
     }
 
@@ -236,16 +236,16 @@ struct RemotePadView: View {
         homePress(false)
         ready = false
         client?.disconnect()
-        guard device.hasDevice else { connState = "未指定设备"; return }
-        connState = "连接中…"
+        guard device.hasDevice else { connState = L("no_device"); return }
+        connState = L("tb_connecting")
         focusSupported = RemoteCapabilities.isFocusSupported(model: device.name, device: nil)
-        let c = AnymoteClient()
-        c.onReady = { [weak c] in Task { @MainActor in if let c, client === c { ready = true; connState = "已连接" } } }
+        let c = AnymoteClient { L($0) }
+        c.onReady = { [weak c] in Task { @MainActor in if let c, client === c { ready = true; connState = L("pad_ready") } } }
         c.onData = { [weak c] type, data in
             Task { @MainActor in
                 guard let c, client === c else { return }
                 if type == "volume" {
-                    self.connState = "音量 \(data)"
+                    self.connState = L("pad_volume", data)
                 } else if type == "sysconfig" {
                     self.applySysConfig(data)
                 }
@@ -284,13 +284,13 @@ struct DirectionKeys: View {
 
     var body: some View {
         VStack(spacing: compactSize == nil ? 6 : 3) {
-            arrow("chevron.up", "上", Keycode.dpadUp)
+            arrow("chevron.up", L("arrow_up"), Keycode.dpadUp)
             HStack(spacing: compactSize == nil ? 8 : 3) {
-                arrow("chevron.left", "左", Keycode.dpadLeft)
-                arrow("checkmark", "确定", Keycode.dpadCenter)
-                arrow("chevron.right", "右", Keycode.dpadRight)
+                arrow("chevron.left", L("arrow_left"), Keycode.dpadLeft)
+                arrow("checkmark", L("dialog_ok"), Keycode.dpadCenter)
+                arrow("chevron.right", L("arrow_right"), Keycode.dpadRight)
             }
-            arrow("chevron.down", "下", Keycode.dpadDown)
+            arrow("chevron.down", L("arrow_down"), Keycode.dpadDown)
         }
     }
 
@@ -316,26 +316,26 @@ struct TextInputSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
-                Text("请先选中投影仪上的输入框，再发送文字。")
+                Text(L("pad_focus_hint"))
                     .font(.subheadline).foregroundStyle(.secondary)
-                if failed { Text("连接已断开，文字未发送。请重连后重试。").foregroundStyle(.red) }
+                if failed { Text(L("pad_text_fail")).foregroundStyle(.red) }
                 VStack(spacing: 8) {
                     TextEditor(text: $text)
                         .scrollContentBackground(.hidden)
                         .focused($focused)
-                        .accessibilityLabel("发送到投影仪的文字")
+                        .accessibilityLabel(L("text_access"))
                         .overlay(alignment: .topLeading) {
                             if text.isEmpty {
-                                Text("输入文字…").foregroundStyle(.tertiary)
+                                Text(L("text_placeholder")).foregroundStyle(.tertiary)
                                     .padding(.horizontal, 5).padding(.top, 8).allowsHitTesting(false)
                             }
                         }
                     Divider()
                     HStack {
-                        Button("清空", systemImage: "xmark.circle") { text = ""; focused = true }
+                        Button(L("text_clear"), systemImage: "xmark.circle") { text = ""; focused = true }
                             .disabled(text.isEmpty)
                         Spacer()
-                        Text("\(text.count) 字").monospacedDigit().foregroundStyle(.secondary)
+                        Text(L("text_count", text.count)).monospacedDigit().foregroundStyle(.secondary)
                     }.font(.subheadline).padding(.horizontal, 4)
                 }
                 .padding(12)
@@ -346,15 +346,15 @@ struct TextInputSheet: View {
             }
             .padding(Design.pad)
             .background(BackgroundMaterial())
-            .navigationTitle("文本输入")
+            .navigationTitle(L("pad_text_title"))
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { focused = true }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("发送") { if onSend(text) { dismiss() } else { failed = true } }.disabled(text.isEmpty)
+                    Button(L("text_send")) { if onSend(text) { dismiss() } else { failed = true } }.disabled(text.isEmpty)
                 }
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button(L("dialog_cancel")) { dismiss() }
                 }
             }
         }

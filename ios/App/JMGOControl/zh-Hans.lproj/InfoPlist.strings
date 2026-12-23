@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "坚果遥控";
+"NSPhotoLibraryUsageDescription" = "用于查找或创建「坚果遥控器」相册，并将投影仪截图保存到该相册。";
+"NSPhotoLibraryAddUsageDescription" = "需要将投影仪截屏保存到你的相册。";
+"NSLocalNetworkUsageDescription" = "需要访问局域网以发现并连接你的 JMGO 投影仪。";

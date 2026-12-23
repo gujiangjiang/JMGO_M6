@@ -222,7 +222,7 @@ class RemoteFilesActivity : BaseActivity() {
             holder.b.fileName.text = f.name
             val df = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
             holder.b.fileSub.text = if (f.dir) {
-                "目录"
+                holder.b.root.context.getString(R.string.fs_dir)
             } else {
                 df.format(Date(f.mtime)) + " · " + Formatters.size(f.size)
             }

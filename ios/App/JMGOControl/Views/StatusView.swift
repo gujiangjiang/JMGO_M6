@@ -5,7 +5,7 @@ struct StatusView: View {
     @EnvironmentObject private var device: RemoteDeviceModel
     @Environment(\.scenePhase) private var phase
     @State private var data: [String: Any] = [:]
-    @State private var note = "正在读取…"
+    @State private var note = L("reading")
     @State private var lastUpdate: String?
     @State private var attempt = 0
 
@@ -13,27 +13,27 @@ struct StatusView: View {
         List {
             Section {
                 meter("CPU", data["cpuPercent"] as? Int, cpuNote)
-                capacity("内存 RAM", "ram")
-                capacity("存储 ROM", "rom")
+                capacity(L("ram"), "ram")
+                capacity(L("rom"), "rom")
             } header: { Text(note) }
-            Section("设备信息") {
-                LabeledContent("型号", value: data["model"] as? String ?? device.name)
+            Section(L("sys_about")) {
+                LabeledContent(L("about_model"), value: data["model"] as? String ?? device.name)
                 LabeledContent("IP", value: device.ip)
-                LabeledContent("序列号", value: value("sn"))
+                LabeledContent(L("about_sn"), value: value("sn"))
                 LabeledContent("Android", value: value("android"))
-                LabeledContent("固件", value: value("firmware"))
+                LabeledContent(L("remote_fw"), value: value("firmware"))
             }.textSelection(.enabled)
         }
-        .navigationTitle("设备状态")
+        .navigationTitle(L("remote_status"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("刷新", systemImage: "arrow.clockwise") { attempt += 1 }
+                Button(L("fs_refresh"), systemImage: "arrow.clockwise") { attempt += 1 }
             }
         }
         .task(id: phase == .active ? attempt : -1) {
             guard phase == .active else { return }
             var stats = ADBStats()
-            note = lastUpdate == nil ? "正在读取…" : "正在刷新…"
+            note = lastUpdate == nil ? L("reading") : L("refreshing")
             var failures = 0
             while !Task.isCancelled {
                 let connection = DirectADB(ip: device.ip)
@@ -48,19 +48,19 @@ struct StatusView: View {
                         failures = 0
                         let time = Date.now.formatted(date: .omitted, time: .standard)
                         lastUpdate = time
-                        note = "更新于 \(time)"
+                        note = L("updated", time)
                         try await Task.sleep(for: .seconds(2))
                     }
                 } catch {
                     guard !Task.isCancelled else { return }
                     switch error {
-                    case ADBError.authorization: note = "请在投影仪上确认调试授权后刷新"; return
-                    case ADBError.identity: note = "请解锁手机后刷新"; return
+                    case ADBError.authorization: note = L("status_authorize"); return
+                    case ADBError.identity: note = L("status_unlock"); return
                     default: break
                     }
                     failures += 1
                     if failures == 1 { continue }
-                    note = lastUpdate.map { "刷新失败 · 上次更新 \($0)" } ?? "请检查网络调试和授权"
+                    note = lastUpdate.map { L("stale_adb", $0) } ?? L("live_connect_error")
                     try? await Task.sleep(for: .seconds(5))
                 }
             }
@@ -69,8 +69,8 @@ struct StatusView: View {
 
     private var cpuNote: String? {
         switch data["cpuState"] as? String {
-        case "sampling": return "正在取样…"
-        case "unavailable": return "系统未提供整机负载"
+        case "sampling": return L("sampling")
+        case "unavailable": return L("cpu_unavailable")
         default: return nil
         }
     }
@@ -84,7 +84,7 @@ struct StatusView: View {
         let used = data[key + "Used"] as? Int64 ?? 0
         let total = data[key + "Total"] as? Int64 ?? 0
         func size(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .binary) }
-        return meter(name, total > 0 ? Int(used * 100 / total) : nil, total > 0 ? "已用 \(size(used)) / \(size(total))" : nil)
+        return meter(name, total > 0 ? Int(used * 100 / total) : nil, total > 0 ? L("used", size(used),size(total)) : nil)
     }
 
     private func meter(_ title: String, _ percent: Int?, _ detail: String?) -> some View {

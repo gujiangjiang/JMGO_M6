@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "JMGO Remote";
+"NSPhotoLibraryUsageDescription" = "Save projector screenshots to a dedicated album.";
+"NSPhotoLibraryAddUsageDescription" = "Save projector screenshots to Photos.";
+"NSLocalNetworkUsageDescription" = "Discover and connect to your JMGO projector on the local network.";

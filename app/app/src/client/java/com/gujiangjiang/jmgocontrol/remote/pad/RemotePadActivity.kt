@@ -195,7 +195,7 @@ class RemotePadActivity : BaseActivity() {
         val current = ++generation
         stopRepeat()
         if (ip.isEmpty()) {
-            connState.text = getString(R.string.pad_closed, "未指定设备")
+            connState.text = getString(R.string.pad_closed, getString(R.string.no_device))
             return
         }
         client?.disconnect()
@@ -203,6 +203,7 @@ class RemotePadActivity : BaseActivity() {
         b.header.deviceButton.text = connState.text
         b.header.deviceButton.contentDescription = connState.text
         client = AnymoteClient(
+            message = { getString(it) },
             onReady = {
                 runOnUiThread {
                     if (current == generation) {

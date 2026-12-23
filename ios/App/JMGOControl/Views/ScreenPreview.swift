@@ -94,9 +94,9 @@ struct ScreenPreview: View {
                 monitorRevision = nil; playing = false; expanded = false; shooting = false
                 controls = true; picture.reset(); wide = nil
                 switch error {
-                case ADBError.authorization: note = "未获得授权，请点继续并在投影仪上确认"
-                case ADBError.identity: note = "无法使用手机调试密钥，请解锁后重试"
-                default: note = "无法读取画面，请检查网络调试，点继续重试"
+                case ADBError.authorization: note = L("live_denied")
+                case ADBError.identity: note = L("live_identity")
+                default: note = L("live_error")
                 }
             }
         }
@@ -128,7 +128,7 @@ struct ScreenPreview: View {
     private func playerControls(size: CGFloat) -> some View {
         ZStack {
             Color.clear.contentShape(Rectangle())
-                .accessibilityLabel("投影仪画面")
+                .accessibilityLabel(L("live_screen"))
                 .onTapGesture { if !locked { controls.toggle() } }
             if controls && !locked {
                 overlay
@@ -136,7 +136,7 @@ struct ScreenPreview: View {
             }
             if expanded && (controls || locked) {
                 HStack {
-                    Button(locked ? "解锁" : "锁定", systemImage: locked ? "lock.fill" : "lock.open") { locked.toggle() }
+                    Button(locked ? L("live_unlock") : L("live_lock"), systemImage: locked ? "lock.fill" : "lock.open") { locked.toggle() }
                     Spacer()
                     if !locked { capture }
                 }.padding(.horizontal, 12).buttonStyle(.glass).controlSize(.large).labelStyle(.iconOnly)
@@ -145,8 +145,8 @@ struct ScreenPreview: View {
     }
 
     private var capture: some View {
-        Button("截图", systemImage: "camera") {
-            picture.message = ""; note = "正在截屏…"; shooting = true; revision += 1
+        Button(L("live_shot"), systemImage: "camera") {
+            picture.message = ""; note = L("tb_shot_working"); shooting = true; revision += 1
         }.disabled(shooting || wide == nil)
     }
 
@@ -154,16 +154,16 @@ struct ScreenPreview: View {
         VStack {
             HStack {
                 Group {
-                    Button(original ? "高清" : "标准") { original.toggle(); revision += 1 }
-                    Button(playing ? "暂停" : "继续", systemImage: playing ? "pause" : "play") { setPlaying(!playing) }
-                    Button("画中画", systemImage: "pip.enter") { picture.start() }
+                    Button(original ? L("quality_hd") : L("quality_standard")) { original.toggle(); revision += 1 }
+                    Button(playing ? L("live_pause") : L("live_resume"), systemImage: playing ? "pause" : "play") { setPlaying(!playing) }
+                    Button(L("live_pip"), systemImage: "pip.enter") { picture.start() }
                         .disabled(!playing || wide == nil || picture.floating)
                 }.disabled(shooting)
                 Spacer(minLength: 0)
                 if expanded {
-                    Button("退出全屏", systemImage: "arrow.down.right.and.arrow.up.left") { expanded = false }
+                    Button(L("live_exit"), systemImage: "arrow.down.right.and.arrow.up.left") { expanded = false }
                 } else {
-                    Button("关闭画面", systemImage: "xmark") {
+                    Button(L("live_close"), systemImage: "xmark") {
                         shooting = false; picture.reset(); direct = false; wide = nil; setPlaying(false)
                     }
                 }
@@ -171,7 +171,7 @@ struct ScreenPreview: View {
             Spacer(minLength: 0)
             let message = picture.message.isEmpty ? note : picture.message
             if !message.isEmpty || (playing && wide == nil) {
-                Text(message.isEmpty ? "正在连接，请在投影仪上确认调试授权…" : message)
+                Text(message.isEmpty ? L("live_wait") : message)
                     .font(.caption).padding(6).background(.black.opacity(0.65), in: Capsule())
                     .allowsHitTesting(false)
             }
@@ -180,7 +180,7 @@ struct ScreenPreview: View {
                 HStack {
                     capture
                     Spacer()
-                    Button("全屏", systemImage: "arrow.up.left.and.arrow.down.right") { expanded = true }.disabled(wide == nil)
+                    Button(L("live_full"), systemImage: "arrow.up.left.and.arrow.down.right") { expanded = true }.disabled(wide == nil)
                 }
             }
         }.padding(8).buttonStyle(.glass).labelStyle(.iconOnly)
@@ -194,14 +194,14 @@ struct ScreenPreview: View {
                         Spacer(minLength: 0)
                         VStack(spacing: 8) {
                             HStack(spacing: 3) {
-                                action("arrow.uturn.backward", "返回", Keycode.back, size)
-                                action("house", "主页", Keycode.home, size)
-                                action("line.3.horizontal", "菜单", Keycode.menu, size)
+                                action("arrow.uturn.backward", L("key_back"), Keycode.back, size)
+                                action("house", L("key_home"), Keycode.home, size)
+                                action("line.3.horizontal", L("key_menu"), Keycode.menu, size)
                             }
                             HStack(spacing: 3) {
-                                action("speaker.wave.1", "音量减", Keycode.volumeDown, size)
-                                action("speaker.slash", "静音", Keycode.volumeMute, size)
-                                action("speaker.wave.3", "音量加", Keycode.volumeUp, size)
+                                action("speaker.wave.1", L("key_vol_down"), Keycode.volumeDown, size)
+                                action("speaker.slash", L("key_mute"), Keycode.volumeMute, size)
+                                action("speaker.wave.3", L("key_vol_up"), Keycode.volumeUp, size)
                             }
                         }
                     }

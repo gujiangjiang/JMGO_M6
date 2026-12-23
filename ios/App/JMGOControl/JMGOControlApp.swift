@@ -2,12 +2,15 @@ import SwiftUI
 
 @main
 struct JMGOControlApp: App {
+    @AppStorage("language") private var language = "system"
     @StateObject private var device = RemoteDeviceModel()
     @StateObject private var settings = SettingsStore(AppSettings())
 
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .id(language)
+                .environment(\.locale, Locale(identifier: Language.current == "zh" ? "zh-Hans" : "en"))
                 .environmentObject(device)
                 .environmentObject(settings)
                 .tint(Design.accent)

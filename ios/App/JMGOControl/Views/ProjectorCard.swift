@@ -45,7 +45,7 @@ struct ProjectorCard: View {
                         Text(model).font(.headline).lineLimit(2).minimumScaleFactor(0.7)
                         Text(state).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }.multilineTextAlignment(.center).frame(maxHeight: .infinity)
-                    Button("画面同步", action: start).buttonStyle(.glassProminent).tint(Design.accent)
+                    Button(L("live_title"), action: start).buttonStyle(.glassProminent).tint(Design.accent)
                         .foregroundStyle(.black).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.7)
                         .frame(height: g.size.height / 3)
                 }.frame(width: g.size.width / 3)

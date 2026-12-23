@@ -11,7 +11,7 @@ struct ToolboxView: View {
     @State private var maxBright = 100
     @State private var floorBright = 8
     @State private var brightness: Double = 8
-    @State private var statusText = "截图使用 ADB 直连"
+    @State private var statusText = L("shot_direct")
     @State private var assistantReady = false
     @State private var connecting = false
     @State private var showPinInput = false
@@ -33,16 +33,16 @@ struct ToolboxView: View {
         ScrollView {
             VStack(spacing: Design.pad) {
                 statusHeader
-                actionCard(title: "截图 · ADB", icon: "camera", action: doScreenshot)
+                actionCard(title: L("shot_adb"), icon: "camera", action: doScreenshot)
                 if assistantReady {
                     if let command = Self.luminance {
                         brightnessCard(command)
                     } else {
-                        Text("缺少亮度命令配置，请检查应用资源 commands.json。")
+                        Text(L("missing_command"))
                     }
                 } else {
-                    Button("连接远程助手", action: refreshInfo).buttonStyle(.glass).disabled(connecting)
-                    Text("光机亮度、应用推送和安装限制重置需要远程助手。")
+                    Button(L("assistant_connect"), action: refreshInfo).buttonStyle(.glass).disabled(connecting)
+                    Text(L("assistant_hint"))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 if assistantReady { actionGrid }
@@ -50,10 +50,10 @@ struct ToolboxView: View {
             .padding(Design.pad)
         }
         .background(BackgroundMaterial())
-        .navigationTitle("工具箱")
+        .navigationTitle(L("entry_toolbox"))
         .toolbar(.hidden, for: .tabBar)
-        .confirmationDialog("重置安装限制将清除投影仪的安装器数据。", isPresented: $showResetConfirmation, titleVisibility: .visible) {
-            Button("确认重置", role: .destructive) { confirmPkgReset() }
+        .confirmationDialog(L("tb_pkgreset_msg"), isPresented: $showResetConfirmation, titleVisibility: .visible) {
+            Button(L("confirm_reset"), role: .destructive) { confirmPkgReset() }
         }
         .sheet(isPresented: $showPinInput) {
             PinInputSheet() { pin in
@@ -79,7 +79,7 @@ struct ToolboxView: View {
     private func brightnessCard(_ command: CommandCode) -> some View {
         VStack(spacing: Design.padSmall) {
             HStack {
-                Text("光机亮度").font(Design.headline)
+                Text(L("tb_brightness")).font(Design.headline)
                 Spacer()
                 Text("\(Int(brightness))").font(Design.headline).foregroundStyle(Design.accent)
             }
@@ -94,8 +94,8 @@ struct ToolboxView: View {
 
     private var actionGrid: some View {
         let items: [(String, String, Action)] = [
-            ("推送安装", "square.and.arrow.up", .install),
-            ("重置安装限制", "arrow.counterclockwise", .pkgReset),
+            (L("tb_install"), "square.and.arrow.up", .install),
+            (L("tb_pkgreset"), "arrow.counterclockwise", .pkgReset),
         ]
         return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Design.pad) {
             ForEach(items, id: \.1) { item in
@@ -131,22 +131,22 @@ struct ToolboxView: View {
     private func refreshInfo() {
         guard !settings.agentClientPin.isEmpty else { showPinInput = true; return }
         connecting = true
-        statusText = "连接中…"
+        statusText = L("tb_connecting")
         client.get("/info") { info in
             Task { @MainActor in
                 connecting = false
                 if info.code == 403 {
-                    statusText = "需要 PIN"
+                    statusText = L("tb_need_pin")
                     showPinInput = true
                     return
                 }
-                guard info.ok, let j = info.json() else { statusText = "获取失败"; return }
+                guard info.ok, let j = info.json() else { statusText = L("read_error"); return }
                 maxBright = max(1, j["brightnessMax"] as? Int ?? 100)
                 floorBright = min(maxBright / 2, j["brightnessFloor"] as? Int ?? 8)
                 let cur = j["brightness"] as? Int ?? floorBright
                 brightness = Double(cur)
                 assistantReady = true
-                statusText = "就绪"
+                statusText = L("tb_ready")
             }
         }
     }
@@ -154,18 +154,18 @@ struct ToolboxView: View {
     private func setBrightness(_ v: Int, command: CommandCode) {
         client.get("/settings/set?service=\(command.service)&cmd=\(command.code)&value=\(v)") { r in
             Task { @MainActor in
-                statusText = r.ok ? "亮度已设为 \(v)" : (r.error ?? "设置失败")
+                statusText = r.ok ? L("tb_brightness_set", v) : (r.error ?? L("set_error"))
             }
         }
     }
 
     private func doScreenshot() {
-        statusText = "正在截屏…"
+        statusText = L("tb_shot_working")
         Task {
             let adb = DirectADB(ip: device.ip)
             defer { adb.cancel() }
             guard let bytes = try? await adb.screenshot() else {
-                statusText = "截图失败，请检查网络调试和授权"
+                statusText = L("shot_error")
                 return
             }
             statusText = await ScreenshotAlbum.save(bytes)
@@ -173,12 +173,12 @@ struct ToolboxView: View {
     }
 
     private func install(name: String, data: Data) {
-        statusText = "正在安装 \(name)…"
+        statusText = L("install_active", name)
         let enc = name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "push.apk"
         client.post("/install?name=\(enc)", body: data, timeout: 300) { r in
             Task { @MainActor in
                 let ok = r.json()?["ok"] as? Bool ?? false
-                statusText = ok ? "安装完成" : (r.json()?["message"] as? String ?? r.error ?? "安装失败")
+                statusText = ok ? L("install_done") : (r.json()?["message"] as? String ?? r.error ?? L("install_error"))
             }
         }
     }
@@ -187,7 +187,7 @@ struct ToolboxView: View {
         client.post("/pkgreset", body: Data(), timeout: 30) { r in
             Task { @MainActor in
                 let ok = r.json()?["ok"] as? Bool ?? false
-                statusText = ok ? "安装限制已重置" : (r.json()?["message"] as? String ?? r.error ?? "重置失败")
+                statusText = ok ? L("reset_done") : (r.json()?["message"] as? String ?? r.error ?? L("reset_error"))
             }
         }
     }
@@ -228,14 +228,14 @@ struct PinInputSheet: View {
             ScrollView {
                 VStack(spacing: 24) {
                     Image(systemName: "lock.fill").font(.title2)
-                    Text("输入远程助手 PIN").font(.title2.bold())
+                    Text(L("tb_pin_title")).font(.title2.bold())
                     HStack(spacing: 16) {
                         ForEach(0..<6, id: \.self) { index in
                             Circle().fill(index < pin.count ? Color.primary : Color.clear)
                                 .overlay(Circle().stroke(lineWidth: 1.5)).frame(width: 14, height: 14)
                         }
-                    }.accessibilityElement(children: .ignore).accessibilityLabel("已输入 \(pin.count) 位，共 6 位")
-                    Text("在投影仪的“应用设置 → 远程助手服务”中查看 6 位 PIN。")
+                    }.accessibilityElement(children: .ignore).accessibilityLabel(L("pin_count", pin.count))
+                    Text(L("tb_pin_msg"))
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 12) {
                         ForEach([1,2,3,4,5,6,7,8,9,-1,0,-2], id: \.self) { key in
@@ -248,8 +248,8 @@ struct PinInputSheet: View {
                                 }
                             } label: {
                                 Group {
-                                    if key == -1 { Text("取消").font(.body) }
-                                    else if key == -2 { Image(systemName: "delete.left").accessibilityLabel("退格") }
+                                    if key == -1 { Text(L("dialog_cancel")).font(.body) }
+                                    else if key == -2 { Image(systemName: "delete.left").accessibilityLabel(L("pin_back")) }
                                     else { Text(String(key)).font(.system(size: 30, design: .rounded)) }
                                 }.frame(width: 68, height: 68).contentShape(Circle())
                             }.buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle)

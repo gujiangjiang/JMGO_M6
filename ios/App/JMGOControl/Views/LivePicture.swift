@@ -64,15 +64,15 @@ final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControlle
     }
 
     func start() {
-        guard let controller else { message = "此设备不支持画中画"; return }
+        guard let controller else { message = L("pip_unavailable"); return }
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, mode: .moviePlayback, options: .mixWithOthers)
             try session.setActive(true)
             audioActive = true
-        } catch { message = "无法启用后台播放"; return }
+        } catch { message = L("pip_audio"); return }
         guard controller.isPictureInPicturePossible else {
-            releaseAudio(); message = "画中画暂不可用，请检查系统设置或稍后重试"; return
+            releaseAudio(); message = L("pip_error"); return
         }
         message = ""
         floating = true
@@ -104,7 +104,7 @@ final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControlle
     func pictureInPictureControllerDidStopPictureInPicture(_ controller: AVPictureInPictureController) { releaseAudio() }
     func pictureInPictureController(_ controller: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) {
         guard floating else { return }
-        releaseAudio(); message = "无法启动画中画，请检查系统设置"
+        releaseAudio(); message = L("pip_error")
     }
     func pictureInPictureController(_ controller: AVPictureInPictureController, setPlaying playing: Bool) { playback?(playing) }
     func pictureInPictureControllerIsPlaybackPaused(_ controller: AVPictureInPictureController) -> Bool { !playing }

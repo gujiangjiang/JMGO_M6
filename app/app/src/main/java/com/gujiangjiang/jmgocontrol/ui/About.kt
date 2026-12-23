@@ -49,7 +49,7 @@ object About {
                 R.string.about_msg_short,
                 BuildConfig.VERSION_NAME,
                 BuildConfig.VERSION_CODE
-            )
+            ) + "\n\n" + activity.getString(R.string.feature_title) + "\n" + activity.getString(R.string.feature_summary)
             setTextColor(activity.getColor(R.color.text_secondary))
             textSize = 13f
             setLineSpacing((4 * dp).toFloat(), 1.0f)
@@ -58,7 +58,7 @@ object About {
         })
 
         AlertDialog.Builder(activity)
-            .setView(box)
+            .setView(android.widget.ScrollView(activity).apply { addView(box) })
             .setPositiveButton(R.string.about_repo) { _, _ -> openRepo(activity) }
             .setNegativeButton(R.string.dialog_ok, null)
             .show()
