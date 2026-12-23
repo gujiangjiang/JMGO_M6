@@ -1,6 +1,6 @@
 # OTA 格式与整包签名逆向（SignApk whole-file）
 
-> 本文记录 `update_jmgo.zip` 的**逐字节级**格式分析结论。所有结论均有实测证据（对官方包原样复现）。
+> 本文记录官方 `update_jmgo.zip` 格式和历史离线回归结果。设备端的信任配置和刷写结果需要独立核实。
 > 是仓库内 `tools/signzip.py` / `tools/verify_ota.py` / `tools/sdat2img.py` 的实现依据。
 
 ## 1. 包格式总览
@@ -35,7 +35,7 @@ footer: 6 B:
   [4:6] comment 总长 LE16                      (=1738，与 EOCD.comment_len 一致)
 ```
 
-并且 EOCD 的 comment 长度字段（文件最后 2 字节处、也即 EOCD 尾部）在签名**之后**才被回填。
+EOCD 固定部分末尾的 2 字节 comment 长度字段在签名后回填，紧邻 comment 之前。文件最后 2 字节则属于 footer。
 
 ### 2.2 摘要范围（关键！）
 
@@ -78,7 +78,7 @@ ContentInfo { OID signedData(1.2.840.113549.1.7.2),
 
 ### 2.5 签名校验（recovery 侧）
 
-recovery 先校验整包签名（§2.2），再按 `MANIFEST.MF` 逐条目校验安装流中的内容；设备端 `/system/etc/security/otacerts.zip`（app 侧 `RecoverySystem` 校验用）即 **testkey**，与整包签名证书一致。**结论：拿到公开的 AOSP `testkey.pk8` 即可重签并被设备接受。**
+Android 侧 `RecoverySystem` 使用 `/system/etc/security/otacerts.zip`，recovery 另有自己的信任配置。官方包证书与仓库 `testkey.x509.pem` 匹配。`tools/verify_ota.py` 离线检查整包签名、证书指纹、MANIFEST 和 SF 摘要，检查范围不能直接等同于设备 recovery 的执行流程。
 
 ## 3. transfer.list v4 语义
 
@@ -94,13 +94,13 @@ new N,s1,e1,s2,e2,...   # N = 后续数值个数（=2×区间数）；区间 (st
 zero N,s1,e1,s2,e2,...
 ```
 
-已验证（`tools/sdat2img.py` 输出）：
+历史样本统计（块数可据 transfer.list 求和；`sdat2img.py` 打印头部、镜像块数及 new 数据量）：
 
 | 命令 | 区间数 | 块数 | 数据来源 |
 |---|---|---|---|
-| new | 2196 | 246062 | **恰好等于 .dat/4096**，按区间顺序顺序读取 |
+| new | 2196 | 246062 | **恰好等于 .dat/4096**，按区间顺序读取 |
 | zero | 2204 | 10091 | 写零 |
-| erase | 3 | 63847 | BLKDISCARD（等同写零） |
+| erase | 3 | 63847 | 离线重建时写零；设备 BLKDISCARD 后的读取结果取决于存储实现 |
 | 合计 | | 320000 | = p6 分区全部块 |
 
 - 解析规则（updater 二进制实测反汇编确认）：每行 `<cmd> N,...`，首值必须等于其后数值个数；每对 `(start,end)` 必须 `end>start`；`RangeSet.total = Σ(end-start)`。
@@ -115,7 +115,7 @@ zero N,s1,e1,s2,e2,...
 
 | 测试 | 结果 |
 |---|---|
-| `verify_ota.py update_jmgo.zip` | 整包签名 OK / 证书匹配 / MANIFEST 16 条全过 |
+| `verify_ota.py update_jmgo.zip artifacts/certs/testkey.x509.pem` | 整包签名 OK / 证书匹配 / MANIFEST 16 条全过 |
 | `signzip.py` PKCS7 组装 vs 官方 CERT.RSA | **逐字节一致**（1714 B） |
 | 自签测试包（自建 RSA 密钥）→ 验签 | 通过；篡改任意字节 → 整包签名失败（拒刷） |
 | 全尺寸重打包（556 MB，含 1GB dat）签名+验签 | 通过 |

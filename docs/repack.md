@@ -1,38 +1,32 @@
 # 重打包指南（修改 system → 重新生成 OTA → 签名）
 
-> 现状：**写 ext4** 需要 Linux 环境（`debugfs` 或 loop 挂载）；macOS 上完成生成/签名/校验（本仓库工具均为纯 Python）。
-> 安全前提：只改 `/system`（可选 `boot.img`），**保留原 `updater-script`**（即不动 uboot/tz 等）。
+> 从仓库根目录执行。增删 ext4 文件需要 Linux；macOS 可处理已有工具支持的等长修改、打包、签名与校验。
+> `repack_ota.py` 只替换 system 数据和清单，保留原刷写脚本。**完整 OTA 仍写入 uboot、uenv、tz、rootfs 等底层分区**，详见[风险说明](flash.md)。
 
 ## 1. 修改 system 镜像（Linux）
 
-```bash
-# 方式 A：debugfs（免 root，推荐）
-debugfs -w system.img -R "rm /app/预装应用.apk"          # 删除文件
-debugfs -w system.img -R "write 新桌面.apk /app/xxx.apk" # 写入文件（先确保空间足够）
-# 注意：debugfs 写文件默认权限 0644，必要时 -R "set_inode_field <path> mode 0100755"
+先按[解包指南](unpack.md)生成 `work/system.img`。保留原图，在副本上操作：
 
-# 方式 B：loop 挂载
-sudo mount -o loop,rw system.img /mnt
-sudo cp ... /mnt/app/... && sudo rm /mnt/xxx
-sudo umount /mnt
+```bash
+cp work/system.img work/system_mod.img
+debugfs -R 'stats' work/system_mod.img
 ```
 
-**约束**
-- 镜像总大小保持 **320000 块**（1,310,720,000 B）；文件系统的 315000 块中空闲约 326 MB。
-- 大改动（换桌面）后建议 Linux 上 `e2fsck -f system.img` 自检。
+增删文件可使用 `debugfs -w` 或 Linux loop 挂载，操作后核对属主、权限、SELinux 标签和剩余空间。镜像保持 320000 × 4096 字节，ext4 文件系统占 315000 块。卸载后用 `e2fsck -fn work/system_mod.img` 只读检查。
 
 ## 2. 生成 v4 OTA 文件
 
 ```bash
-python3 tools/img2sdat_v4.py system_mod.img out/system
-# 生成 out/system.transfer.list + out/system.new.dat
-# 自测：用 tools/sdat2img.py 重建后 cmp system_mod.img 重建结果
+mkdir -p work/out
+python3 tools/img2sdat_v4.py work/system_mod.img work/out/system
+python3 tools/sdat2img.py work/out/system.transfer.list work/out/system.new.dat work/out/rebuilt.img
+cmp work/system_mod.img work/out/rebuilt.img
 ```
 
 ## 3. 重打包 + 签名（一条命令）
 
 ```bash
-python3 tools/repack_ota.py update_jmgo.zip system_mod.img update_jmgo_mod.zip \
+python3 tools/repack_ota.py update_jmgo.zip work/system_mod.img work/update_jmgo_mod.zip \
         testkey.pk8 artifacts/certs/testkey.x509.pem
 ```
 
@@ -44,18 +38,14 @@ python3 tools/repack_ota.py update_jmgo.zip system_mod.img update_jmgo_mod.zip \
 ## 4. 校验
 
 ```bash
-python3 tools/verify_ota.py update_jmgo_mod.zip artifacts/certs/testkey.x509.pem
-# whole-file signature: OK / signer cert matches: True / entry digests: OK
+python3 tools/verify_ota.py work/update_jmgo_mod.zip artifacts/certs/testkey.x509.pem
 ```
 
 ## 5. 刷机前置自查（强烈建议）
 
-1. **空改预检**：用官方 `system.img` 不做任何修改跑一遍 §3，得到"重签官方包"，先刷一次验证设备接受 testkey 重签（详见 `docs/flash.md` 的风险与回退）。
-2. 设备侧核对：
-   ```bash
-   adb root && adb shell "dd if=/dev/block/mmcblk0p4 of=/sdcard/recovery.img"
-   adb pull /sdcard/recovery.img   # 分析 /res/keys（AOSP recovery 内置公钥）
-   ```
+1. 可先用未修改的镜像做离线往返对比。确认 §2 的 `cmp` 成功。
+2. §4 应显示 `whole-file signature: OK`、证书匹配 `True`、`SHA1-Digest-Manifest: OK` 和 `entry digests: OK`。逐项核对输出，发现 `FAIL` 即停止。
+3. 对照[原脚本](../artifacts/updater-script)确认设备和时间戳。离线结果不能证明 recovery 信任该包或刷后能启动。
 
 ## 6. `testkey.pk8` 获取
 
@@ -65,7 +55,8 @@ python3 tools/verify_ota.py update_jmgo_mod.zip artifacts/certs/testkey.x509.pem
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| updater 报 `E3003` | 设备 build 比包新（时间戳断言） | 保持 `metadata/manifest` 的 post-timestamp 或改 updater-script（不建议） |
+| updater 报 `E3003` | 设备构建时间晚于脚本常量 1560158187 | 停止，核对兼容版本；单改 metadata 不影响脚本断言 |
+| updater 报 `E3004` | `ro.product.device` 与 `JmGO_mt5863_64_n` 不符 | 停止，核对机型与固件 |
 | 验签失败拒刷 | 未用 testkey 签 / 打包后又被修改 | 用 `verify_ota.py` 自检；签名必须最后做 |
-| 刷完黑屏/卡 LOGO | system 修改破坏启动（删了关键应用/库存放位置错误） | recovery 重刷原版 `update_jmgo.zip`（U 盘本地升级仍可用） |
+| 黑屏或卡 LOGO | 可能为启动文件损坏、分区写入中断等 | 先判断可用的启动路径，见[风险与恢复](flash.md) |
 | zip 里出现 `META-INF/CERT.RSA` 不一致 | 先签名后又改了 zip 内容 | 重新签名 |

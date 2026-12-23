@@ -1,6 +1,6 @@
 # 证书说明
 
-本固件（含 recovery 验签、`/system/etc/security/otacerts.zip`）全部使用 **AOSP 公开测试密钥 testkey**。
+1.0.53 官方 OTA 签名证书与系统 `otacerts.zip` 中的 AOSP testkey 一致。仓库未提供设备 recovery 的完整信任列表。公开测试密钥不能证明包来自厂商，需另核对[官方样本哈希记录](../sha256sums.txt)。
 
 ## 已入库
 
@@ -10,10 +10,10 @@
 | `cert_from_otacert.pem` | 同上（从 otacerts.zip 提取） | 冗余备份 |
 | `otacerts.zip` | 设备端 `/system/etc/security/otacerts.zip` | app 侧 `RecoverySystem.verifyPackage` 使用 |
 
-指纹核对：
+在仓库根目录核对：
 
 ```bash
-openssl x509 -in testkey.x509.pem -noout -fingerprint -sha256 -subject -serial
+openssl x509 -in artifacts/certs/testkey.x509.pem -noout -fingerprint -sha256 -subject -serial
 # subject=...CN=Android/emailAddress=android@android.com
 # serial=936EACBE07F201DF
 ```
@@ -26,9 +26,9 @@ openssl x509 -in testkey.x509.pem -noout -fingerprint -sha256 -subject -serial
   - 校验（可选）：用其签名的结果必须能被 `tools/verify_ota.py` + 本目录 `testkey.x509.pem` 验证通过。
 
 ```bash
-python3 tools/repack_ota.py update_jmgo.zip system_mod.img update_jmgo_mod.zip \
+python3 tools/repack_ota.py update_jmgo.zip work/system_mod.img work/update_jmgo_mod.zip \
         /path/to/testkey.pk8 artifacts/certs/testkey.x509.pem
-python3 tools/verify_ota.py update_jmgo_mod.zip artifacts/certs/testkey.x509.pem
+python3 tools/verify_ota.py work/update_jmgo_mod.zip artifacts/certs/testkey.x509.pem
 ```
 
 ## 原理

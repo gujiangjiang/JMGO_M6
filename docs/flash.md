@@ -15,45 +15,41 @@ U 盘 zip → `com.jmgo.update` 复制到 `/cache/ota_update.zip` → 写 `/cach
 
 ## 2. 刷入自制（重签）包
 
-与官方流程完全相同：把 `update_jmgo_mod.zip`（名字可保持 `update_jmgo.zip`）放 U 盘根目录走“本地升级”。
-recovery 只认 **testkey 签名**；本仓库产出的包默认用 testkey 重签，理论上与官方包等价可过验签。
+官方包的签名证书与[仓库证书](../artifacts/certs/README.md)一致。自制包先做[离线回归](repack.md)，本仓库未验证重签整包在当前设备上的完整安装和回滚。验签、机型与时间戳检查、各分区写入是不同阶段。
 
-**首次务必做“空改预检”**（见 `docs/repack.md` §5）：用未修改镜像重签一版刷一次，确认设备接受；此操作若不通过（极少见），recovery 会在写入前拒绝，**不会造成损坏**。
+**即使 system 未改动，也不要把刷入重签包当成无风险预检。** [官方脚本](../artifacts/updater-script)会写入 system、boot、uboot、uenv、tz、AQ、pq、rootfs 和 adsp。刷写前备份个人数据，确认型号、固件来源、供电及恢复条件。
 
 ## 3. 兜底恢复手段
 
-本机有**两条独立**的恢复通道：
+两条路径的启动前提不同：
 - **Android 侧**：系统里的「本地升级」（U 盘 `update_jmgo.zip` → recovery OTA）；
 - **Linux 世界侧**：U 盘 `upgrade.pkg` 救砖（独立于 Android，见 `usb-rescue.md`）。
 
 | 场景 | 恢复方式 |
 |---|---|
-| 系统能起、OTA 刷坏 system / 黑屏但仍能进 recovery | 重新用**官方 `update_jmgo.zip`** U 盘本地升级（幂等覆盖）；或 recovery 清 `/data` 后重刷 |
-| **Android 世界全损**（起不来、recovery 也进不去） | 用 **U 盘 `upgrade.pkg` 救砖**（官方救砖包，流程与前提见 `usb-rescue.md` §4/§4.6） |
-| 误刷 recovery 后又想用官方 | 保留官方包即可；另外系统有 `flash_recovery` 服务会在启动时还原原厂 recovery（`ro.expect.recovery_id`） |
+| Android 可启动且官方升级页可用 | 核对原厂包与版本限制后才考虑本地升级。不能用较旧的包直接覆盖较新的构建。 |
+| 仅 recovery 可启动 | Android 的本地升级入口不可用。先查看实际菜单和日志；清除数据会丢失用户文件，不能修复损坏的系统分区。 |
+| Android 和 recovery 均不可用 | 只有引导器、Linux 环境和升级器仍能运行且有兼容包时，才可能通过 [U 盘恢复](usb-rescue.md)。 |
+| recovery 损坏 | OTA 脚本没有直接写 p4；`ro.expect.recovery_id` 不能保证系统能自动修复。 |
 
-> 注意：只改 system（可选 boot）时，最坏情况是"Android 无法开机，但 Linux 世界救砖通道仍可用"；
-> **Linux 世界本身（linux_rootfs/p10 等）与引导器（uboot/p1、preloader）才是真变砖区**，
-> 见 `usb-rescue.md` §4.6 的可救范围表。
-> **不要修改 `updater-script` 中对 uboot(p1)/uenv(p2)/tz(p22) 的刷写**。
+不要改动底层刷写逻辑。
 
 ## 4. 掉电/中断处理
 
-- OTA 中断电：设备可能停在 recovery 或半刷状态；重新插 U 盘本地升级即可（block OTA 支持重刷覆盖）。
-- 反复重启不动：进入 recovery（一般长按电源/复位组合键，或 `adb reboot recovery`）重刷。
+先确认升级是否仍在进行，避免反复断电。中断后记录最后的提示、是否能进入 Android 或 recovery，再按上表判断。未确认 M6 专用的 recovery 按键组合。若引导或 Linux 分区受损，应停止尝试并联系维修。
 
-## 5. adb 常用命令（userdebug 出厂即 root）
+## 5. ADB 只读排查
+
+仅在 Android 可用、设备已授权且目标唯一时执行。`userdebug` 不代表当前 shell 是 root；日志可能需要额外读取权限，分享前请脱敏。
 
 ```bash
 adb devices
-adb root                      # userdebug 可直接 root
-adb shell                     # root shell
-adb reboot recovery           # 直接进 recovery（可跑本地升级流程）
-adb pull /cache/recovery/last_log .   # OTA 日志（排错必备）
-adb logcat -b all > all.log
+adb shell id
+adb shell getprop ro.product.device
+adb shell getprop ro.build.date.utc
+adb pull /cache/recovery/last_log .
+adb logcat -d -b all > all.log
 ```
-
-设备内自带 `/xbin/su`（setuid）+ busybox，无需第三方 root 方案。
 
 ## 6. 危险操作清单（勿做）
 
