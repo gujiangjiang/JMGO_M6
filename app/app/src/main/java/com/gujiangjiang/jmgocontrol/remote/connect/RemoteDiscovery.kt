@@ -99,7 +99,7 @@ class RemoteDiscovery(
 
     companion object {
         private fun parse(packet: DatagramPacket): RemoteDevice? {
-            val fields = String(packet.data, 0, packet.length).trim().split(Regex("\s+"))
+            val fields = String(packet.data, 0, packet.length).trim().split(Regex("\\s+"))
             if (fields.size < 3 || fields[0] != "_anymote._tcp") return null
             return RemoteDevice(packet.address.hostAddress ?: return null, fields[1],
                 fields.getOrElse(3) { "" }, fields.getOrElse(4) { "" })
