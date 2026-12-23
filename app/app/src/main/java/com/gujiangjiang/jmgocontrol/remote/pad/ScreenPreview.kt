@@ -2,6 +2,7 @@ package com.gujiangjiang.jmgocontrol.remote.pad
 
 import android.view.View
 import android.view.ViewGroup
+import android.content.pm.ActivityInfo
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -41,11 +42,13 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         textSize = 12f; setPadding(12, 6, 12, 6)
     }
     private var expanded = false
+    private val originalOrientation = host.requestedOrientation
     private var floating = false
     val immersive get() = expanded || floating
     private var locked = false
     private var showing = true
     private lateinit var column: LinearLayout
+    private val placeholder = Space(host)
     private var slot = 0
     private val back = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() { if (!locked && !busy()) resize(false, false) }
@@ -75,10 +78,16 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         if (playing && !busy()) fetch(false)
     }
     private val pause = key(R.string.live_pause) { if (!busy()) play(!playing) }
-    private val shot = key(R.string.live_shot) { album.requestCapture() }
+    private fun TextView.icon(drawable: Int, label: Int) {
+        contentDescription = host.getString(label)
+        text = null
+        setPadding(dp(12), 0, dp(12), 0)
+        setCompoundDrawablesWithIntrinsicBounds(drawable, 0, 0, 0)
+    }
+    private val shot = key(R.string.live_shot) { album.requestCapture() }.apply { icon(R.drawable.ic_capture, R.string.live_shot) }
     private val full = key(R.string.live_full) { if (!busy()) resize(!expanded, false) }
-    private val close = key(R.string.live_close) { if (!busy()) choose() }
-    private val pip = key(R.string.live_pip) { if (playing && !busy()) host.floatPreview() }
+    private val close = key(R.string.live_close) { if (!busy()) choose() }.apply { icon(R.drawable.ic_close_preview, R.string.live_close) }
+    private val pip = key(R.string.live_pip) { if (playing && !busy()) host.floatPreview() }.apply { icon(R.drawable.ic_pip, R.string.live_pip) }
     private val lock = key(R.string.live_lock) {}
     private fun busy() = !shot.isEnabled
     private fun at(gravity: Int) = LayoutParams(-2, -2, gravity).apply {
@@ -106,7 +115,6 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         host.onBackPressedDispatcher.addCallback(host, back)
         qualityLabel()
         play(playing)
-        updateControls()
         host.lifecycle.addObserver(this)
     }
 
@@ -124,9 +132,11 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         image.visibility = if (direct) VISIBLE else GONE
         controls.visibility = if (direct && showing && !locked && !floating) VISIBLE else GONE
         lock.visibility = if (expanded && !floating && (showing || locked)) VISIBLE else GONE
-        lock.setText(if (locked) R.string.live_unlock else R.string.live_lock)
+        if (locked) lock.icon(R.drawable.ic_locked, R.string.live_unlock)
+        else lock.icon(R.drawable.ic_unlocked, R.string.live_lock)
         close.visibility = if (expanded) GONE else VISIBLE
-        full.setText(if (expanded) R.string.live_exit else R.string.live_full)
+        if (expanded) full.icon(R.drawable.ic_collapse, R.string.live_exit)
+        else full.icon(R.drawable.ic_expand, R.string.live_full)
         full.layoutParams = at((if (expanded) Gravity.TOP else Gravity.BOTTOM) or Gravity.END)
         shot.layoutParams = at(if (expanded) Gravity.CENTER_VERTICAL or Gravity.END else Gravity.BOTTOM or Gravity.START)
         pip.visibility = if (playing) VISIBLE else GONE
@@ -139,7 +149,6 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         shot.isEnabled = true
         image.setImageDrawable(null)
         play(direct)
-        updateControls()
     }
 
     private fun disconnect() {
@@ -293,6 +302,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
 
     private fun resize(fullscreen: Boolean, pipMode: Boolean) {
         val wasDetached = expanded || floating
+        val rotate = fullscreen != expanded
         expanded = fullscreen
         floating = pipMode
         back.isEnabled = expanded && !floating
@@ -302,6 +312,9 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (expanded || floating) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
         if (wasDetached == (expanded || floating)) return
+        if (rotate) {
+            host.requestedOrientation = if (fullscreen) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else originalOrientation
+        }
         // 脱离滚动容器只展示画面，返回时插回原位置。
         val content = host.findViewById<ViewGroup>(android.R.id.content)
         revision++; disconnect(); removeCallbacks(tick)
@@ -309,11 +322,15 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
             column = parent as LinearLayout
             slot = column.indexOfChild(this)
             column.removeView(this)
+            column.addView(placeholder, slot, LinearLayout.LayoutParams(-1, height))
             content.addView(this, ViewGroup.LayoutParams(-1, -1))
             column.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            column.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         } else {
             content.removeView(this)
             column.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            column.descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            column.removeView(placeholder)
             column.addView(this, slot, LinearLayout.LayoutParams(-1, -2))
         }
         if (playing && active) fetch(false)
