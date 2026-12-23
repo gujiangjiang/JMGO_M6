@@ -1,4 +1,4 @@
-# android.app.HolatekOSConfig$Command —— 完整命令枚举（102 个）
+# android.app.HolatekOSConfig$Command —— 命令字段与编号记录
 # 来源: /system/framework/arm64/boot-framework.oat 内嵌 dex（Android 7, dex 037）
 #       类 Landroid/app/HolatekOSConfig$Command 的静态字段名清单
 # 服务映射: HolatekOSConfig$Service = { DLP(0), TV(1), UPDATE(2) }

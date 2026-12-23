@@ -25,7 +25,7 @@ Object m = context.getSystemService("holatekos_mananger");   // android.app.Hola
 
 ```java
 int   get(int service, int command);                        // 读整型值
-int   set(int service, int command, int value);             // 写整型值（返回 1=成功）
+int   set(int service, int command, int value);             // 返回约定因命令而异，需回读
 int[] getArray(int service, int command);                   // 读数组（如 RGB）
 int   setArray(int service, int command, int[] value);      // 写数组
 String getString(int service, int command);                 // 读字符串（SN/MAC/版本）
@@ -78,7 +78,7 @@ int   getState();   int reset();   int setEnable(boolean);
 
 ### 2.2 其余命令名（值需在真机探测）
 
-完整命令枚举（`HolatekOSConfig.Command`，共 ~102 个）：见
+已整理的 `HolatekOSConfig.Command` 字段与命令编号见
 [`artifacts/settings/holatek-commands.txt`](../artifacts/settings/holatek-commands.txt)。
 其中与用户设置直接相关的还有：
 
@@ -93,7 +93,7 @@ int   getState();   int reset();   int setEnable(boolean);
 
 > `getParametersMin/Max` 只提供框架常量，不能据此断定命令有效性、单位或可写范围。示例见 §7 的 100 和 112。
 
-## 3. 自开发 App 的调用方式（含可直接用的代码）
+## 3. 投影管家的调用方式
 
 投影仪端通过反射访问系统服务。可直接参照 [HolatekApi.kt](../app/app/src/server/java/com/gujiangjiang/jmgocontrol/holatek/HolatekApi.kt) 的 `create`、`get`、`set`、`min` 和 `max`。服务不可用或调用失败时需处理空值，不能按模式 0 解读。手机端可用操作见[设置对照](settings-inventory.md)。
 

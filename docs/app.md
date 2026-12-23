@@ -117,7 +117,7 @@ v0.2.5 修复了另一个真正导致“能发现、能收 sysconfig、但所有
 `Anymote.keyMessage()` 把 `KeyEvent` 的字段号写反了（应为 字段1=keycode、字段2=action，
 原实现是 字段1=action、字段2=keycode），设备端把按键全部忽略；同时修正了静音/坚果键/
 一键3D/对焦± 的枚举值（不能直接用 Android keycode，见 remote-control.md §4）。
-若仍无反应：确认右上角显示目标设备，且投影仪已开机并与手机处于同一局域网。
+若仍无反应：确认顶栏中间显示目标设备，且投影仪已开机并与手机处于同一局域网。
 
 **Q2：工具箱和高级设置分别需要什么权限？**
 基本遥控使用预装服务。工具箱需要在投影仪上授权网络调试，详见[连接说明](remote-preview.md)。高级设置需要在投影仪安装 `server` 并开启「应用设置 → 远程助手服务」，配对时输入该页显示的 PIN。
@@ -127,7 +127,7 @@ v0.2.5 修复了另一个真正导致“能发现、能收 sysconfig、但所有
 
 双端 `AnymoteClient.probe` 从 `sysconfig.product_model` 读取型号，`RemoteDiscovery.identify` 向目标 IP 单播查询厂商 SN（[协议字段](remote-control.md#2-设备发现udp-9101)）。搜索结果或手动 IP 连接成功后，`AppPrefs.remember` / `RemoteSession.swift` 以相同 SN 更新地址；无有效 SN 时只能按 IP 保存。单播未获应答时，可从搜索结果连接以补充 SN。旧版本仅保存 IP 和名称，首次需在设备地址仍有效时重连才能补齐身份。
 
-实现见 `home/MainActivity.render`、`remote/connect/RemoteConnectActivity` 和 `remote/protocol/AnymoteClient.test`。两端沿用 [Apple TV 遥控器的设备选择流程](https://support.apple.com/zh-cn/108778)，iOS 26 的原生弹窗和本地网络权限见 [iOS 说明](../ios/App/README.md)。高级设置亮度指令取自 `shared/spec/commands.json` 的 `LUMINANCE`，Android 端使用 `HolatekCmd`，可用 `python3 tools/verify_shared_spec.py` 校验。
+Android 实现见 `home/MainActivity.render`、`remote/connect/RemoteConnectActivity` 和 `remote/protocol/AnymoteClient.probe`。iOS 本地网络和广播权限见 [iOS 说明](../ios/App/README.md)。无法自动发现时可手动输入 IP。
 
 **Q4：界面语言？**
 应用设置 → 通用 → 语言，可选 跟随系统 / 简体中文 / English。

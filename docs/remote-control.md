@@ -271,9 +271,8 @@ Android `RemotePadActivity.bindHold` 与 iOS `RemotePadView.press` 在触摸开�
 - Anymote 传送按键、鼠标和文本等输入，不直接改设置值；
   亮度/投影方式/对焦等由设备本地 UI 或 [设置项 API](settings-api.md)
   （`HolatekOSManager`）完成。
-- 设备端 `sysconfig` 推送与 `TvRemoteService` 的取 SN 行为说明 JMGO 定制层
+- `TvRemoteService` 通过 `HolatekOSManager.getString(0,147)` 读取厂商序列号，详见 §2。
 - 自研手机端另用授权 ADB 操作[工具箱](app.md)，通过 PIN 鉴权的远程助手打开管家页面。这些功能各自建立连接。
-  （见 [设置项 API](settings-api.md)）；若在手机端遥控，则实现本协议。
 
 ## 7. 安全说明
 

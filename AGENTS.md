@@ -58,7 +58,7 @@
 - `tools/sdat2img.py`：MTK/AOSP **transfer.list v4** → raw 镜像。v4 语义：`<cmd> N,s1,e1,s2,e2,...`，区间 `(start,end)` 左闭右开，`N=剩余数值个数`；new 数据按区间顺序从 .dat 顺序读取；zero/erase 写零。**不要按旧版 (start,len) 语义改**。
 - `tools/img2sdat_v4.py`：raw → v4 文件。修改后必须通过「重建镜像 `cmp` 逐字节一致」自测。
 - `tools/signzip.py`：SignApk `-w`（whole-file）克隆。摘要范围 = `file[0 : len-comment_size-2]`（注意**末尾 2 字节注释长度字段不参与签名**）；PKCS7 结构与官方包逐字节对齐已校验。改动后必须用 `verify_ota.py` 对官方包和自签包双向回归。
-- `tools/verify_ota.py`：模拟 recovery 验签（整包签名 + MANIFEST 摘要 + 证书匹配）。
+- `tools/verify_ota.py`：离线检查整包签名、MANIFEST 与 SF 摘要、证书匹配；逐项核对输出。设备端信任配置及刷写行为需另行确认。
 - `tools/ext4.py`：只读 ext4（支持 extents）。支持 `ls/cat/get/find/du` 子命令。
 - `tools/ext4_patch.py`：ext4 镜像内**原位改字节**（4 字节级补丁无需 Linux）。
 - `tools/patch_pkginstaller_odex.py`：解除安装数量限制的 odex 补丁（含上下文校验，仅 1.0.53 适用）。
@@ -80,7 +80,7 @@
 
 - `JmGoOS.apk`、`QyPlayerActivity.apk`、`jgmusicplayer.apk` 和三方预装 APK 未入库，清单与提取说明见 `apks/README.md`。
 - `AndroidManifest.xml` 是 AXML 二进制：用 `tools/axml.py` 解析；修改会破坏 APK 签名（系统应用走 platform 签名校验的场景需注意，本机 testkeys 可重签为 platform 签名）。
-- 官方 APK 均可用 AOSP testkey 重签（`signapk` 或本仓库思路）。
+- APK 重签遵守 §0。系统能否接受更新或授予签名级权限取决于原签名及系统策略，不能由 OTA 证书推断所有 APK 的签名。
 
 ## 5. 文档写作要求
 
