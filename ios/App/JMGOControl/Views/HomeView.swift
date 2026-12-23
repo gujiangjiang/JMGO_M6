@@ -12,27 +12,7 @@ struct HomeView: View {
         ZStack {
             BackgroundMaterial()
             if device.connected {
-                ScrollView {
-                    VStack(spacing: Design.pad) {
-                        NavigationLink { RemotePadView() } label: {
-                            feature("遥控面板", "触控板、音量与文字输入", "dpad.fill")
-                        }
-                        NavigationLink { RemotePadView(startPreview: true) } label: {
-                            feature("画面同步", "实时预览、全屏遥控与截图", "rectangle.on.rectangle")
-                        }
-                        NavigationLink { ToolboxView() } label: {
-                            feature("工具箱", "亮度、截屏与应用推送", "wrench.and.screwdriver")
-                        }
-                        NavigationLink { StatusView() } label: {
-                            feature("设备状态", "CPU、内存、存储与设备信息", "chart.bar.fill")
-                        }
-                        Text("画面同步和设备状态使用 ADB。请仅在可信网络中允许调试授权。")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .frame(maxWidth: 560).padding()
-                    .frame(maxWidth: .infinity)
-                }
+                RemotePadView().id(device.ip)
             } else {
                 ScrollView {
                     VStack(spacing: 18) {
@@ -55,21 +35,21 @@ struct HomeView: View {
                 }.defaultScrollAnchor(.center, for: .alignment)
             }
         }
-        .navigationTitle("坚果遥控")
+        .navigationTitle(device.connected ? "" : "坚果遥控")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("设置", systemImage: "gearshape") { preferences = true }
             }
             if device.connected {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .principal) {
                     Button { picker = true } label: {
                         HStack(spacing: 5) {
                             Circle().fill(.green).frame(width: 8, height: 8)
                             Text(device.name).font(.subheadline).lineLimit(1).frame(maxWidth: 100)
                             Image(systemName: "chevron.down").font(.caption2)
                         }
-                    }.accessibilityLabel("已连接 \(device.name)，切换设备")
+                    }.buttonStyle(.glass).accessibilityLabel("已连接 \(device.name)，切换设备")
                 }
             }
         }
@@ -83,17 +63,6 @@ struct HomeView: View {
         }
     }
 
-    private func feature(_ title: String, _ detail: String, _ symbol: String) -> some View {
-        HStack(spacing: 16) {
-            GlassIcon(systemName: symbol, size: 48)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Image(systemName: "chevron.right").foregroundStyle(.secondary)
-        }.padding(20).glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
-    }
 }
 
 struct BackgroundMaterial: View {

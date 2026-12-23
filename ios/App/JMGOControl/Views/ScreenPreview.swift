@@ -4,12 +4,12 @@ import UIKit
 import ImageIO
 
 struct ScreenPreview: View {
-    let startPreview: Bool
+    let model: String
+    let state: String
     @Binding var expanded: Bool
     let sendKey: (Int) -> Void
     @EnvironmentObject private var device: RemoteDeviceModel
     @Environment(\.scenePhase) private var phase
-    @State private var opened = false
     @State private var original = false
     @State private var direct = false
     @State private var playing = false
@@ -23,16 +23,16 @@ struct ScreenPreview: View {
     var body: some View {
         VStack(spacing: 6) {
             if !expanded {
-                HStack {
-                    if !direct {
-                        Button("画面同步", systemImage: "rectangle.on.rectangle") { setup() }
-                    } else {
+                if !direct {
+                    ProjectorCard(model: model, state: state, start: setup)
+                } else {
+                    HStack {
                         Button(original ? "高清" : "标准") { original.toggle(); revision += 1 }
                         Button("关闭画面", systemImage: "xmark") {
                             direct = false; image = nil; playing = false; note = ""; revision += 1
                         }.labelStyle(.iconOnly)
-                    }
-                }.buttonStyle(.glass).disabled(shooting)
+                    }.buttonStyle(.glass).disabled(shooting)
+                }
             }
             if direct {
                 if let image {
@@ -60,7 +60,6 @@ struct ScreenPreview: View {
                 }
             }
         }
-        .onAppear { if startPreview && !opened { opened = true; setup() } }
         .task(id: phase == .active ? monitorRevision : nil) {
             guard let generation = monitorRevision, phase == .active else { return }
             // screenrecord 一段内无法修改编码尺寸。仅在显示尺寸变化时重开视频流。

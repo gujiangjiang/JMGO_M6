@@ -5,7 +5,9 @@ import UIKit
 /// 遥控面板：触控板（滑动方向 + 点击确定）+ 玻璃功能键组。
 /// 对应 Android 端 `remote/pad/RemotePadActivity.kt`。
 struct RemotePadView: View {
-    var startPreview = false
+    @State private var model = ""
+    @State private var toolbox = false
+    @State private var status = false
     @State private var expanded = false
     @EnvironmentObject private var device: RemoteDeviceModel
     @State private var client: AnymoteClient?
@@ -24,32 +26,39 @@ struct RemotePadView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(spacing: 12) {
-                    if !expanded { header }
-                    ScreenPreview(startPreview: startPreview, expanded: $expanded, sendKey: sendKey)
-                        .frame(height: expanded ? geometry.size.height : nil)
+                    let width = min(720, max(0, geometry.size.width - 24))
+                    ScreenPreview(model: model.isEmpty ? device.name : model, state: connState,
+                                  expanded: $expanded, sendKey: sendKey)
+                        .frame(width: expanded ? geometry.size.width : width,
+                               height: expanded ? geometry.size.height : width * 9 / 16)
+                        .clipped()
                     if !expanded {
                         if verticalSize == .compact {
                             HStack(alignment: .top) { controls; keypadGrid }
                         } else {
-                            Spacer(minLength: 0)
                             controls
                             keypadGrid
                         }
                     }
                 }
-                .frame(maxWidth: expanded ? .infinity : 720, minHeight: max(0, geometry.size.height - (expanded ? 0 : 24)))
+                .frame(maxWidth: expanded ? .infinity : 720)
                 .padding(expanded ? 0 : 12).frame(maxWidth: .infinity)
             }.scrollDisabled(expanded)
         }
-        .background { if expanded { Color.black.ignoresSafeArea() } else { BackgroundMaterial() } }
+        .background { if expanded { Color.black.ignoresSafeArea() } }
         .statusBarHidden(expanded)
         .persistentSystemOverlays(expanded ? .hidden : .automatic)
-        .navigationTitle("遥控面板")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            NavigationLink { StatusView() } label: { Label("设备状态", systemImage: "chart.bar") }
-            Button("重连", systemImage: "arrow.clockwise", action: connect)
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu("更多", systemImage: "ellipsis") {
+                    Button("工具箱", systemImage: "wrench.and.screwdriver") { toolbox = true }
+                    Button("设备状态", systemImage: "chart.bar") { status = true }
+                    Button("刷新", systemImage: "arrow.clockwise", action: connect)
+                }
+            }
         }
+        .navigationDestination(isPresented: $toolbox) { ToolboxView() }
+        .navigationDestination(isPresented: $status) { StatusView() }
         .toolbar(expanded ? .hidden : .visible, for: .navigationBar)
         .onAppear { if client == nil { connect() } }
         .onDisappear { if !showTextInput { client?.disconnect(); client = nil } }
@@ -58,15 +67,6 @@ struct RemotePadView: View {
             if next == .active && client == nil { connect() }
         }
         .sheet(isPresented: $showTextInput) { TextInputSheet(onSend: sendText) }
-    }
-
-    private var header: some View {
-        VStack(spacing: 4) {
-            Text(device.name.isEmpty ? device.ip : device.name).font(Design.headline)
-            Text(connState).font(Design.caption).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
     }
 
     private var controls: some View {
@@ -224,6 +224,7 @@ struct RemotePadView: View {
     private func applySysConfig(_ json: String) {
         guard let dict = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { return }
         let model = dict["product_model"] as? String
+        if let model, !model.isEmpty { self.model = model }
         let dev = dict["device"] as? String
         let supported = RemoteCapabilities.isFocusSupported(model: model ?? device.name, device: dev)
         if supported != focusSupported { focusSupported = supported }
