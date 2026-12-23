@@ -9,6 +9,7 @@
 3. **大文件不入库**：`update_jmgo.zip`、`system.img`、`system.new.dat`、APK 解包产物（>20MB）一律不入 git。参考 `.gitignore`。需要时用 `tools/` 现场解包生成。
 4. **危险区**：不要修改/替换 `updater-script` 中对 `uboot/uenv/tz/rootfs` 等底层分区的刷写行为；这些是变砖高风险区。
 5. **签名**：任何重签必须使用 AOSP testkey（官方包即 testkey 签名）。`testkey.pk8` 属公开私钥但**不入库**，由使用者自备（见 `artifacts/certs/README.md`）。`testkey.x509.pem` 已入库。
+6. **版本与文档同步**：每次修改后、提交前必须按 §2.3 和 §5 核对受影响的版本、文案与文档。相关更新与功能改动一并提交，不留到发布时补写。
 
 ## 1. 运行环境
 
@@ -41,7 +42,7 @@
 - **无法登录 GitHub 时**：CI 失败会把日志推到 `ci-err` 分支（`git fetch origin ci-err` 查看），
   用于排查编译错误。
 - 修改 app 代码前请在本地做「XML 可解析 + @string/@drawable 引用存在 + Kotlin 括号平衡」自检；
-  提交信息前缀用 `app:` / `fix:` / `ci:`；版本号在 `app/app/build.gradle`（versionCode 递增）。
+  提交信息前缀用 `app:` / `fix:` / `ci:`；版本规则见 §2.3。
 - 严禁向 App 添加广告/统计/云依赖；图标一律使用 `res/drawable` 下自绘矢量图（不得使用 emoji）。
 
 ## 2.2 iOS 构建约定（改 `ios/` / `shared/` 前必读）
@@ -52,6 +53,20 @@
 - 改动 `ios/**` 或 `shared/**` 且推送到 `main` 会自动触发 iOS workflow；也可
   `gh workflow run "iOS Core" --ref main` 手动触发。
 - iOS 对应 Android `client`。两端工具箱直连授权 ADB；高级设置经助手打开投影仪端页面。Android `server` 的本机服务和页面只在投影仪运行。
+
+## 2.3 版本同步（每次提交前必查）
+
+每次交付会改变应用产物的修改（含功能、修复、界面、文案和资源），必须更新受影响平台的**版本号和构建号**。同一任务拆成多个小提交时，每个平台在首次涉及其产物时更新一次；若中途已发布，后续改动另起版本。仅改文档、测试或不影响应用产物的工具及 CI 时无需升版。
+
+| 影响范围 | 必须同步的位置与规则 |
+|---|---|
+| Android `client` 或 `server` | 在 `app/app/build.gradle` 同时更新 `versionName` 和 `versionCode`（递增 1）。两个 APK 共用这一组版本。 |
+| iOS App 或核心库 | 在 `ios/App/JMGOControl/Info.plist` 同时更新 `CFBundleShortVersionString` 和 `CFBundleVersion`（递增 1）。 |
+| `shared/` 或生成器 | 检查生成文件和实际打包资源。两端产物均受影响时，两端分别升版并执行 §2.1、§2.2 的检查。 |
+
+- 两个平台独立编号。未指定版本时，修复和小调整递增补丁号，新增功能递增次版本号并将补丁号归零；不兼容变更先确认版本方案。
+- 以 Gradle 和 Info.plist 为准，检查关于页、助手 `/info.appVersion` 和 CI 附件名的取值来源，避免额外硬编码。发布前核对 `app-v<Android versionName>` 标签、两个 APK、按 iOS 版本命名的 IPA 和 `SHA256SUMS.txt`。
+- 用 `git grep -nF '<旧版本号>'` 核对引用，区分当前版本、最低兼容版本和历史记录。最低管家版本变化时，同步 `shared/i18n/messages.json` 中英文提示，运行 `python3 tools/render_languages.py` 并校验生成结果，同时核对 `README.md`、`docs/app.md`、`docs/ios.md` 和 `ios/App/README.md`。不得批量改写历史版本或固件构建号。
 
 ## 3. 工具链要点（改工具前先读）
 
@@ -87,6 +102,17 @@
 - 中文为主，命令/路径/字段名保持原文。
 - 涉及结论必须注明**证据来源**（文件偏移、代码位置、实测命令输出）。
 - 新增分析（如 `docs/install-limit.md`）需给出：现象 → 定位方法 → 证据 → 修复方案 → 风险。
+- **每次修改都要对照实际差异检查以下入口**，有变化就同步更新，删除失效说明。没有影响的文档无需改动。
+
+| 改动 | 需核对的文档 |
+|---|---|
+| 目录、功能概览、安装、构建或发布 | `README.md` 的目录树、快速开始、文档索引，以及 `AGENTS.md` 的协作约定 |
+| Android / iOS 功能、界面、权限、连接依赖 | `docs/app.md`、`docs/ios.md`、`ios/App/README.md`，分别说明基本遥控、授权 ADB 和管家 PIN 的适用范围 |
+| 遥控协议、画面、截图、设备状态 | `docs/remote-control.md`、`docs/remote-preview.md` |
+| 设置项、命令、参数、机型限制 | `docs/settings-api.md`、`docs/settings-inventory.md`、`artifacts/settings/holatek-commands.txt`；区分源码实现、固件分析、真机读取和真机写入 |
+| 固件、工具参数、样本或产物 | `docs/` 对应专题、`apks/README.md` 和 `artifacts/` 相关说明；核对命令、路径、校验值及风险 |
+
+- 提交前检查修改涉及的链接、路径和命令示例，运行 `git diff --check`（已暂存时另跑 `git diff --cached --check`）。交付时说明版本变化、同步的文档、验证结果和未验证项；未升版时说明原因。
 
 ## 6. Git/发布
 
