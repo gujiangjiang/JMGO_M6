@@ -55,6 +55,7 @@
 │   ├── ios.md              # iOS 架构、共享规格和验证边界
 │   └── app.md              # 坚果遥控与坚果投影管家使用与实现说明
 ├── remote/                 # 坚果遥控与投影管家
+│   ├── README.md           # 工程入口与本地检查命令
 │   ├── android/            # Gradle 工程，app/src/ 下按用途分组
 │   │   └── app/src/        # client 手机端、server 投影仪端、main 公共代码
 │   ├── ios/                # Swift Package 与 XcodeGen 工程配置
@@ -113,6 +114,7 @@ python3 tools/verify_ota.py update_jmgo.zip artifacts/certs/testkey.x509.pem
 
 ## 文档索引
 
+- [坚果遥控与投影管家开发入口](remote/README.md)
 - [设备与分区](docs/device.md)
 - [解包指南](docs/unpack.md)
 - [重打包指南](docs/repack.md)
