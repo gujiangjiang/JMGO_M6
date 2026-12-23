@@ -1,7 +1,6 @@
 # 自制 DLM 救砖包（`upgrade.pkg`）指南
 
-> 目标：把官方救砖包换成/改装成自己的包（如自定义 boot/logo；system 的定制见 §6），
-> 让设备的 U 盘救砖流程接受并刷入。
+> 本文记录离线样本分析和工具的历史用法。未验证自制包在 M6 1.0.53 上的接受、刷入、启动和回滚。
 > 前置知识：[`pkg-format.md`](pkg-format.md)（容器格式与校验链）与
 > [`usb-rescue.md`](usb-rescue.md)（刷机流程）。工具：`tools/pkg_dlm.py`、
 > `tools/dlm_aes_emu.py`、`tools/pkg_build.py`。
@@ -10,52 +9,28 @@
 
 | 环节 | 状态 | 说明 |
 |---|---|---|
-| 容器结构（头/记录/追加块） | ✅ 完全掌握 | 逐字段验证，样本 16/16 记录跨度吻合 |
-| 记录级写入格式（tag↔分区） | ✅ 掌握 | cfig 表 + 组件对照见 pkg-format §2/§6 |
+| 容器结构（头/记录/追加块） | 样本跨度吻合 | 16 条记录，部分字段含义仍待确认 |
+| 记录与分区 | 部分确认 | `load` 写入路径未确认，见 pkg-format §7.2 |
 | AES 算法 | ✅ 标准 AES-128-CBC | Unicorn 执行固件代码实证（含标准向量） |
 | 默认密钥 | ✅ 机制明确 | = **该固件版本的编译常量（栈保护金丝雀）×4，iv=0**；随版本随机 |
 | 文件头 112B + 摘要 blob 加解密 | ✅ 可复现 | `pkg_build.py` 按设备代码同款算法生成 |
 | 文件级 SHA-256（[368:EOF]） | ✅ 可复现 | 重算并加密写入 |
-| 32B 每记录字段 | ⚠ 语义未完全确认 | 改装时**原样保留**即可；全新建包用占位（有风险） |
+| 32B 每记录字段 | 语义未完全确认 | 更换内容后原字段是否仍然有效未知 |
 | 头部 0x4C 标志位组合 | ⚠ 未实测 | 提供 `--flags` 直接写值 |
 
-**最大的门槛是密钥版本匹配**：DLM 默认密钥来自编译器在每个固件版本重新生成的
-栈保护常量（Python 工具会读出来），所以：
-- 官方 pkg 只能被“与它同一编译批次”的固件版本接受；
-- 自制包必须用**目标设备当前系统里那份 `libdtv_common.so`** 来打
-  （或找到设备同版本的固件包解出该文件）。
-
-> 已实测（两件事合看）：① 官方 `JMGO_M6_upgrade_loader.pkg` 不匹配本仓库
-> `update_jmgo.zip`（1.0.53）里的 `libdtv_common.so`（key=0x94102909）；
-> ② **该官方 pkg 在你的实机上确认可用**。⇒ 你的设备当前运行的固件**不是 1.0.53
-> 批次**，而是与 pkg 同批构建的版本。请先用 §1 的方法从设备提取它当前的
-> `libdtv_common.so` 并 keyscan 复核（也顺便得到自制包要用的密钥）。
->
-> ⚠ 由此推出一条重要的使用纪律：**不要把设备升级到与救砖包不同批次的固件后，
-> 还指望这一只 pkg 能救**（校验会因密钥不匹配而拒绝）；升级前先留好对应版本的
-> 救砖包，并用 keyscan 预检。
+**兼容性未确认。** [历史样本记录](pkg-format.md)显示离线检查未通过，另有官方包在设备上可用的历史反馈。两者不能确定设备当前运行的升级器版本。近期实机 Android 构建号为 `1.0.53`，不能据此推断 Linux 组件批次或保证救援可用。
 
 ## 1. 第一步：拿到目标版本的 `libdtv_common.so` 并验证
 
-三种来源（按可行性）：
+以下为历史分析环境记录。普通 ADB 会话不默认具有 root 权限。
 
-1. **从设备当前系统提取**（最可靠；设备已 root，adb root 可用）：
-   ```bash
-   adb root && adb pull /basic/libdtv_common.so        # Linux 世界（two-worlds）根
-   # 若 adb 拿不到，可从 /dev/block 里定位 linux_rootfs（mmcblk0p10）分区拉 squashfs，
-   # 用 tools/squashfs_lzo.py 解出 basic/libdtv_common.so
-   ```
-2. **从与设备同版本的官方固件包**（`update_jmgo.zip` 之类）里解出：
-   `rootfs.bin` → `tools/squashfs_lzo.py extract` → `basic/libdtv_common.so`。
-3. 本仓库现成的 `work/rootfs_x/basic/libdtv_common.so`（=1.0.53，**仅当**你的
-   设备就是 1.0.53 时可用）。
+`work/rootfs_x/` 是[解包指南](unpack.md)中的临时输出目录，仓库不附带该目录或对应固件库。历史样本的来源为 1.0.53 OTA。
 
-先验证它能否解开你手里的官方 pkg（决定你的设备是否还能用官方救援包）：
+历史离线检查（只涉及部分字段）：
 
 ```bash
 python3 tools/dlm_aes_emu.py keyscan <该lib> JMGO_M6_upgrade_loader.pkg
-# 输出两侧都 OK  → 该 lib 版本与官方 pkg 匹配（你的设备可用该 pkg 救砖）
-# 输出 FAIL     → 版本不匹配！官方 pkg 对这台设备无效（或设备不是这个版本）
+# 结果仅适用于所用样本和库，不代表设备端的完整验收结果。
 ```
 
 ## 2. 第二步：改装（推荐路线）
@@ -77,7 +52,7 @@ python3 tools/pkg_build.py repack \
   只接受更新版本）。默认沿用原值 +9999 的做法不安全，建议显式指定更合理的串。
 - `--flags` 对应文件头 0x4C：bit0x10 跳过 ID 校验、bit0x40 跳过型号校验
   （若不确定，保持 0 与官方一致）。
-- 建议只改 **boot/logo** 这类“刷坏也能再刷”的分区做第一次实测；
+- boot 损坏可能导致 Android 无法启动，不能假设一定能重刷；
   不要第一步就动 uboot/rootfs/tzbp。
 
 自检（必须）：用同一 lib 检查重新生成的记录常量与文件头：
@@ -105,16 +80,11 @@ python3 tools/pkg_build.py build --lib <目标版本 lib> \
   payload 摘要/HMAC）尚未完全确认，存在校验不过的设备端行为差异；
 - `adsp` 的追加块里带客户版本串，全新建包时工具用常规占位（“iPAd”+0）——
   是否影响 adsp 升级校验未实测；**建议 adsp 直接用 repack 保留**；
-- `load`(uboot→物理 p1) 属高风险，本工具默认不组装 `load`，确需时自行加入并自负风险。
+- `load` 携带引导器镜像，实际写入路径未确认。不要修改底层分区内容。
 
-## 4. 第三步：上机验证（风险自负）
+## 4. 真机验证边界
 
-1. U 盘 FAT32，根目录放包并改名为 `upgrade.pkg`（中间件默认路径还认
-   `/upgrade/upgrade.pkg` 与 `/3rd_rw/upgrade/upgrade.pkg`，见 usb-rescue §4）；
-2. 插到投影仪上开机，观察是否进入升级 UI；
-3. **兜底**：保留原厂 pkg；只要引导器（uboot/p1）未被写坏、且 Linux 世界仍可启动
-   （见 usb-rescue §4.6 的可救范围），救砖流程可反复重试；
-   引导器坏了就只能走 SoC 级线刷（T8032/USB，本仓库未覆盖）。
+没有自制包成功刷入或可靠回滚的实测记录。升级器可能在启动阶段自动处理 U 盘文件，不要将自制包放在日常使用的启动介质上。分区风险与恢复前提见 [U 盘救砖机制](usb-rescue.md)。
 
 > 强烈建议第一次测试前，先用模拟执行把整条“读取→校验”链跑一遍：
 > `dlm_aes_emu.py keyscan` 只能验证头与常量字段；文件级 SHA-256 由
@@ -137,6 +107,6 @@ python3 tools/pkg_build.py build --lib <目标版本 lib> \
   `dlm_aes` 运行时参数（gdb/预加载）——本仓库暂未覆盖该分支。
 - **自制包比官方包小/大很多**：总长 = 368 + Σ(60+64+payload)（cfig 少 64），
   与官方结构一致即可；U 盘 FAT32 单文件 <4GB。
-- **改写 sysm 的请求**：官方 pkg 的 sysm 是设备侧加密(截断)镜像（见
+- **关于 sysm**：官方 pkg 的 sysm 比 OTA 镜像短，内容编码或加密方式未确认（见
   pkg-format §7.1），直接在包内替换应用不可行；要定制 system 请走 OTA 路线
   （见 docs/repack.md、docs/flash.md）。

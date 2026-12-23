@@ -1,6 +1,6 @@
 # U 盘救砖机制分析（`upgrade.pkg`）
 
-> 现象：把官方 `.pkg` 格式刷机包放 U 盘，开机后设备自动进入刷机流程（救砖可用）。
+> 历史反馈：官方 `.pkg` 样本曾触发开机升级。当前 M6 1.0.53 未进行救援或断电恢复测试。
 > 本文给出该机制的组件级分析（基于对本次固件全部相关固件件的逆向结论）。
 > 结论均可复现：见 §7 命令。
 
@@ -17,9 +17,7 @@
 - 分区名表与包文件名由内核驱动 `basic/dtv_driver.ko`（`DRVCUST_InitQueryUptr`）
   提供的平台查询表给出；bootloader 镜像 `uboot.bin`（p1）内也含同一组
   `mt5863_m1v1_cn` / `upgrade.pkg` 字符串（用于启动阶段的识别）。
-- 之所以"刷不死"：**升级器运行在 Linux 世界，而不是被刷写的 Android 系统里**；
-  即使 Android 分区（boot/system/data）刷坏，Linux 世界仍能启动并再次执行 U 盘升级；
-  且升级器支持 MTK 双 bank/SVL-TSL 机制（写非当前 bank + 切换）。
+- 升级器运行在 Linux 环境。Android 无法启动时仍可能进入升级流程，但依赖引导器、Linux 环境和匹配的包。双 bank 的物理布局及回滚能力未确认。
 
 ## 2. 参与组件与职责
 
@@ -130,19 +128,11 @@ pq aq logo bootlogo tzbp adsp part_23 part_24 part_26..part_31
   `recv`→p4（recovery）、`boot`→p5、`sysm`→p6（system）、`rfsA`→p10（linux_rootfs）、
   `perm`→p12、`3rdp`→p13（3rd_ro）、`3rdw`→p14（3rd_rw）、`pqda`→p18、`aqda`→p19、
   `logo`→p21、`tzbp`→p22（tz）、`adsp`→p23；另有 `cfig`（分区表文本，不作写入）。
-- `usrd(p7)/cach(p8)/ddb(p25)` 在表中列出但不含记录 → 救砖**不清用户数据**。
+- 样本没有 `usrd(p7)/cach(p8)/ddb(p25)` 记录。无法据此保证数据保留或修复这些分区。
 - `boot`/`rfsA`/`uenv`/`adsp`/`pq`/`aq` 与 OTA 内镜像逐字节一致；`sysm`（600MB ext4）
   为系统镜像的截断存储版（内容无 Android 明文串，疑似文件级加密，未证实），
   与 OTA 的 1.31GB 明文 system.img 内容不同（见 pkg-format.md §7.1）。
-  用户实机确认本 pkg 可用。
-- 校验链实测：文件头 AES 解密魔数 `#DH@FiRm` → ID/型号/版本（有跳过位）→
-  **文件级 SHA-256（覆盖 [368:EOF]，密文存于 [112:368]）**；每条记录另有固定
-  AES 常量核对（`reserved mtk inc`）。用户态无 RSA 校验（空桩）。
-- ⚠ 关键：DLM 的默认 AES 密钥 = **编译器栈保护常量×4**（随每次固件编译随机变化），
-  某一版本的固件只能通过与其同批编译的 pkg。本样本并非用 `update_jmgo.zip`
-  （1.0.53）版本库的密钥加密（Unicorn 模拟执行实证）——结合"用户实机确认可用"，
-  说明**设备当前运行固件不是 1.0.53 批次**。自制包与版本核对流程见
-  [`pkg-build.md`](pkg-build.md)。
+- [样本核对](pkg-format.md)中，使用 1.0.53 OTA 对应库的离线检查未通过。历史设备可用反馈没有附带当时的完整版本证据。当前设备 Android 构建号实测为 `1.0.53`，该样本在当前设备上的兼容性未验证。
 
 ### 4.6 救砖的基本条件与可救范围（结论：**软件救砖**，非硬件级）
 
@@ -152,28 +142,18 @@ pq aq logo bootlogo tzbp adsp part_23 part_24 part_26..part_31
 
 | 损坏对象 | 能否用 U 盘 pkg 救 | 说明 |
 |---|---|---|
-| boot(p5) / system(p6) / userdata(p7) / cache(p8) | ✅ | 升级器在 Linux 世界，与被刷写的 Android 分区互相独立；且 pkg 本就不写 p7/p8 |
-| recovery(p4) | ✅ | pkg 有 `recv` 记录可重写 |
-| misc(p3) / uenv(p2) / logo(p21) / perm(p12) / 3rd(p13/14) / pq(p18) / aq(p19) / tz(p22) / adsp(p23) | ✅ | 都在 pkg 的覆盖清单内（§4.5），会被逐分区重写 |
+| boot(p5) / system(p6) | 有条件 | 样本包含对应记录，实际恢复需要完整升级链路。 |
+| userdata(p7) / cache(p8) | 未确认 | 没有直接对应的记录，不能假设会重建。 |
+| recovery(p4) | 有条件 | 样本含 `recv` 记录。 |
+| misc、uenv、logo、perm、3rd、pq、aq、tz、adsp | 未逐项验证 | 样本包含相关记录；损坏若影响引导，可能无法进入升级器。 |
 | **uboot(p1) / preloader** | ❌ | 引导器不运行就没人能读 U 盘执行刷写；u-boot 内无独立 USB/FAT 刷写栈（§4.3），pkg 虽携带 uboot 镜像（`load`）但**没有"运行中的刷写器"来写它** → 只能 SoC 级线刷（T8032/USB 工具，本仓库未覆盖） |
 | **linux_rootfs(p10)（及 Linux 世界中其它必需分区）** | ⚠️ 大概率 ❌ | 救砖器本体就运行在 Linux 世界；p10 损坏 → 链路断在升级器之前。pkg 能重写 `rfsA`，但前提是升级器还能启动。双 bank 兜底未经证实 |
 
-补充：
-- 常规救援**不写 uboot**（cfig 表不含序号 0；见 pkg-format §7.2）——即"救砖"本身
-  几乎不会把 uboot 写坏，这降低了"越救越砖"的概率；
-- 真正意义上的"刷不死"仅覆盖 **Linux 世界可启动** 这一前提；
-- 硬件根只有 BootROM；若 uboot/preloader 也被破坏，需专业线刷（T8032/USB）。
+## 5. 恢复风险
 
-## 5. 为什么能救砖 / 风险点
-
-- 升级链路（引导 → Linux 世界 → 升级器 → 驱动）**与被刷写的 Android 系统相互独立**；
-  Android 分区全损也能执行（前提见 §4.6：Linux 世界与引导器必须可启动）。
-- 升级器实现 MTK 双 bank/SVL-TSL（写另一份 + 切换）：即使更新后的固件起不来，
-  仍可用 U 盘再次进入 Linux 世界重刷（相当于自带"恢复模式"）。
-- 风险：整机刷机过程中**断电**可能导致被写分区（含 `linux_rootfs`/`uboot`）处于中间状态；
-  但只要 bootloader uboot(p1) 未被写坏且 Linux 世界仍可启动，就可用 U 盘包再次恢复；
-  若 bootloader 或 preloader 被写坏，则需走 SoC 级下载模式（T8032/USB 烧录工具），
-  本仓库未覆盖。
+- 样本携带与 uboot 一致的 `load`，但 `cfig` 未列序号 0。[分区映射分析](pkg-format.md)尚未确定升级器如何处理它，不能保证 p1 不会被写入。
+- 双 bank 相关函数名不能证明存在可用的备用分区或断电回滚机制。升级中断可能同时破坏后续救援所需的环境。
+- 操作前应另行备份用户数据。若启动链损坏，停止反复尝试，交由专业维修人员判断。
 
 ## 6. 尚未证实（后续工作，2026-10 更新）
 
