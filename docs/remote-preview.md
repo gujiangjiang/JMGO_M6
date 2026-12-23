@@ -1,6 +1,6 @@
 # 手机遥控、画面同步与设备状态
 
-手机与投影仪接入同一个可信局域网。连接成功后直接进入遥控面板。左上角打开设置，中间的连接状态按钮可切换设备，右上角「更多」包含工具箱、设备状态和刷新（重新连接遥控通道）。入口见 Android `MainActivity.render`、`RemotePadActivity.onCreate` 和 iOS `HomeView`、`RemotePadView`。按键、鼠标和文字通过 [Anymote](remote-control.md) 独立发送，关闭画面后仍可遥控。
+手机与投影仪接入同一个可信局域网。连接成功后直接进入遥控面板。左上角打开设置，中间的连接状态按钮可切换设备，右上角「更多」包含工具箱、高级设置、设备状态和刷新（重新连接遥控通道）。入口见 Android `MainActivity.render`、`RemotePadActivity.onCreate` 和 iOS `HomeView`、`RemotePadView`。按键、鼠标和文字通过 [Anymote](remote-control.md) 独立发送，关闭画面后仍可遥控。
 
 ## 操作
 
@@ -15,7 +15,7 @@
 
 点「画面同步」直接启动 ADB 流畅模式。手机使用当前遥控地址，首次使用请在投影仪上确认调试授权。若投影仪提供并记住长期授权，下次可用同一手机应用的身份重新连接。授权等待最长 45 秒，可暂停取消。无弹窗或连接失败时请检查设备的网络调试是否启用、局域网是否隔离，再点「继续」。
 
-`artifacts/build.prop:93–94` 配置 `ro.adb.secure=1` 和 `service.adb.tcp.port=5555`，实际监听和授权界面仍取决于运行中的设备。支持传统 TCP ADB，未实现新版 Android 无线调试配对码。Android Keystore 和 iOS Keychain 分别保存本机生成的密钥。调试授权包含设备控制能力，应用直连功能仅请求视频、截图和系统状态。传统 ADB 与助手 HTTP 均为明文，仅在可信局域网使用，不要暴露到公网。
+`artifacts/build.prop:93–94` 配置 `ro.adb.secure=1` 和 `service.adb.tcp.port=5555`，实际监听和授权界面仍取决于运行中的设备。支持传统 TCP ADB，未实现新版 Android 无线调试配对码。Android Keystore 和 iOS Keychain 分别保存本机生成的密钥。调试授权包含设备控制能力，直连功能包括视频、截图、系统状态、文件传输、日志和应用管理。传统 ADB 与助手 HTTP 均为明文，仅在可信局域网使用，不要暴露到公网。
 
 双端 `ScreenPreview` 默认使用标准档，可点清晰度按钮切换高清。视频启动失败、数据超时或解码错误时停止播放，点「继续」重试。截图只在用户主动操作时执行。
 

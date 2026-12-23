@@ -36,12 +36,10 @@ Android 手机安装 `client`，投影仪安装 `server`。两份 APK 分别编�
 - **遥控面板**：方向键/确定（触摸板支持滑动与点击）、返回/主页/菜单、音量±/静音、电源、
   文本输入（commitText）、坚果键/一键3D/手动对焦±/设置等键（枚举值见 [remote-control.md](remote-control.md) §4；
   对焦键在不支持电子调焦的机型（如 M6）上自动隐藏）。
-- **工具箱**（截图使用 ADB，其他扩展功能按需连接远程助手）：
-  - 光机亮度滑块（实时读取范围与当前值，阈值保护）；
-  - 截取投影仪画面（保存到手机）；
-  - 推送安装 APK（选择手机中的 APK → 上传到投影仪静默安装）；
-  - 一键重置安装数量限制（清除系统安装器数据，详见 [install-limit.md](install-limit.md)）；
-  - 远程文件管理（浏览投影仪目录、下载文件到手机、从手机上传文件）。
+- **工具箱**：通过已授权的 ADB 截图、浏览和传输 `/sdcard` 文件（单文件上限 128 MiB，上传不覆盖同名文件）、查看实时日志、管理应用。日志按缓冲区、最低级别和关键词筛选，保留最近 400 行，清空只影响本页，导出仅包含筛选结果。
+- **应用管理**：可查看包名、版本、大小和安装时间，安装 APK。对用户应用可启用、停用、清空数据或卸载，操作前核对包名与投影仪 IP。系统应用和本项目应用在详情页只读。实现见 `AdbTool.kt`、`ADBTools.swift`。
+- **高级设置**：连接远程助手后调节光机亮度、推送 APK、[重置安装数量限制](install-limit.md)。入口见 `RemotePadActivity` 和 `RemotePadView`。
+- **外观**：应用设置可选择跟随系统、浅色或深色，见 `Appearance.kt` 和 `JMGOControlApp.swift`。
 
 - **遥控与画面**：在方向键、触控板、鼠标间切换，支持全屏遥控、画中画和状态刷新。详见[操作和真机验收](remote-preview.md)。
 - **投影仪首页**：`server` 的 `home/MainActivity` 显示存储空间与助手开关状态，按屏幕宽度排列可用遥控器聚焦的管理卡片。
@@ -57,7 +55,7 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 | `JMGOControl-x.y.z-server.apk` | **投影仪**（本机管理 + 远程助手） | 声明系统级权限；在投影仪上与平台证书匹配 → 授予 INSTALL_PACKAGES、截屏、注入按键等 |
 | `JMGOControl-x.y.z-client.apk` | **手机**（客户端） | 不含系统级权限声明；普通 App |
 
-> 两者同签名，沿用原 applicationId，方便分别覆盖升级。两份 APK 在同一设备上会互相覆盖。
+> 从 0.12.0 起，`client` 保留 `com.gujiangjiang.jmgocontrol`，`server` 使用 `com.gujiangjiang.jmgocontrol.server`（见 `app/app/build.gradle`），两者可共存。新服务端不会覆盖旧包或迁移偏好。升级前关闭旧版远程助手，避免端口冲突，再打开青蓝色图标的新版管家，重新设置并配对。
 
 ### 2.2 安装
 
@@ -65,8 +63,8 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 2. 投影仪：U 盘拷贝后用文件管理器安装（或 `adb install -r JMGOControl-x.y.z-server.apk`）；
 3. 手机：直接安装 `client` 变体；
 4. 在手机端搜索设备或输入投影仪 IP；
-5. 如需工具箱扩展功能，投影仪端进入 应用设置 → 开启「远程助手服务」，记下 PIN；
-6. 手机端点「工具箱 → 连接远程助手」，用数字键盘输入 6 位 PIN。切换到其他投影仪或删除当前设备后需重新输入。
+5. 如需高级设置，投影仪端进入 应用设置 → 开启「远程助手服务」，记下 PIN；
+6. 手机端点「更多 → 高级设置 → 连接远程助手」，用数字键盘输入 6 位 PIN。切换到其他投影仪或删除当前设备后需重新输入。
 
 ### 2.3 权限说明
 
@@ -121,18 +119,15 @@ v0.2.5 修复了另一个真正导致“能发现、能收 sysconfig、但所有
 一键3D/对焦± 的枚举值（不能直接用 Android keycode，见 remote-control.md §4）。
 若仍无反应：确认右上角显示目标设备，且投影仪已开机并与手机处于同一局域网。
 
-**Q2：工具箱提示连不上远程助手？**
-遥控面板**不需要**在投影仪安装任何应用（直接使用官方预装遥控服务，与坚果官方
-遥控器相同）。但工具箱的亮度 / APK 推送 / 文件管理 / 重置安装限制属于扩展能力，
-官方协议中并不存在，必须在投影仪上运行本应用（`server`）并开启
-「远程助手服务」后才能使用。投影仪端的 PIN 可以在 应用设置 → 远程助手服务 中查看。
+**Q2：工具箱和高级设置分别需要什么权限？**
+基本遥控使用预装服务。工具箱需要在投影仪上授权网络调试，详见[连接说明](remote-preview.md)。高级设置需要在投影仪安装 `server` 并开启「应用设置 → 远程助手服务」，配对时输入该页显示的 PIN。
 
 **Q3：连接流程是什么样的？**
 点「连接设备」可从「已保存的投影仪」「自动搜索」「手动连接」选择。无保存记录时自动搜索 9 秒，有记录时点「开始搜索」再扫描。iOS 左滑删除，Android 长按确认删除，删至空列表会重新搜索。连接成功后首页显示型号，列表显示 `IP（型号）`。
 
 双端 `AnymoteClient.probe` 从 `sysconfig.product_model` 读取型号，`RemoteDiscovery.identify` 向目标 IP 单播查询厂商 SN（[协议字段](remote-control.md#2-设备发现udp-9101)）。搜索结果或手动 IP 连接成功后，`AppPrefs.remember` / `RemoteSession.swift` 以相同 SN 更新地址；无有效 SN 时只能按 IP 保存。单播未获应答时，可从搜索结果连接以补充 SN。旧版本仅保存 IP 和名称，首次需在设备地址仍有效时重连才能补齐身份。
 
-实现见 `home/MainActivity.render`、`remote/connect/RemoteConnectActivity` 和 `remote/protocol/AnymoteClient.test`。两端沿用 [Apple TV 遥控器的设备选择流程](https://support.apple.com/zh-cn/108778)，iOS 26 的原生弹窗和本地网络权限见 [iOS 说明](../ios/App/README.md)。工具箱亮度指令取自 `shared/spec/commands.json` 的 `LUMINANCE`，Android 端使用 `HolatekCmd`，可用 `python3 tools/verify_shared_spec.py` 校验。
+实现见 `home/MainActivity.render`、`remote/connect/RemoteConnectActivity` 和 `remote/protocol/AnymoteClient.test`。两端沿用 [Apple TV 遥控器的设备选择流程](https://support.apple.com/zh-cn/108778)，iOS 26 的原生弹窗和本地网络权限见 [iOS 说明](../ios/App/README.md)。高级设置亮度指令取自 `shared/spec/commands.json` 的 `LUMINANCE`，Android 端使用 `HolatekCmd`，可用 `python3 tools/verify_shared_spec.py` 校验。
 
 **Q4：界面语言？**
 应用设置 → 通用 → 语言，可选 跟随系统 / 简体中文 / English。

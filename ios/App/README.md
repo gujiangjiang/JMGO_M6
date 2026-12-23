@@ -12,10 +12,11 @@ iOS 端「坚果遥控」App，针对 **JMGO M6** 的**手机遥控端**移植�
 | [画面同步](../../docs/remote-preview.md) | ✅ | ADB 直连 H.264 流畅模式，暂停、全屏、截图原图保存到「坚果遥控器」相册（需完全访问照片） |
 | 设备状态 | ✅ | ADB 直连，刷新失败时保留上次读数 |
 | 自动发现 + 手动连接（UDP 9101） | ✅ | 已保存列表、SN 更新地址、左滑删除 |
-| 工具箱（ADB + Agent HTTP 9399） | ✅ | 亮度/截屏/推送安装/重置安装限制/文件浏览与传输 |
+| 工具箱（ADB） | ✅ | 截屏、文件传输、实时日志、应用管理 |
+| 高级设置（Agent HTTP 9399） | ✅ | 亮度、推送安装、重置安装限制 |
 | 投影仪本机设置（替代原生设置） | ❌ | 依赖 Android 系统服务 `HolatekOSManager`，iOS 无法访问 |
 
-iOS 版是 Android **client**的移植。工具箱截图通过 ADB 获取，其他扩展功能按需连接投影仪端 Agent 服务。
+iOS 版是 Android **client**的移植。`ToolboxView` 使用 ADB，`AdvancedSettingsView` 按需连接投影仪端远程助手。
 
 ## 目录结构
 
@@ -42,7 +43,7 @@ ios/
 2. `project.yml` 已配置本地 `JmgoRemoteCore` 包、`Info.plist` 和亮度控制所需的 `shared/spec/commands.json`。在 Signing & Capabilities 中选择开发团队并按需修改 Bundle ID。
 3. 真机 UDP 广播发现需要 Apple 批准的 Multicast Networking 权限，并在签名配置中启用 `com.apple.developer.networking.multicast`。没有此权限时，可在允许本地网络访问后输入投影仪 IP 直连。
 
-`Views/HomeView.swift` 连接成功后直接显示 `RemotePadView`，点顶栏中间的设备名可重新选择，右上角「更多」提供工具箱、设备状态和刷新。`Views/ConnectView.swift` 搜索 9 秒后停止，保留上次设备和手动连接。画面同步、全屏防误触和系统画中画的操作与验收见[画面同步](../../docs/remote-preview.md)。
+`Views/HomeView.swift` 连接成功后直接显示 `RemotePadView`，点顶栏中间的设备名可重新选择，右上角「更多」提供工具箱、高级设置、设备状态和刷新。`Views/ConnectView.swift` 搜索 9 秒后停止，保留上次设备和手动连接。画面同步、全屏防误触和系统画中画的操作与验收见[画面同步](../../docs/remote-preview.md)。
 
 ## iOS 26 液态玻璃
 
