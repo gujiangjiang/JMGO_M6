@@ -22,7 +22,19 @@ internal class ProjectorCard(context: Context, model: TextView, status: TextView
             info.addView(label)
         }
         side.addView(info, LayoutParams(-1, 0, 2f))
-        val button = Button(context).apply {
+        val density = resources.displayMetrics.density
+        val button = com.google.android.material.button.MaterialButton(context).apply {
+            cornerRadius = (24 * density).toInt()
+            insetTop = 0; insetBottom = 0
+            setIconResource(R.drawable.pad_live)
+            iconSize = (18 * density).toInt()
+            iconPadding = (4 * density).toInt()
+            iconGravity = com.google.android.material.button.MaterialButton.ICON_GRAVITY_TEXT_START
+            iconTint = android.content.res.ColorStateList.valueOf(context.getColor(R.color.teal))
+            setTextColor(context.getColor(R.color.teal))
+            backgroundTintList = android.content.res.ColorStateList.valueOf(context.getColor(R.color.teal_container))
+            maxLines = 1
+            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 10, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
             setText(R.string.live_title)
             textSize = 14f
             isAllCaps = false
@@ -30,8 +42,8 @@ internal class ProjectorCard(context: Context, model: TextView, status: TextView
             setOnClickListener { start() }
         }
         val inset = (6 * resources.displayMetrics.density).toInt()
-        side.addView(button, LayoutParams(-1, 0, 1f).apply { setMargins(inset, 0, inset, inset) })
-        addView(side, LayoutParams(0, -1, 1f))
+        side.addView(button, LayoutParams(-1, (48 * density).toInt()).apply { setMargins(0, 0, inset * 2, inset * 2) })
+        addView(side, LayoutParams(0, -1, 1.3f))
     }
 }
 

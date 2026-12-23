@@ -1,5 +1,6 @@
 package com.gujiangjiang.jmgocontrol.remote.pad
 
+import com.google.android.material.tabs.TabLayout
 import android.content.Intent
 import android.app.PictureInPictureParams
 import android.content.pm.PackageManager
@@ -155,15 +156,28 @@ class RemotePadActivity : BaseActivity() {
         bindDpad()
         val modes = b.modes.root
         val store = getPreferences(MODE_PRIVATE)
-        modes.setOnCheckedChangeListener { _, id ->
-            mouse = id == R.id.mouse
-            val arrows = id == R.id.directions
+        fun selectMode(index: Int) {
+            mouse = index == 2
+            val arrows = index == 0
             b.dpad.visibility = if (arrows) View.VISIBLE else View.GONE
             b.touchpad.visibility = if (arrows) View.GONE else View.VISIBLE
-            b.gestureHint.setText(if (mouse) R.string.pad_mouse_hint else R.string.pad_touchpad_hint)
-            store.edit().putInt("mode", if (mouse) 2 else if (arrows) 0 else 1).apply()
+            b.gestureHint.apply {
+                gravity = android.view.Gravity.CENTER
+                compoundDrawablePadding = (10 * resources.displayMetrics.density).toInt()
+                setCompoundDrawablesWithIntrinsicBounds(0, if (mouse) R.drawable.pad_mouse else R.drawable.pad_touch, 0, 0)
+                setText(if (mouse) R.string.pad_mouse_hint else R.string.pad_touchpad_hint)
+            }
+            store.edit().putInt("mode", index).apply()
         }
-        modes.check(when (store.getInt("mode", 0)) { 1 -> R.id.swipe; 2 -> R.id.mouse; else -> R.id.directions })
+        modes.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) = selectMode(tab.position)
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        })
+        for (label in listOf(R.string.pad_directions, R.string.pad_touch, R.string.pad_mouse)) {
+            modes.addTab(modes.newTab().setText(label), false)
+        }
+        modes.getTabAt(store.getInt("mode", 0).coerceIn(0, 2))?.select()
         bindTouchpad()
         buildKeyRows()
         updateFocusButtons()
@@ -340,29 +354,29 @@ class RemotePadActivity : BaseActivity() {
     private fun buildKeyRows() {
         val rows = listOf(
             listOf(
-                KeyDef(R.drawable.ic_arrow_big, getString(R.string.key_back), 180f) { sendKey(4) },
-                KeyDef(R.drawable.ic_home, getString(R.string.key_home)) { sendKey(3) },
-                KeyDef(R.drawable.ic_menu, getString(R.string.key_menu)) { sendKey(82) }
+                KeyDef(R.drawable.pad_back, getString(R.string.key_back)) { sendKey(4) },
+                KeyDef(R.drawable.pad_home, getString(R.string.key_home)) { sendKey(3) },
+                KeyDef(R.drawable.pad_menu, getString(R.string.key_menu)) { sendKey(82) }
             ),
             listOf(
-                KeyDef(R.drawable.ic_vol_down, getString(R.string.key_vol_down)) { sendKey(25) },
-                KeyDef(R.drawable.ic_mute, getString(R.string.key_mute)) { sendKey(KEYCODE_VOLUME_MUTE) },
-                KeyDef(R.drawable.ic_vol_up, getString(R.string.key_vol_up)) { sendKey(24) }
+                KeyDef(R.drawable.pad_vol_down, getString(R.string.key_vol_down)) { sendKey(25) },
+                KeyDef(R.drawable.pad_mute, getString(R.string.key_mute)) { sendKey(KEYCODE_VOLUME_MUTE) },
+                KeyDef(R.drawable.pad_vol_up, getString(R.string.key_vol_up)) { sendKey(24) }
             ),
             listOf(
-                KeyDef(R.drawable.ic_keyboard, getString(R.string.key_keyboard)) { showTextDialog() },
-                KeyDef(R.drawable.ic_app_logo, getString(R.string.key_jmgo)) { sendKey(KEYCODE_JIANGUO) },
-                KeyDef(R.drawable.ic_cast, getString(R.string.key_onekey3d)) { sendKey(KEYCODE_ONEKEY3D) }
+                KeyDef(R.drawable.pad_keyboard, getString(R.string.key_keyboard)) { showTextDialog() },
+                KeyDef(R.drawable.pad_display, getString(R.string.key_jmgo)) { sendKey(KEYCODE_JIANGUO) },
+                KeyDef(R.drawable.pad_cube, getString(R.string.key_onekey3d)) { sendKey(KEYCODE_ONEKEY3D) }
             ),
             listOf(
-                KeyDef(R.drawable.ic_focus_minus, getString(R.string.key_focus_minus), isFocusKey = true) {
+                KeyDef(R.drawable.pad_focus_minus, getString(R.string.key_focus_minus), isFocusKey = true) {
                     sendKey(KEYCODE_FOCUS_LEFT)
                 },
-                KeyDef(R.drawable.ic_focus_plus, getString(R.string.key_focus_plus), isFocusKey = true) {
+                KeyDef(R.drawable.pad_focus_plus, getString(R.string.key_focus_plus), isFocusKey = true) {
                     sendKey(KEYCODE_FOCUS_RIGHT)
                 },
-                KeyDef(R.drawable.ic_general, getString(R.string.key_settings)) { sendKey(KEYCODE_SETTINGS) },
-                KeyDef(R.drawable.ic_power, getString(R.string.key_power)) { sendKey(26) }
+                KeyDef(R.drawable.pad_general, getString(R.string.key_settings)) { sendKey(KEYCODE_SETTINGS) },
+                KeyDef(R.drawable.pad_power, getString(R.string.key_power)) { sendKey(26) }
             )
         )
         val margin = (3 * resources.displayMetrics.density).toInt()
@@ -386,8 +400,8 @@ class RemotePadActivity : BaseActivity() {
                 if (def.isFocusKey) focusKeyViews.add(item)
                 item.root.setOnClickListener { def.action() }
                 when (def.icon) {
-                    R.drawable.ic_vol_up, R.drawable.ic_vol_down -> bindHold(item.root)
-                    R.drawable.ic_home -> bindHold(item.root, home = true)
+                    R.drawable.pad_vol_up, R.drawable.pad_vol_down -> bindHold(item.root)
+                    R.drawable.pad_home -> bindHold(item.root, home = true)
                 }
                 row.addView(item.root)
             }

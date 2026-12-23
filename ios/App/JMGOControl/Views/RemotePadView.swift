@@ -111,7 +111,7 @@ struct RemotePadView: View {
                 .strokeBorder(Color.white.opacity(0.25), lineWidth: 0.6))
             .overlay(
                 VStack(spacing: 4) {
-                    Image(systemName: mode == 2 ? "cursorarrow" : "hand.draw").font(.title3)
+                    Image(mode == 2 ? "pad_mouse" : "pad_touch").resizable().frame(width: 28, height: 28)
                     Text(mode == 2 ? "滑动移动指针 · 轻点左键" : "滑动方向 · 轻点确定").font(Design.caption).foregroundStyle(.secondary)
                 }
             )
@@ -160,19 +160,19 @@ struct RemotePadView: View {
     private var keypadGrid: some View {
         // 三行：导航 / 音量 / 功能
         VStack(spacing: Design.padSmall) {
-            row([KeyDef(icon: "keyboard", title: "输入", keycode: nil) { showTextInput = true },
-                 KeyDef(icon: "display", title: "坚果键", keycode: Keycode.jianguo),
-                 KeyDef(icon: "cube", title: "一键3D", keycode: Keycode.onekey3d)])
-            row([KeyDef(icon: "minus.magnifyingglass", title: "对焦-", keycode: Keycode.focusLeft, focusKey: true),
-                 KeyDef(icon: "plus.magnifyingglass", title: "对焦+", keycode: Keycode.focusRight, focusKey: true),
-                 KeyDef(icon: "gearshape", title: "设置", keycode: Keycode.settings),
-                 KeyDef(icon: "power", title: "电源", keycode: Keycode.power)])
-            row([KeyDef(icon: "arrow.uturn.backward", title: "返回", keycode: Keycode.back),
-                 KeyDef(icon: "house", title: "主页", keycode: Keycode.home),
-                 KeyDef(icon: "line.3.horizontal", title: "菜单", keycode: Keycode.menu)])
-            row([KeyDef(icon: "speaker.wave.1", title: "音量-", keycode: Keycode.volumeDown),
-                 KeyDef(icon: "speaker.slash", title: "静音", keycode: Keycode.volumeMute),
-                 KeyDef(icon: "speaker.wave.3", title: "音量+", keycode: Keycode.volumeUp)])
+            row([KeyDef(icon: "pad_keyboard", title: "输入", keycode: nil) { showTextInput = true },
+                 KeyDef(icon: "pad_display", title: "坚果键", keycode: Keycode.jianguo),
+                 KeyDef(icon: "pad_cube", title: "一键3D", keycode: Keycode.onekey3d)])
+            row([KeyDef(icon: "pad_focus_minus", title: "对焦-", keycode: Keycode.focusLeft, focusKey: true),
+                 KeyDef(icon: "pad_focus_plus", title: "对焦+", keycode: Keycode.focusRight, focusKey: true),
+                 KeyDef(icon: "pad_general", title: "设置", keycode: Keycode.settings),
+                 KeyDef(icon: "pad_power", title: "电源", keycode: Keycode.power)])
+            row([KeyDef(icon: "pad_back", title: "返回", keycode: Keycode.back),
+                 KeyDef(icon: "pad_home", title: "主页", keycode: Keycode.home),
+                 KeyDef(icon: "pad_menu", title: "菜单", keycode: Keycode.menu)])
+            row([KeyDef(icon: "pad_vol_down", title: "音量-", keycode: Keycode.volumeDown),
+                 KeyDef(icon: "pad_mute", title: "静音", keycode: Keycode.volumeMute),
+                 KeyDef(icon: "pad_vol_up", title: "音量+", keycode: Keycode.volumeUp)])
         }
     }
 
@@ -207,7 +207,7 @@ struct RemotePadView: View {
             else if let code = def.keycode { sendKey(code) }
         } label: {
             VStack(spacing: 6) {
-                Image(systemName: def.icon).font(.system(size: 24, weight: .medium))
+                Image(def.icon).resizable().frame(width: 24, height: 24)
                 Text(def.title).font(Design.caption)
             }
             .frame(maxWidth: .infinity)
