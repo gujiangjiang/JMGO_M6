@@ -19,7 +19,7 @@ import com.gujiangjiang.jmgocontrol.remote.agent.AgentClient
 import com.gujiangjiang.jmgocontrol.remote.session.RemoteSession
 import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
 import com.gujiangjiang.jmgocontrol.threading.onUi
-import java.io.File
+import com.gujiangjiang.jmgocontrol.remote.ScreenshotAlbum
 import java.net.URLEncoder
 
 class RemoteToolboxActivity : BaseActivity() {
@@ -30,6 +30,7 @@ class RemoteToolboxActivity : BaseActivity() {
     private var maxBright = 100
     private var floorBright = 8
     private var pinAsked = false
+    private val album = ScreenshotAlbum(this, ::doScreenshot)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,7 +51,7 @@ class RemoteToolboxActivity : BaseActivity() {
         b.rowFiles.visibility = View.GONE
         b.rowPkgReset.visibility = View.GONE
 
-        b.rowShot.setOnClickListener { doScreenshot() }
+        b.rowShot.setOnClickListener { album.requestCapture() }
         b.rowInstall.setOnClickListener { pickApk() }
         b.rowPkgReset.setOnClickListener { confirmPkgReset() }
         b.rowFiles.setOnClickListener { openFiles() }
@@ -206,12 +207,10 @@ class RemoteToolboxActivity : BaseActivity() {
                 status(getString(R.string.live_connect_error))
                 return@Thread
             }
-            val dir = getExternalFilesDir("screenshots") ?: filesDir
-            val f = File(dir, "shot-" + System.currentTimeMillis() + ".png")
-            f.writeBytes(bytes)
             val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            val saved = bmp != null && album.save(bytes)
             onUi(this) {
-                status(getString(R.string.tb_shot_saved, f.absolutePath))
+                status(getString(if (saved) R.string.live_saved else R.string.live_failed))
                 if (bmp != null) {
                     val iv = ImageView(this)
                     iv.setImageBitmap(bmp)

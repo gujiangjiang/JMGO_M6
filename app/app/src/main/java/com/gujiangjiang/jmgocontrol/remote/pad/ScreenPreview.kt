@@ -8,7 +8,7 @@ import android.view.Surface
 import android.view.TextureView
 import android.view.Gravity
 import android.widget.*
-import androidx.activity.result.contract.ActivityResultContracts
+import com.gujiangjiang.jmgocontrol.remote.ScreenshotAlbum
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
@@ -23,7 +23,6 @@ class PreviewState : ViewModel() {
     var direct = false
     var original = false
     var playing = false
-    var png: ByteArray? = null
 }
 
 /** 每个面板只用一个取帧线程；暂停或更换来源后丢弃迟到的帧。 */
@@ -47,21 +46,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     private var playing by state::playing
     @Volatile private var revision = 0
     private val tick = Runnable { fetch(false) }
-    private var png by state::png
-    private val save = host.registerForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
-        val bytes = png
-        png = null
-        shot.isEnabled = true
-        if (uri != null && bytes == null) Toast.makeText(host, R.string.live_failed, Toast.LENGTH_SHORT).show()
-        if (uri != null && bytes != null) worker.execute {
-            val success = runCatching {
-                checkNotNull(host.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
-            }.isSuccess
-            host.runOnUiThread {
-                Toast.makeText(host, if (success) R.string.live_saved else R.string.live_failed, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
+    private val album = ScreenshotAlbum(host) { fetch(true) }
 
     init {
         orientation = VERTICAL
@@ -88,7 +73,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         addView(panel, LayoutParams(LayoutParams.MATCH_PARENT, (164 * resources.displayMetrics.density).toInt()))
         addView(note)
         pause = buttons.key(R.string.live_pause) { play(!playing) }
-        shot = buttons.key(R.string.live_shot) { fetch(true) }
+        shot = buttons.key(R.string.live_shot) { album.requestCapture() }
         buttons.key(R.string.live_full) { expand() }
         addView(buttons)
         updateControls()
@@ -231,6 +216,8 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
                 options.inSampleSize = 1
                 BitmapFactory.decodeByteArray(it, 0, it.size, options)
             }
+            if (id != revision) return@execute
+            val saved = bitmap != null && bytes != null && album.save(bytes)
             host.runOnUiThread {
                 if (id != revision) return@runOnUiThread
                 pause.isEnabled = true
@@ -243,11 +230,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
                     note.setText(R.string.live_adb)
                     image.setImageBitmap(bitmap)
                     expanded?.setImageBitmap(bitmap)
-                    if (full) {
-                        png = bytes
-                        shot.isEnabled = false
-                        save.launch("JMGO-${System.currentTimeMillis()}.png")
-                    }
+                    Toast.makeText(host, if (saved) R.string.live_saved else R.string.live_failed, Toast.LENGTH_SHORT).show()
                     if (playing) postDelayed(tick, 200L) else disconnect()
                 }
             }
@@ -283,7 +266,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         revision++
         removeCallbacks(tick)
         pause.isEnabled = true
-        shot.isEnabled = png == null
+        shot.isEnabled = true
     }
     override fun onDestroy(owner: LifecycleOwner) {
         dialog?.dismiss()

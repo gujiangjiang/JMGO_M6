@@ -14,7 +14,8 @@
     <string name="live_shot">Capture</string>
     <string name="live_full">Expand</string>
     <string name="live_error">Check connection and screen capture permission</string>
-    <string name="live_saved">Original saved</string>
+    <string name="live_saved">Screenshot saved to the 坚果遥控器 album</string>
+    <string name="shot_permission">Allow storage access in Settings to save screenshots</string>
     <string name="live_failed">Save failed</string>
     <string name="pad_directions">D-pad</string>
     <string name="pad_touch">Swipe</string>
