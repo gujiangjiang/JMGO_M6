@@ -27,10 +27,9 @@ internal class DirectAdb(private val ip: String) : Closeable {
 
     override fun close() { runCatching { socket.close() } }
 
-    fun screenshot() = request(CAPTURE).also {
+    fun screenshot() = request(CAPTURE, timeout = 60).also {
         check(it.size >= 8 && it.copyOf(8).contentEquals(byteArrayOf(-119,80,78,71,13,10,26,10)))
-    }
-    fun statistics() = request(STATUS).toString(Charsets.UTF_8)
+    }    fun statistics() = request(STATUS).toString(Charsets.UTF_8)
 
     private fun connect() {
         socket.tcpNoDelay = true

@@ -53,7 +53,7 @@ public final class DirectADB: @unchecked Sendable {
         if fd >= 0 { shutdown(fd, SHUT_RDWR) }
     }
 
-    public func screenshot() async throws -> Data { try await request(Self.capture) }
+    public func screenshot() async throws -> Data { try await request(Self.capture, timeout: 60) }
     public func statistics() async throws -> String { String(decoding: try await request(Self.status), as: UTF8.self) }
     public func displaySize() async throws -> ProjectorDisplay? {
         let report = try await request("exec:dumpsys window displays | grep -m 1 'cur=' || echo unknown")

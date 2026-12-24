@@ -26,7 +26,9 @@ class AdbAppsActivity : ToolPage() {
     private var details = emptyMap<String, Pair<String, String?>>()
     private lateinit var list: ListView
     private lateinit var category: Spinner
+    private lateinit var loading: android.widget.ProgressBar
     private var busy = false
+    private var pendingList = false
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) confirmInstall(uri)
     }
@@ -45,6 +47,13 @@ class AdbAppsActivity : ToolPage() {
         })
         controls.addView(Button(this).apply { setText(R.string.fs_refresh); setOnClickListener { load() } })
         page.addView(controls)
+        loading = android.widget.ProgressBar(this).apply {
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = (10 * resources.displayMetrics.density).toInt()
+            }
+        }
+        page.addView(loading)
         list = ListView(this)
         page.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
         category.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -122,12 +131,19 @@ class AdbAppsActivity : ToolPage() {
     private fun <T> request(work: (DirectAdb) -> T, done: (T) -> Unit) {
         if (busy) return
         busy = true
-        status.setText(R.string.tb_working)
+        if (pendingList) {
+            // 列表首次加载：显示进度条而非状态文字
+            loading.visibility = View.VISIBLE
+            pendingList = false
+        } else {
+            status.setText(R.string.tb_working)
+        }
         val ip = session.ip
         Thread {
             val result = runCatching { DirectAdb(ip).use { work(it) } }
             onUi(this) {
                 busy = false
+                loading.visibility = View.GONE
                 status.text = ""
                 result.onSuccess(done).onFailure {
                     status.setText(if (it is IllegalArgumentException) R.string.adb_size_error else R.string.adb_error)
@@ -136,10 +152,13 @@ class AdbAppsActivity : ToolPage() {
         }.start()
     }
 
-    private fun load() = request({ AdbTool.packages(it) }) {
-        apps = it
-        render()
-        fetchDetails()
+    private fun load() {
+        pendingList = true
+        request({ AdbTool.packages(it) }) {
+            apps = it
+            render()
+            fetchDetails()
+        }
     }
 
     /** 尝试从投影仪助手取名称与图标（不阻塞列表；无 PIN 或助手不在线时静默退回包名显示）。 */
@@ -165,26 +184,83 @@ class AdbAppsActivity : ToolPage() {
     }
 
     private fun show(app: AdbTool.App, report: String) {
+        val density = resources.displayMetrics.density
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val fields = report.lines().map { it.trim() }
         val labels = mapOf("versionName" to R.string.adb_version, "firstInstallTime" to R.string.adb_first,
             "lastUpdateTime" to R.string.adb_updated)
         val size = fields.filter { it.startsWith("bytes=") }.sumOf { it.substringAfter('=').toLongOrNull() ?: 0L }
         val (label, iconB64) = details[app.id] ?: (app.id to null)
-        box.addView(TextView(this).apply {
-            val pad = (resources.displayMetrics.density * 18).toInt()
-            setPadding(pad, pad, pad, pad); setTextIsSelectable(true)
-            text = buildString {
-                appendLine("${getString(R.string.adb_package)}: ${app.id}")
-                if (label != app.id) appendLine("${getString(R.string.adb_name)}: $label")
-                for ((key, l) in labels) {
-                    val value = fields.firstOrNull { it.startsWith("$key=") }?.substringAfter('=') ?: "—"
-                    appendLine("${getString(l)}: $value")
-                }
-                appendLine(getString(R.string.adb_size) + ": " + if (size > 0) Formatter.formatFileSize(this@AdbAppsActivity, size) else "—")
-                if (app.protected) append(getString(R.string.adb_protected))
+
+        // 头部：应用图标 + 名称
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding((18 * density).toInt(), (16 * density).toInt(), (18 * density).toInt(), (6 * density).toInt())
+        }
+        val headerIcon = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams((44 * density).toInt(), (44 * density).toInt())
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            clipToOutline = true
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            setBackgroundResource(R.drawable.bg_icon_circle)
+            setPadding((6 * density).toInt(), (6 * density).toInt(), (6 * density).toInt(), (6 * density).toInt())
+        }
+        val bmp = iconB64?.let {
+            runCatching { BitmapFactory.decodeByteArray(Base64.decode(it, Base64.NO_WRAP), 0, 0) }.getOrNull()
+        }
+        headerIcon.setImageBitmap(bmp)
+        if (bmp == null) headerIcon.setImageResource(R.drawable.ic_apps)
+        header.addView(headerIcon)
+        header.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = (14 * density).toInt()
             }
+            addView(TextView(this@AdbAppsActivity).apply {
+                text = label; setTextColor(getColor(R.color.text_primary))
+                textSize = 17f; typeface = android.graphics.Typeface.DEFAULT_BOLD
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            addView(TextView(this@AdbAppsActivity).apply {
+                text = app.id; setTextColor(getColor(R.color.text_secondary)); textSize = 12f
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, (2 * density).toInt(), 0, 0)
+            })
         })
+        box.addView(header)
+
+        // 信息行
+        fun infoRow(title: String, value: String) {
+            if (value.isEmpty()) return
+            val row = LinearLayout(this).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding((18 * density).toInt(), (7 * density).toInt(), (18 * density).toInt(), (7 * density).toInt())
+            }
+            row.addView(TextView(this).apply {
+                text = title; setTextColor(getColor(R.color.text_secondary)); textSize = 13f
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            row.addView(TextView(this).apply {
+                text = value; setTextColor(getColor(R.color.text_primary)); textSize = 13f
+                textIsSelectable = true
+            })
+            box.addView(row)
+        }
+        if (label != app.id) infoRow(getString(R.string.adb_name), label)
+        infoRow(getString(R.string.adb_package), app.id)
+        for ((key, l) in labels) {
+            infoRow(getString(l), fields.firstOrNull { it.startsWith("$key=") }?.substringAfter('=') ?: "—")
+        }
+        infoRow(getString(R.string.adb_size), if (size > 0) Formatter.formatFileSize(this, size) else "—")
+        if (app.protected) {
+            box.addView(TextView(this).apply {
+                text = getString(R.string.adb_protected)
+                setTextColor(getColor(R.color.text_tertiary)); textSize = 12f
+                setPadding((18 * density).toInt(), (8 * density).toInt(), (18 * density).toInt(), (4 * density).toInt())
+            })
+        }
+
         val dialog = AlertDialog.Builder(this).setTitle(R.string.adb_apps)
             .setView(ScrollView(this).apply { addView(box) }).setNegativeButton(R.string.about_done, null).create()
         fun button(label: Int, action: AdbTool.Action) {

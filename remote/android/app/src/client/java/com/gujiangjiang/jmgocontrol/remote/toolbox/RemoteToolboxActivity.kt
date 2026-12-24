@@ -1,9 +1,13 @@
 package com.gujiangjiang.jmgocontrol.remote.toolbox
 
+import android.app.ProgressDialog
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.view.View
 import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
@@ -21,6 +25,7 @@ class RemoteToolboxActivity : BaseActivity() {
     private lateinit var prefs: AppPrefs
     private lateinit var session: RemoteSession
     private val album = ScreenshotAlbum(this, ::doScreenshot)
+    private var captureDialog: ProgressDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,29 +71,68 @@ class RemoteToolboxActivity : BaseActivity() {
         onUi(this) { b.tbStatus.text = s }
     }
 
+    /** 截图：显示进度弹窗，后台取图后展示美化预览。 */
     private fun doScreenshot() {
+        if (captureDialog != null) return
         status(getString(R.string.tb_shot_working))
+        val dialog = ProgressDialog(this).apply {
+            setMessage(getString(R.string.tb_shot_working))
+            setIndeterminate(true)
+            setCancelable(true)
+            setOnCancelListener { }
+            show()
+        }
+        captureDialog = dialog
         Thread {
             val bytes = runCatching { DirectAdb(session.ip).use { it.screenshot() } }.getOrNull()
-            if (bytes == null) {
-                status(getString(R.string.live_connect_error))
-                return@Thread
-            }
-            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            val saved = bmp != null && album.save(bytes)
             onUi(this) {
-                status(getString(if (saved) R.string.live_saved else R.string.live_failed))
-                if (bmp != null) {
-                    val iv = ImageView(this)
-                    iv.setImageBitmap(bmp)
-                    AlertDialog.Builder(this)
-                        .setTitle(R.string.tb_shot_preview)
-                        .setView(iv)
-                        .setPositiveButton(R.string.dialog_ok, null)
-                        .show()
+                captureDialog?.dismiss(); captureDialog = null
+                if (bytes == null) {
+                    status(getString(R.string.live_connect_error))
+                    return@onUi
                 }
+                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                val saved = bmp != null && album.save(bytes)
+                status(getString(if (saved) R.string.live_saved else R.string.live_failed))
+                if (bmp != null) showPreview(bmp)
             }
         }.apply { isDaemon = true }.start()
+    }
+
+    /** 美化预览：自适应缩放 + 圆角 + 背景卡片。 */
+    private fun showPreview(bmp: android.graphics.Bitmap) {
+        val density = resources.displayMetrics.density
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt(), (8 * density).toInt())
+        }
+        val maxW = (280 * density).toInt()
+        val scale = minOf(1f, maxW.toFloat() / bmp.width)
+        val w = (bmp.width * scale).toInt().coerceAtLeast(1)
+        val h = (bmp.height * scale).toInt().coerceAtLeast(1)
+        val preview = android.graphics.Bitmap.createScaledBitmap(bmp, w, h, true)
+        val iv = ImageView(this).apply {
+            setImageBitmap(preview)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            clipToOutline = true
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            setBackgroundResource(R.drawable.bg_entry)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        box.addView(iv)
+        box.addView(TextView(this).apply {
+            text = getString(R.string.tb_shot_preview)
+            setTextColor(getColor(R.color.text_primary))
+            textSize = 14f
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, (8 * density).toInt(), 0, 0)
+        })
+        AlertDialog.Builder(this)
+            .setView(box)
+            .setPositiveButton(R.string.about_done, null)
+            .show()
     }
 
     companion object {
