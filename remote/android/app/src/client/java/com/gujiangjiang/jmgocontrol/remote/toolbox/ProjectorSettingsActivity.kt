@@ -1,7 +1,9 @@
 package com.gujiangjiang.jmgocontrol.remote.toolbox
 
 import android.os.Bundle
-import android.widget.*
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
@@ -11,6 +13,7 @@ import com.gujiangjiang.jmgocontrol.remote.adb.AdbTool
 import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
 import com.gujiangjiang.jmgocontrol.remote.session.RemoteSession
 import com.gujiangjiang.jmgocontrol.threading.onUi
+import com.gujiangjiang.jmgocontrol.ui.RowBuilder
 
 class ProjectorSettingsActivity : BaseActivity() {
     private lateinit var ip: String
@@ -26,21 +29,27 @@ class ProjectorSettingsActivity : BaseActivity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val pad = (16 * resources.displayMetrics.density).toInt()
         root.setPadding(pad, pad, pad, pad)
-        root.addView(TextView(this).apply { text = getString(R.string.m6_controls) + " · " + ip; textSize = 18f })
-        status = TextView(this)
+        root.addView(TextView(this).apply {
+            text = getString(R.string.m6_controls) + " · " + ip
+            setTextColor(getColor(R.color.text_primary))
+            textSize = 22f; typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setPadding(0, 0, 0, (4 * resources.displayMetrics.density).toInt())
+        })
+        status = TextView(this).apply {
+            setTextColor(getColor(R.color.text_secondary)); textSize = 12f
+            setPadding(0, 0, 0, (8 * resources.displayMetrics.density).toInt())
+        }
         root.addView(status)
         rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(ScrollView(this).apply { addView(rows) })
+        root.addView(android.widget.ScrollView(this).apply { addView(rows) })
         setContentView(root)
         render(); request()
     }
 
-    /**
-     * 单个 ADB 连接内完成「写入 + 按需回读」，避免每次修改都重开连接与全量读取：
+    /** 单个 ADB 连接内完成「写入 + 按需回读」，避免每次修改都重开连接与全量读取：
      * - 写设置项后只回读 settings（不再顺带读取自启动列表，后者依赖慢速 dumpsys）；
      * - 切换自启动项后只回读自启动列表；
-     * - 打开页面不读任何状态。
-     */
+     * - 打开页面不读任何状态。 */
     private fun request(refreshSettings: Boolean = true, refreshBoot: Boolean = false, action: (DirectAdb) -> Unit = {}) {
         if (busy) return
         busy = true; status.setText(R.string.tb_working)
@@ -49,8 +58,8 @@ class ProjectorSettingsActivity : BaseActivity() {
                 DirectAdb(ip).use { adb ->
                     val actionError = runCatching { action(adb) }.exceptionOrNull()
                     val settings = if (refreshSettings) runCatching { AdbTool.settings(adb) }.getOrNull() else null
-                    val boot = if (refreshBoot) runCatching { AdbTool.startup(adb) }.getOrNull() else null
-                    Triple(actionError, settings, boot)
+                    val receivers = if (refreshBoot) runCatching { AdbTool.startup(adb) }.getOrNull() else null
+                    Triple(actionError, settings, receivers)
                 }
             }
             onUi(this) {
@@ -69,57 +78,63 @@ class ProjectorSettingsActivity : BaseActivity() {
 
     private fun render() {
         rows.removeAllViews()
+        val builder = RowBuilder(this, rows)
         fun note(label: Int) = rows.addView(TextView(this).apply {
-            setText(label); setTextColor(getColor(R.color.text_secondary)); setPadding(0, 18, 0, 10)
-        })
-        fun button(label: String, click: () -> Unit) = rows.addView(Button(this).apply {
-            text = label; isAllCaps = false; setOnClickListener { if (!busy) click() }
+            text = getString(label); setTextColor(getColor(R.color.text_secondary))
+            setTextSize(12f); setPadding(0, (16 * resources.displayMetrics.density).toInt(), 0, (8 * resources.displayMetrics.density).toInt())
         })
         fun confirm(message: String, action: (DirectAdb) -> Unit) {
             AlertDialog.Builder(this).setTitle(ip).setMessage(message).setNegativeButton(R.string.dialog_cancel, null)
                 .setPositiveButton(R.string.dialog_ok) { _, _ -> request(action = action) }.show()
         }
-        button(getString(R.string.fs_refresh)) { request() }
+        builder.addRow(R.drawable.ic_sync, getString(R.string.fs_refresh), null) { request() }
         note(R.string.m6_read)
         val toggle = listOf(getString(R.string.off), getString(R.string.on))
-        fun control(key: String, name: String, labels: List<String>) {
+        fun control(key: String, name: String, labels: List<String>, icon: Int) {
             val value = values[key] ?: return
             val options = AdbCommands.controls.getValue(key).second
             val index = options.indexOf(value)
             if (index < 0 || labels.size != options.size) {
-                rows.addView(TextView(this).apply { text = "$name · $value" })
+                builder.addRow(icon, "$name · $value", null, null)
                 return
             }
-            button("$name · ${labels.getOrNull(index) ?: value}") {
+            builder.addRow(icon, name, labels.getOrNull(index) ?: value, null) {
                 AlertDialog.Builder(this).setTitle(name).setSingleChoiceItems(labels.toTypedArray(), index) { d, i ->
                     d.dismiss()
                     if (i != index) confirm("$name → ${labels[i]}") { AdbTool.adjust(it, key, options[i]) }
                 }.setNegativeButton(R.string.dialog_cancel, null).show()
             }
         }
-        control("lamp", getString(R.string.tb_brightness), getString(R.string.m6_lamp_modes).split('|'))
-        control("fan", getString(R.string.sys_fan), listOf(getString(R.string.fan_auto)) + (1..3).map { getString(R.string.fan_level, it) })
-        control("sound", getString(R.string.m6_sound), getString(R.string.m6_modes).split('|'))
-        control("spdif", "SPDIF", listOf("PCM", "RAW", "SPDIF", "HDMI"))
-        control("output", getString(R.string.m6_output), getString(R.string.m6_channels).split('|'))
-        control("source", getString(R.string.m6_source), getString(R.string.m6_sources).split('|'))
-        control("dream", getString(R.string.m6_dream), toggle)
-        control("sleep", getString(R.string.m6_sleep), toggle)
-        control("dock", getString(R.string.m6_dock), toggle)
+        control("lamp", getString(R.string.tb_brightness), getString(R.string.m6_lamp_modes).split('|'), R.drawable.ic_projector)
+        control("fan", getString(R.string.sys_fan), listOf(getString(R.string.fan_auto)) + (1..3).map { getString(R.string.fan_level, it) }, R.drawable.ic_fan)
+        control("sound", getString(R.string.m6_sound), getString(R.string.m6_modes).split('|'), R.drawable.ic_speaker)
+        control("spdif", "SPDIF", listOf("PCM", "RAW", "SPDIF", "HDMI"), R.drawable.ic_vol_up)
+        control("output", getString(R.string.m6_output), getString(R.string.m6_channels).split('|'), R.drawable.ic_vol_up)
+        control("source", getString(R.string.m6_source), getString(R.string.m6_sources).split('|'), R.drawable.ic_cast)
+        control("dream", getString(R.string.m6_dream), toggle, R.drawable.ic_appearance)
+        control("sleep", getString(R.string.m6_sleep), toggle, R.drawable.ic_power)
+        control("dock", getString(R.string.m6_dock), toggle, R.drawable.ic_clean)
         note(R.string.m6_theme_note)
         note(R.string.m6_boot); note(R.string.m6_boot_note)
         for ((id, enabled) in boot.toSortedMap()) {
-            button("$id · ${toggle[if (enabled) 1 else 0]}") {
+            val label = id.substringAfterLast('/')
+            builder.addRow(R.drawable.ic_sync, label, id, toggle[if (enabled) 1 else 0]) {
                 confirm("${getString(R.string.m6_boot)} → ${toggle[if (enabled) 0 else 1]}\n$id\n${getString(R.string.m6_boot_note)}") {
                     AdbTool.setStartup(it, id, !enabled)
                 }
             }
         }
         note(R.string.m6_pages); note(R.string.m6_pages_note)
-        for ((key, label) in mapOf("update" to R.string.sys_update, "wifi" to R.string.sys_wifi,
-            "pair" to R.string.m6_pair, "launcher" to R.string.m6_launcher, "cast" to R.string.m6_cast,
-            "language" to R.string.m6_language, "keyboard" to R.string.m6_keyboard)) {
-            button(getString(label)) { request(refreshSettings = false, refreshBoot = false) { AdbTool.openPage(it, key) } }
+        for ((key, label, icon) in listOf(
+            Triple("update", R.string.sys_update, R.drawable.ic_sync),
+            Triple("wifi", R.string.sys_wifi, R.drawable.ic_wifi),
+            Triple("pair", R.string.m6_pair, R.drawable.ic_bluetooth),
+            Triple("launcher", R.string.m6_launcher, R.drawable.ic_appearance),
+            Triple("cast", R.string.m6_cast, R.drawable.ic_cast),
+            Triple("language", R.string.m6_language, R.drawable.ic_keyboard),
+            Triple("keyboard", R.string.m6_keyboard, R.drawable.ic_keyboard),
+        )) {
+            builder.addRow(icon, getString(label), null, null) { request(refreshSettings = false, refreshBoot = false) { AdbTool.openPage(it, key) } }
         }
     }
 }

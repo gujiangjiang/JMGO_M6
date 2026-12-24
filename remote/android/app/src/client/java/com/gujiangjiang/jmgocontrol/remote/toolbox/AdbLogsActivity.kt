@@ -34,28 +34,26 @@ class AdbLogsActivity : ToolPage() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        val controls = LinearLayout(this)
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
         buffer = controls.choice(AdbTool.buffers, R.string.adb_buffer)
         level = controls.choice(AdbTool.levels, R.string.adb_priority)
         level.setSelection(2)
-        toggle = Button(this).apply {
-            setText(R.string.adb_logs_start)
-            setOnClickListener { if (current == null) start() else stop() }
-        }
-        controls.addView(toggle)
+        toggle = pill(R.string.adb_logs_start) { if (current == null) start() else stop() }
+        controls.addView(toggle, 0)
         page.addView(controls)
-        val actions = LinearLayout(this)
-        actions.addView(Button(this).apply {
-            setText(R.string.adb_erase)
-            setOnClickListener { synchronized(lines) { lines.clear() }; render() }
-        })
-        actions.addView(Button(this).apply {
-            setText(R.string.adb_export)
-            setOnClickListener {
-                snapshot = output.text.toString()
-                if (snapshot.isNotEmpty()) runCatching { export.launch("jmgo-log.txt") }
-                    .onFailure { snapshot = ""; status.setText(R.string.tb_pick_fail) }
-            }
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(0, (8 * resources.displayMetrics.density).toInt(), 0, 0)
+        }
+        actions.addView(pill(R.string.adb_erase) { synchronized(lines) { lines.clear() }; render() })
+        actions.addView(pill(R.string.adb_export) {
+            snapshot = output.text.toString()
+            if (snapshot.isNotEmpty()) runCatching { export.launch("jmgo-log.txt") }
+                .onFailure { snapshot = ""; status.setText(R.string.tb_pick_fail) }
         })
         page.addView(actions)
         output = TextView(this).apply {
