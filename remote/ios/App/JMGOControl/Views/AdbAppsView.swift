@@ -6,7 +6,7 @@ import UIKit
 struct AdbAppsView: View {
     let ip: String
     @State private var apps: [ProjectorPackage] = []
-    @State private var meta: [String: DirectADB.AppMeta] = [:]
+    @State private var meta: [String: AgentClient.AppMeta] = [:]
     @State private var filter = ""
     @State private var category = 0
     @State private var message = ""
@@ -107,7 +107,7 @@ struct AdbAppsView: View {
 private struct PackageDetails: View {
     let ip: String
     let app: ProjectorPackage
-    let meta: DirectADB.AppMeta?
+    let meta: AgentClient.AppMeta?
     let changed: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var fields: [String: String] = [:]

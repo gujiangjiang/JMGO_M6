@@ -73,6 +73,26 @@ public final class AgentClient {
         request(method: "GET", path: path, body: nil, timeout: timeout, completion: completion)
     }
 
+    /// 已装应用名称与图标（PNG base64），供应用管理显示；拿不到助手时返回空表（仅显示包名）。
+    public struct AppMeta: Sendable {
+        public let id: String
+        public let label: String
+        public let iconBase64: String?
+    }
+
+    public func appMeta(ip: String, pin: String) async -> [String: AppMeta] {
+        let result = await AgentClient(ip: ip, pin: pin).read("/apps", timeout: 15)
+        guard result.ok, let json = result.json(), let arr = json["apps"] as? [[String: Any]] else { return [:] }
+        var out = [String: AppMeta]()
+        for item in arr {
+            guard let id = item["id"] as? String, !id.isEmpty else { continue }
+            let label = item["label"] as? String ?? id
+            let icon = item["icon"] as? String
+            out[id] = AppMeta(id: id, label: label.isEmpty ? id : label, iconBase64: icon)
+        }
+        return out
+    }
+
     public func read(_ path: String, timeout: TimeInterval = 8) async -> Result {
         guard let url = URL(string: "http://\(ip):\(port)\(path)") else {
             return Result(ok: false, code: -1, body: Data(), error: "bad_url")

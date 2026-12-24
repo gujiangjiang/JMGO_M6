@@ -51,26 +51,6 @@ extension DirectADB {
         try await text(ADBCommands.details.replacingOccurrences(of: "@package@", with: item.id))
     }
 
-    /// 已装应用名称与图标（PNG base64），来自投影仪助手；拿不到助手时返回空表（仅显示包名）。
-    public struct AppMeta: Sendable {
-        public let id: String
-        public let label: String
-        public let iconBase64: String?
-    }
-
-    public func appMeta(ip: String, pin: String) async -> [String: AppMeta] {
-        let result = await AgentClient(ip: ip, pin: pin).read("/apps", timeout: 15)
-        guard result.ok, let json = result.json(), let arr = json["apps"] as? [[String: Any]] else { return [:] }
-        var out = [String: AppMeta]()
-        for item in arr {
-            guard let id = item["id"] as? String, !id.isEmpty else { continue }
-            let label = item["label"] as? String ?? id
-            let icon = item["icon"] as? String
-            out[id] = AppMeta(id: id, label: label.isEmpty ? id : label, iconBase64: icon)
-        }
-        return out
-    }
-
     public func change(_ item: ProjectorPackage, action: PackageAction) async throws {
         guard !item.system, !item.id.hasPrefix("com.gujiangjiang.jmgocontrol") else { throw ADBError.response }
         let result = try await text(ADBCommands.change.replacingOccurrences(of: "@package@", with: item.id)
