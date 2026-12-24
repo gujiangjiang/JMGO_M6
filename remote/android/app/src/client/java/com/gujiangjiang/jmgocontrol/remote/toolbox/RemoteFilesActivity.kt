@@ -110,7 +110,7 @@ class RemoteFilesActivity : BaseActivity() {
             }
             menu.add(R.string.fs_copy).setOnMenuItemClickListener {
                 copied = path
-                Toast.makeText(this, getString(R.string.fs_copy_source, item.name), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@RemoteFilesActivity, this@RemoteFilesActivity.getString(R.string.fs_copy_source, item.name), Toast.LENGTH_SHORT).show()
                 updatePasteState(); true
             }
             if (!item.dir || item.size <= 0) {
