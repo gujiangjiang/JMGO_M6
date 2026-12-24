@@ -8,7 +8,7 @@
     <string name="about_title">关于坚果遥控</string>
     <string name="adb_all">全部</string>
     <string name="adb_apps">应用管理</string>
-    <string name="adb_apps_sub">查看应用详情、安装 APK 和管理用户应用（名称与图标需远程助手 0.14.0+）</string>
+    <string name="adb_apps_sub">查看应用详情、安装 APK 和管理用户应用（名称与图标需远程助手 0.15.0+）</string>
     <string name="adb_buffer">日志类型</string>
     <string name="adb_clear">清空数据</string>
     <string name="adb_confirm">%1$s：%2$s\n目标投影仪：%3$s\n卸载或清空数据后，应用数据无法恢复。</string>

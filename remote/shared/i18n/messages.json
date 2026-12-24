@@ -107,8 +107,8 @@
     "zh": "应用管理"
   },
   "adb_apps_sub": {
-    "en": "Inspect packages, install APKs and manage user apps (names and icons need Remote assistant 0.14.0+)",
-    "zh": "查看应用详情、安装 APK 和管理用户应用（名称与图标需远程助手 0.14.0+）"
+    "en": "Inspect packages, install APKs and manage user apps (names and icons need Remote assistant 0.15.0+)",
+    "zh": "查看应用详情、安装 APK 和管理用户应用（名称与图标需远程助手 0.15.0+）"
   },
   "adb_buffer": {
     "en": "Buffer",
