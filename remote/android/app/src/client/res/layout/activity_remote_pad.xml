@@ -17,32 +17,38 @@
 
         <include android:id="@+id/header" layout="@layout/pad_header" />
         <include android:id="@+id/modes" layout="@layout/pad_modes" />
+        <!-- 固定高度内容区：方向键 / 触控板 / 鼠标共用，切换 Tab 时高度不变（对齐 iOS 固定 180pt 做法） -->
         <FrameLayout
-            android:id="@+id/touchpad"
+            android:id="@+id/padContent"
             android:layout_width="match_parent"
-            android:layout_height="192dp"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_touchpad"
-            android:clickable="true"
-            android:focusable="true">
+            android:layout_height="204dp"
+            android:layout_marginTop="14dp">
 
-            <TextView
-                android:id="@+id/gestureHint"
-                android:layout_width="wrap_content"
+            <FrameLayout
+                android:id="@+id/touchpad"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_touchpad"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    android:id="@+id/gestureHint"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="@string/pad_touchpad_hint"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:id="@+id/dpad"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:text="@string/pad_touchpad_hint"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-        </FrameLayout>
-
-        <LinearLayout
-            android:id="@+id/dpad"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="center_horizontal"
-            android:orientation="vertical">
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -147,6 +153,7 @@
                     android:layout_height="1dp" />
             </LinearLayout>
         </LinearLayout>
+        </FrameLayout>
 
         <LinearLayout
             android:id="@+id/keyRows"
