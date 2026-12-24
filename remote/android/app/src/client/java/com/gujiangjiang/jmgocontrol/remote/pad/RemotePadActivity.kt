@@ -28,6 +28,7 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import com.gujiangjiang.jmgocontrol.R
+import com.gujiangjiang.jmgocontrol.BuildConfig
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivityRemotePadBinding
@@ -157,6 +158,11 @@ class RemotePadActivity : BaseActivity() {
         preview = ScreenPreview(this, ip, deviceName, connState)
         val column = b.modes.root.parent as LinearLayout
         column.addView(preview, column.indexOfChild(b.modes.root), LinearLayout.LayoutParams(-1, -2))
+
+        // 页脚：应用名 + 版本 + 作者（滑动到底部可见）
+        if (b.padFooter != null) {
+            b.padFooter.text = getString(R.string.pad_footer, getString(R.string.app_name), BuildConfig.VERSION_NAME)
+        }
 
         focusSupported = RemoteCapabilities.isFocusSupported(name, null)
         bindDpad()

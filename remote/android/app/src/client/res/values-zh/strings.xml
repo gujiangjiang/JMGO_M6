@@ -163,6 +163,7 @@
     <string name="pad_connecting">正在连接 %1$s …</string>
     <string name="pad_directions">方向键</string>
     <string name="pad_focus_hint">请先选中投影仪上的输入框</string>
+    <string name="pad_footer">%1$s · v%2$s\n作者：gujiangjiang</string>
     <string name="pad_mouse">鼠标</string>
     <string name="pad_mouse_hint">滑动移动指针 · 轻点左键</string>
     <string name="pad_queued">已提交，请查看投影仪输入框</string>

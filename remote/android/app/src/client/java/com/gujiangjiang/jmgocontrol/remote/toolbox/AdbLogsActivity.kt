@@ -15,6 +15,7 @@ class AdbLogsActivity : ToolPage() {
     override val heading = R.string.adb_logs
     private val lines = ArrayDeque<String>()
     private lateinit var output: TextView
+    private lateinit var logScroll: ScrollView
     private lateinit var toggle: Button
     private lateinit var buffer: Spinner
     private lateinit var level: Spinner
@@ -60,7 +61,9 @@ class AdbLogsActivity : ToolPage() {
             setTextIsSelectable(true); textSize = 12f; typeface = android.graphics.Typeface.MONOSPACE
             setTextColor(getColor(R.color.text_primary)); isSaveEnabled = false
         }
-        page.addView(ScrollView(this).apply { addView(output) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        logScroll = ScrollView(this)
+        logScroll.addView(output)
+        page.addView(logScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         status.setText(R.string.adb_logs_notice)
         val restart = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, v: View?, index: Int, id: Long) {
@@ -75,11 +78,17 @@ class AdbLogsActivity : ToolPage() {
     override fun render() {
         if (!::output.isInitialized) return
         page.removeCallbacks(redraw)
+        val follow = current != null && logScroll.isNearBottom()
         output.text = synchronized(lines) { lines.filter { it.contains(filter, true) }.joinToString("\n") }
-        if (current != null) {
-            output.post { (output.parent as? ScrollView)?.fullScroll(View.FOCUS_DOWN) }
-            page.postDelayed(redraw, 350)
-        }
+        // 仅在用户位于底部附近时跟随新日志，避免上滑查看历史被拽回底部。
+        if (follow) logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
+        if (current != null) page.postDelayed(redraw, 350)
+    }
+
+    /** 是否接近底部（容忍一屏高度，避免逐条跳动）。 */
+    private fun ScrollView.isNearBottom(): Boolean {
+        val child = getChildAt(0) ?: return true
+        return scrollY + height >= child.height - height / 2
     }
 
     private fun start() {

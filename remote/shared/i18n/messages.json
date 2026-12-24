@@ -1030,6 +1030,10 @@
     "en": "D-pad",
     "zh": "方向键"
   },
+  "pad_footer": {
+    "en": "%1$s · v%2$s\nBy gujiangjiang",
+    "zh": "%1$s · v%2$s\n作者：gujiangjiang"
+  },
   "pad_focus_hint": {
     "en": "Focus a text field on the projector first",
     "zh": "请先选中投影仪上的输入框"

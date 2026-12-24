@@ -163,6 +163,7 @@
     <string name="pad_connecting">Connecting to %1$s …</string>
     <string name="pad_directions">D-pad</string>
     <string name="pad_focus_hint">Focus a text field on the projector first</string>
+    <string name="pad_footer">%1$s · v%2$s\nBy gujiangjiang</string>
     <string name="pad_mouse">Mouse</string>
     <string name="pad_mouse_hint">Slide to move · tap to click</string>
     <string name="pad_queued">Queued. Check the projector input field.</string>
