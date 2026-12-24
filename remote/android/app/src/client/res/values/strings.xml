@@ -8,7 +8,7 @@
     <string name="about_title">About JMGO Remote</string>
     <string name="adb_all">All</string>
     <string name="adb_apps">App management</string>
-    <string name="adb_apps_sub">Inspect packages, install APKs and manage user apps</string>
+    <string name="adb_apps_sub">Inspect packages, install APKs and manage user apps (names and icons need Remote assistant 0.14.0+)</string>
     <string name="adb_buffer">Buffer</string>
     <string name="adb_clear">Clear data</string>
     <string name="adb_confirm">%1$s: %2$s\nProjector: %3$s\nUninstalling or clearing data permanently removes app data.</string>
