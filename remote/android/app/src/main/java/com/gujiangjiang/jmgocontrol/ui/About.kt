@@ -31,6 +31,9 @@ object About {
             layoutParams = LinearLayout.LayoutParams(
                 (72 * dp).toInt(), (72 * dp).toInt()
             )
+            clipToOutline = true
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            setBackgroundResource(R.drawable.bg_hero_circle)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         box.addView(logoWrap)
