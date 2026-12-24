@@ -5,15 +5,21 @@
     android:background="@color/bg"
     android:orientation="vertical">
 
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:padding="12dp" android:textColor="@color/text_secondary" android:text="@string/adb_files_note" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="12dp"
+        android:textColor="@color/text_secondary"
+        android:text="@string/adb_files_note"
+        android:textSize="11sp" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="16dp"
+        android:paddingTop="8dp"
         android:paddingEnd="16dp"
         android:paddingBottom="8dp">
 
@@ -61,11 +67,12 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:paddingStart="12dp"
+        android:paddingTop="4dp"
         android:paddingEnd="12dp"
         android:paddingBottom="14dp">
 
         <TextView
-            android:id="@+id/fsUpload"
+            android:id="@+id/fsNewFolder"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
@@ -76,7 +83,23 @@
             android:gravity="center"
             android:paddingTop="11dp"
             android:paddingBottom="11dp"
-            android:text="@string/fs_upload"
+            android:text="@string/fs_new_folder"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/fsPaste"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_entry"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingTop="11dp"
+            android:paddingBottom="11dp"
+            android:text="@string/fs_paste"
             android:textColor="@color/text_primary"
             android:textSize="13sp" />
 

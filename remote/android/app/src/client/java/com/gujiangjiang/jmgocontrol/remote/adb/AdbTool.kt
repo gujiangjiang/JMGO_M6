@@ -83,6 +83,23 @@ internal class AdbTool private constructor(val service: String, val timeout: Lon
             check(remaining == 0L && suffix.toString("UTF-8") == "OK")
         }
 
+        /** 删除文件或目录（路径须在 /sdcard 下，经 quote() 校验）。 */
+        fun delete(adb: DirectAdb, path: String) {
+            check(adb.text(AdbCommands.delete.replace("@path@", quote(path))) == "OK")
+        }
+
+        /** 重命名 / 移动（目标不存在时才执行，避免覆盖）。 */
+        fun rename(adb: DirectAdb, source: String, target: String) {
+            val src = quote(source); val dst = quote(target)
+            check(src != dst && adb.text(AdbCommands.rename.replace("@src@", src).replace("@dst@", dst)) == "OK")
+        }
+
+        /** 复制文件或目录。 */
+        fun copy(adb: DirectAdb, source: String, target: String) {
+            val src = quote(source); val dst = quote(target)
+            check(src != dst && adb.text(AdbCommands.copy.replace("@src@", src).replace("@dst@", dst)) == "OK")
+        }
+
         fun readFile(input: InputStream): ByteArray {
             val out = java.io.ByteArrayOutputStream()
             val buffer = ByteArray(65536)

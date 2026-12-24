@@ -28,6 +28,10 @@ struct RemoteFilesView: View {
     @State private var exporting = false
     @State private var document: TransferDocument?
     @State private var filename = ""
+    @State private var copied: String?
+    @State private var newName = ""
+    @State private var renaming: ProjectorFile?
+    @State private var deleting: ProjectorFile?
     private var path: String { (["/sdcard"] + folders).joined(separator: "/") }
 
     var body: some View {
@@ -55,13 +59,25 @@ struct RemoteFilesView: View {
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         }
-                    } icon: { Image(systemName: item.dir ? "folder" : "arrow.down.doc") }
+                    } icon: { Image(systemName: item.dir ? "folder" : "doc") }
+                }
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    Button(L("fs_delete"), systemImage: "trash", role: .destructive) { deleting = item }
+                    Button(L("fs_rename"), systemImage: "pencil") { rename(item) }
+                    Button(L("fs_copy"), systemImage: "doc.on.doc") { copy(item) }
                 }
             }
         }
         .navigationTitle(L("tb_files"))
         .toolbar {
-            Button(L("fs_refresh"), systemImage: "arrow.clockwise") { Task { await load() } }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(L("fs_refresh"), systemImage: "arrow.clockwise") { Task { await load() } }
+            }
+            ToolbarItem(placement: .topBarLeading) {
+                Button(copied.map { L("fs_paste") } ?? L("fs_paste"), systemImage: "doc.on.clipboard") {
+                    if copied != nil { Task { await paste() } }
+                }.disabled(copied == nil)
+            }
         }
         .disabled(busy)
         .task(id: path) { await load() }
@@ -80,6 +96,86 @@ struct RemoteFilesView: View {
             document = nil
             if case .failure(let error) = result { message = error.localizedDescription }
         }
+        .alert(L("fs_delete"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+               presenting: deleting) { item in
+            Button(L("dialog_cancel"), role: .cancel) { deleting = nil }
+            Button(L("fs_delete"), role: .destructive) {
+                let target = item; deleting = nil
+                Task { await delete(target) }
+            }
+        } message: { item in Text(L("fs_confirm_delete", item.name)) }
+        .alert(L("fs_rename"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
+               presenting: renaming) { item in
+            TextField(L("fs_rename_hint"), text: $newName)
+            Button(L("dialog_cancel"), role: .cancel) { renaming = nil }
+            Button(L("fs_rename")) {
+                let target = item; let name = newName
+                renaming = nil; newName = ""
+                Task { await renameTo(target, name: name) }
+            }
+        } message: { item in Text(L("fs_rename_title", item.name)) }
+    }
+
+    private func rename(_ item: ProjectorFile) {
+        newName = item.name
+        renaming = item
+    }
+
+    private func copy(_ item: ProjectorFile) {
+        copied = path + "/" + item.name
+        message = L("fs_copy_source", item.name)
+    }
+
+    private func renameTo(_ item: ProjectorFile, name: String) async {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.contains("/"), trimmed != item.name else { return }
+        guard !busy else { return }
+        busy = true; message = ""
+        let adb = DirectADB(ip: ip)
+        defer { busy = false; adb.cancel() }
+        do {
+            try await adb.rename(path + "/" + item.name, to: path + "/" + trimmed)
+            await load()
+        } catch { message = L("adb_error") }
+    }
+
+    private func delete(_ item: ProjectorFile) async {
+        guard !busy else { return }
+        busy = true; message = ""
+        let adb = DirectADB(ip: ip)
+        defer { busy = false; adb.cancel() }
+        do {
+            try await adb.delete(path + "/" + item.name)
+            await load()
+        } catch { message = L("adb_error") }
+    }
+
+    private func paste() async {
+        guard let src = copied, !busy else { return }
+        let name = src.components(separatedBy: "/").last ?? ""
+        guard !name.isEmpty else { return }
+        busy = true; message = ""
+        let adb = DirectADB(ip: ip)
+        defer { busy = false; adb.cancel() }
+        do {
+            let srcDir = src.dropLast(name.count + 1)
+            if path == srcDir {
+                let dot = name.lastIndex(of: ".").map { name.distance(from: name.startIndex, to: $0) }
+                let base = dot.map { String(name.prefix($0)) } ?? name
+                let ext = dot.map { String(name.suffix(from: name.index(name.startIndex, offsetBy: $0))) } ?? ""
+                var candidate = base + " (copy)" + ext
+                var n = 2
+                while try await adb.files(path).contains(where: { $0.name == candidate }) {
+                    candidate = base + " (copy \(n))" + ext; n += 1
+                }
+                try await adb.copy(src, to: path + "/" + candidate)
+            } else {
+                try await adb.copy(src, to: path + "/" + name)
+            }
+            copied = nil
+            message = L("fs_paste_done")
+            await load()
+        } catch { message = L("adb_error") }
     }
 
     private func load() async {

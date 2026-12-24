@@ -17,6 +17,9 @@ for f in ./* ./.[!.]* ./..?*; do
 done
 printf OK''',
     'download': '''cat @path@ 2>/dev/null && printf OK''',
+    'delete': '''[ -e @path@ ] && rm -rf @path@ && printf OK''',
+    'rename': '''[ -e @src@ ] && [ ! -e @dst@ ] && mv -n @src@ @dst@ && printf OK''',
+    'copy': '''[ -e @src@ ] && cp -r @src@ @dst@ && printf OK''',
     'upload': '''set -C
 tmp=@temp@
 trap 'rm -f "$tmp"' EXIT

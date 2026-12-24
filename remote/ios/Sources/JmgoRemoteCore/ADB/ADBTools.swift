@@ -95,6 +95,30 @@ extension DirectADB {
         return data
     }
 
+    /// 删除文件或目录（路径须在 /sdcard 下，经 quoted() 校验）。
+    public func delete(_ path: String) async throws {
+        let command = ADBCommands.delete.replacingOccurrences(of: "@path@", with: try Self.quoted(path))
+        guard try await text(command) == "OK" else { throw ADBError.response }
+    }
+
+    /// 重命名 / 移动（目标不存在时才执行，避免覆盖）。
+    public func rename(_ source: String, to target: String) async throws {
+        let src = try Self.quoted(source); let dst = try Self.quoted(target)
+        guard src != dst else { throw ADBError.response }
+        let command = ADBCommands.rename.replacingOccurrences(of: "@src@", with: src)
+            .replacingOccurrences(of: "@dst@", with: dst)
+        guard try await text(command) == "OK" else { throw ADBError.response }
+    }
+
+    /// 复制文件或目录。
+    public func copy(_ source: String, to target: String) async throws {
+        let src = try Self.quoted(source); let dst = try Self.quoted(target)
+        guard src != dst else { throw ADBError.response }
+        let command = ADBCommands.copy.replacingOccurrences(of: "@src@", with: src)
+            .replacingOccurrences(of: "@dst@", with: dst)
+        guard try await text(command) == "OK" else { throw ADBError.response }
+    }
+
     public func upload(_ data: Data, directory: String, name: String) async throws {
         guard !name.contains("/"), !name.isEmpty, data.count <= Self.transferLimit else { throw ADBError.response }
         let command = ADBCommands.upload.replacingOccurrences(of: "@size@", with: String(data.count))

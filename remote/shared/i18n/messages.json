@@ -686,6 +686,50 @@
     "en": "Folder",
     "zh": "目录"
   },
+  "fs_delete": {
+    "en": "Delete",
+    "zh": "删除"
+  },
+  "fs_rename": {
+    "en": "Rename",
+    "zh": "重命名"
+  },
+  "fs_copy": {
+    "en": "Copy",
+    "zh": "复制"
+  },
+  "fs_paste": {
+    "en": "Paste here",
+    "zh": "粘贴到此处"
+  },
+  "fs_paste_done": {
+    "en": "Pasted",
+    "zh": "粘贴完成"
+  },
+  "fs_copy_source": {
+    "en": "Copying: %1$s",
+    "zh": "已复制：%1$s"
+  },
+  "fs_rename_title": {
+    "en": "Rename %1$s",
+    "zh": "重命名 %1$s"
+  },
+  "fs_rename_hint": {
+    "en": "New name",
+    "zh": "新名称"
+  },
+  "fs_new_folder": {
+    "en": "New folder",
+    "zh": "新建文件夹"
+  },
+  "fs_new_folder_hint": {
+    "en": "Folder name",
+    "zh": "文件夹名称"
+  },
+  "fs_confirm_delete": {
+    "en": "Delete %1$s? This cannot be undone.",
+    "zh": "删除 %1$s？此操作不可撤销。"
+  },
   "fs_downloading": {
     "en": "Downloading %1$s …",
     "zh": "正在下载 %1$s …"

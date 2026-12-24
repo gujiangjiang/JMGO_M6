@@ -2,6 +2,9 @@
 enum ADBCommands {
     static let listFiles = "exec:cd @path@ || exit 1\nfor f in ./* ./.[!.]* ./..?*; do\n  [ -e \"$f\" ] && [ ! -L \"$f\" ] || continue\n  stat -c '%s %Y' \"$f\" 2>/dev/null || continue\n  if [ -d \"$f\" ]; then printf d; else printf f; fi\n  printf '%s\\000' \"${f#./}\"\ndone\nprintf OK"
     static let download = "exec:cat @path@ 2>/dev/null && printf OK"
+    static let delete = "exec:[ -e @path@ ] && rm -rf @path@ && printf OK"
+    static let rename = "exec:[ -e @src@ ] && [ ! -e @dst@ ] && mv -n @src@ @dst@ && printf OK"
+    static let copy = "exec:[ -e @src@ ] && cp -r @src@ @dst@ && printf OK"
     static let upload = "exec:set -C\ntmp=@temp@\ntrap 'rm -f \"$tmp\"' EXIT\nif [ -x /system/bin/busybox ]; then /system/bin/busybox head -c @size@; else head -c @size@; fi > \"$tmp\" && [ \"$(stat -c %s \"$tmp\")\" = @size@ ] && mv -n \"$tmp\" @path@ && [ ! -e \"$tmp\" ] && printf OK"
     static let install = "exec:set -C\ntmp=@temp@\ntrap 'rm -f \"$tmp\"' EXIT\nif [ -x /system/bin/busybox ]; then /system/bin/busybox head -c @size@; else head -c @size@; fi > \"$tmp\" && [ \"$(stat -c %s \"$tmp\")\" = @size@ ] && pm install -r \"$tmp\""
     static let resetInstaller = "exec:pm clear com.android.packageinstaller"

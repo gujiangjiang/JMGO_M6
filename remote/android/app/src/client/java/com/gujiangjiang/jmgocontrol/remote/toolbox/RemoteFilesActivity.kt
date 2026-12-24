@@ -32,6 +32,8 @@ class RemoteFilesActivity : BaseActivity() {
     private val items = ArrayList<AdbTool.Item>()
     private lateinit var adapter: FileAdapter
     private var loading = false
+    /** 复制的源路径（跨目录粘贴） */
+    private var copied: String? = null
 
     private var pending: AdbTool.Item? = null
     private val export = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
@@ -73,24 +75,122 @@ class RemoteFilesActivity : BaseActivity() {
             prefs
         )
 
-        adapter = FileAdapter(items) { item ->
-            if (!loading) when {
-                item.dir -> load("$currentPath/${item.name}")
-                item.size > AdbTool.LIMIT -> Toast.makeText(this, R.string.adb_size_error, Toast.LENGTH_LONG).show()
-                else -> {
-                    pending = item
-                    runCatching { export.launch(item.name) }.onFailure { error(it) }
-                }
-            }
-        }
+        adapter = FileAdapter(items) { item -> onItemTap(item) }
         b.fsList.layoutManager = GridLayoutManager(this, Ui.span(this))
         b.fsList.adapter = adapter
 
         b.fsUp.setOnClickListener { if (currentPath != "/sdcard") load(currentPath.substringBeforeLast('/')) }
         b.fsRefresh.setOnClickListener { load(currentPath) }
+        b.fsNewFolder.setOnClickListener { promptNewFolder() }
+        b.fsPaste.setOnClickListener { paste() }
         b.fsUpload.setOnClickListener { if (!loading) runCatching { upload.launch(arrayOf("*/*")) }.onFailure { error(it) } }
 
         load(currentPath)
+    }
+
+    private fun onItemTap(item: AdbTool.Item) {
+        if (loading) return
+        when {
+            item.dir -> load("$currentPath/${item.name}")
+            item.size > AdbTool.LIMIT -> Toast.makeText(this, R.string.adb_size_error, Toast.LENGTH_LONG).show()
+            else -> {
+                pending = item
+                runCatching { export.launch(item.name) }.onFailure { error(it) }
+            }
+        }
+    }
+
+    /** 长按菜单：删除 / 重命名 / 复制 */
+    private fun showItemMenu(item: AdbTool.Item) {
+        if (loading) return
+        val path = "$currentPath/${item.name}"
+        android.widget.PopupMenu(this, b.fsList).apply {
+            menu.add(R.string.fs_rename).setOnMenuItemClickListener {
+                promptRename(path, item.name); true
+            }
+            menu.add(R.string.fs_copy).setOnMenuItemClickListener {
+                copied = path
+                Toast.makeText(this, getString(R.string.fs_copy_source, item.name), Toast.LENGTH_SHORT).show()
+                updatePasteState(); true
+            }
+            if (!item.dir || item.size <= 0) {
+                menu.add(R.string.fs_delete).setOnMenuItemClickListener {
+                    confirmDelete(path, item.name); true
+                }
+            }
+            setOnDismissListener { }
+        }.show()
+    }
+
+    private fun updatePasteState() {
+        b.fsPaste.alpha = if (copied == null) 0.45f else 1f
+        b.fsPaste.isEnabled = copied != null
+    }
+
+    private fun promptNewFolder() {
+        val et = android.widget.EditText(this).apply { hint = getString(R.string.fs_new_folder_hint) }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.fs_new_folder)
+            .setView(et)
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .setPositiveButton(R.string.dialog_ok) { _, _ ->
+                val name = et.text.toString().trim()
+                if (name.isEmpty() || '/' in name || name == "." || name == "..") return@setPositiveButton
+                transfer { adb, folder -> AdbTool.upload(adb, folder, "$name/.keep", ByteArray(0)) }
+            }.show()
+    }
+
+    private fun promptRename(path: String, oldName: String) {
+        val et = android.widget.EditText(this).apply {
+            setText(oldName)
+            selectAll()
+            hint = getString(R.string.fs_rename_hint)
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(getString(R.string.fs_rename_title, oldName))
+            .setView(et)
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .setPositiveButton(R.string.dialog_ok) { _, _ ->
+                val name = et.text.toString().trim()
+                if (name.isEmpty() || '/' in name || name == "." || name == ".." || name == oldName) return@setPositiveButton
+                transfer { adb, _ -> AdbTool.rename(adb, path, "$currentPath/$name") }
+            }.show()
+    }
+
+    private fun confirmDelete(path: String, name: String) {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.fs_delete)
+            .setMessage(getString(R.string.fs_confirm_delete, name))
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .setPositiveButton(R.string.fs_delete) { _, _ ->
+                transfer { adb, _ -> AdbTool.delete(adb, path) }
+            }.show()
+    }
+
+    private fun paste() {
+        val src = copied ?: return
+        if (loading) return
+        val name = src.substringAfterLast('/')
+        val srcDir = src.substringBeforeLast('/')
+        transfer { adb, folder ->
+            if (folder == srcDir) {
+                // 同目录复制：生成唯一名称（name (copy).ext / name (copy 2).ext）
+                val dot = name.lastIndexOf('.')
+                val base = if (dot > 0) name.substring(0, dot) else name
+                val ext = if (dot > 0) name.substring(dot) else ""
+                var candidate = "$base (copy)$ext"
+                var n = 2
+                while (AdbTool.files(adb, folder).any { it.name == candidate }) {
+                    candidate = "$base (copy ${n++})$ext"
+                }
+                AdbTool.copy(adb, src, "$folder/$candidate")
+            } else {
+                AdbTool.copy(adb, src, "$folder/$name")
+            }
+        }
+        Toast.makeText(this, R.string.fs_paste_done, Toast.LENGTH_SHORT).show()
+        copied = null
+        updatePasteState()
     }
 
     private fun error(t: Throwable) {
@@ -162,6 +262,10 @@ class RemoteFilesActivity : BaseActivity() {
                 df.format(Date(f.mtime)) + " · " + Formatters.size(f.size)
             }
             holder.b.root.setOnClickListener { onClick(f) }
+            holder.b.root.setOnLongClickListener {
+                (holder.b.root.context as? RemoteFilesActivity)?.showItemMenu(f)
+                true
+            }
         }
     }
 
