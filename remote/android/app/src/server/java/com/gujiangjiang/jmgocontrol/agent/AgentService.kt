@@ -174,6 +174,7 @@ class AgentService : Service() {
         }
         return when (req.path) {
             "/info" -> json(buildInfo(prefs))
+            "/apps" -> apps()
             "/settings/open" -> openSettings(req)
             "/status" -> json(stats.snapshot())
             "/settings/get" -> {
@@ -229,6 +230,54 @@ class AgentService : Service() {
             put("battery", api?.get(HolatekCmd.SVC_DLP, HolatekCmd.BATTERY) ?: JSONObject.NULL)
             put("acdc", api?.get(HolatekCmd.SVC_DLP, HolatekCmd.AC_DC_STATE) ?: JSONObject.NULL)
             put("sn", api?.getString(HolatekCmd.SVC_DLP, HolatekCmd.SN) ?: JSONObject.NULL)
+        }
+    }
+
+    /** 已装应用清单（名称 + 图标 + 系统/停用标记），供手机端应用管理显示名称和图标。
+     * Android 7 的 dumpsys 没有 Application Labels/服务端解析 APK 成本高，名称与图标
+     * 由本机 PackageManager 提供；客户端拿不到助手时退回仅显示包名。 */
+    private fun apps(): HttpResponse {
+        return try {
+            val pm = packageManager
+            val arr = JSONArray()
+            for (info in pm.getInstalledPackages(0)) {
+                val label = info.loadLabel(pm).toString().ifBlank { info.packageName }
+                var icon: String? = null
+                try {
+                    val drawable = info.loadIcon(pm)
+                    val bmp = if (drawable is android.graphics.drawable.BitmapDrawable) drawable.bitmap else null
+                    if (bmp != null) {
+                        val max = 96
+                        val scale = max.coerceAtMost(bmp.width).toFloat() / bmp.width
+                        val w = (bmp.width * scale).toInt().coerceAtLeast(1)
+                        val h = (bmp.height * scale).toInt().coerceAtLeast(1)
+                        val small = android.graphics.Bitmap.createScaledBitmap(bmp, w, h, true)
+                        val bos = ByteArrayOutputStream()
+                        try {
+                            if (small.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bos)) {
+                                icon = android.util.Base64.encodeToString(bos.toByteArray(), android.util.Base64.NO_WRAP)
+                            }
+                        } finally { small.recycle() }
+                    }
+                } catch (t: Throwable) {
+                    // 个别应用图标不可用时仅缺省图标
+                }
+                arr.put(
+                    JSONObject().apply {
+                        put("id", info.packageName)
+                        put("label", label)
+                        put("system", (info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0)
+                        put("disabled", !info.enabled)
+                        if (icon != null) put("icon", icon)
+                    }
+                )
+            }
+            json(JSONObject().put("apps", arr))
+        } catch (t: Throwable) {
+            val r = HttpResponse()
+            r.code = 500
+            r.json(JSONObject().put("error", "apps: " + (t.message ?: t.javaClass.simpleName)).toString())
+            r
         }
     }
 

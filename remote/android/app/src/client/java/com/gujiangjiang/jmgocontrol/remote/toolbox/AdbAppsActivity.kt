@@ -1,21 +1,29 @@
 package com.gujiangjiang.jmgocontrol.remote.toolbox
 
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.text.format.Formatter
+import android.util.Base64
 import android.view.View
+import android.view.ViewGroup
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.remote.adb.AdbTool
 import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
+import com.gujiangjiang.jmgocontrol.remote.agent.AgentClient
 import com.gujiangjiang.jmgocontrol.threading.onUi
+import org.json.JSONArray
+import org.json.JSONObject
 
 class AdbAppsActivity : ToolPage() {
     override val heading = R.string.adb_apps
     private var apps = emptyList<AdbTool.App>()
+    /** 包名 → (应用名, 图标 base64)，来自投影仪助手；拿不到助手时为空（退回仅显示包名） */
+    private var details = emptyMap<String, Pair<String, String?>>()
     private lateinit var list: ListView
     private lateinit var category: Spinner
     private var busy = false
@@ -54,8 +62,57 @@ class AdbAppsActivity : ToolPage() {
             2 -> app.disabled
             else -> true
         } }
-        val labels = rows.map { if (it.disabled) "${it.id} · ${getString(R.string.adb_disabled)}" else it.id }
-        list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, labels)
+        val adp = object : BaseAdapter() {
+            override fun getCount() = rows.size
+            override fun getItem(pos: Int) = rows[pos]
+            override fun getItemId(pos: Int) = rows[pos].id.hashCode().toLong()
+            override fun getView(pos: Int, convert: View?, parent: ViewGroup): View {
+                val app = rows[pos]
+                val row = convert as? LinearLayout ?: LinearLayout(this@AdbAppsActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    minimumHeight = (62 * resources.displayMetrics.density).toInt()
+                    setPadding((14 * resources.displayMetrics.density).toInt(), 0,
+                        (14 * resources.displayMetrics.density).toInt(), 0)
+                    isClickable = true
+                    isFocusable = true
+                    setBackgroundResource(R.drawable.bg_entry)
+                    foreground = getDrawable(android.R.attr.selectableItemBackground)
+                }
+                val icon = row.getChildAt(0) as? ImageView ?: ImageView(this@AdbAppsActivity).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        (40 * resources.displayMetrics.density).toInt(),
+                        (40 * resources.displayMetrics.density).toInt()
+                    )
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    row.addView(this, 0)
+                }
+                val meta = row.getChildAt(1) as? LinearLayout ?: LinearLayout(this@AdbAppsActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    row.addView(this)
+                }
+                val title = if (meta.childCount > 0) meta.getChildAt(0) as TextView else TextView(this@AdbAppsActivity).apply {
+                    setTextColor(getColor(R.color.text_primary)); textSize = 15f; meta.addView(this)
+                }
+                val sub = if (meta.childCount > 1) meta.getChildAt(1) as TextView else TextView(this@AdbAppsActivity).apply {
+                    setTextColor(getColor(R.color.text_secondary)); textSize = 11f
+                    setPadding(0, (2 * resources.displayMetrics.density).toInt(), 0, 0); meta.addView(this)
+                }
+                val (label, iconB64) = details[app.id] ?: (app.id to null)
+                title.text = label
+                sub.text = if (app.disabled) "${app.id} · ${getString(R.string.adb_disabled)}" else app.id
+                val bmp = iconB64?.let {
+                    runCatching {
+                        BitmapFactory.decodeByteArray(Base64.decode(it, Base64.NO_WRAP), 0, 0)
+                    }.getOrNull()
+                }
+                icon.setImageBitmap(bmp)
+                if (bmp == null) icon.setImageResource(R.drawable.ic_apps)
+                return row
+            }
+        }
+        list.adapter = adp
         list.setOnItemClickListener { _, _, position, _ ->
             val app = rows[position]
             request({ AdbTool.details(it, app) }) { show(app, it) }
@@ -79,7 +136,33 @@ class AdbAppsActivity : ToolPage() {
         }.start()
     }
 
-    private fun load() = request({ AdbTool.packages(it) }) { apps = it; render() }
+    private fun load() = request({ AdbTool.packages(it) }) {
+        apps = it
+        render()
+        fetchDetails()
+    }
+
+    /** 尝试从投影仪助手取名称与图标（不阻塞列表；无 PIN 或助手不在线时静默退回包名显示）。 */
+    private fun fetchDetails() {
+        val pin = AppPrefs(this).agentClientPin
+        if (pin.isBlank()) return
+        Thread {
+            val result = runCatching { session.client(pin).get("/apps", 15000) }
+            val map = result.getOrNull()?.takeIf { it.ok }?.json()?.optJSONArray("apps")?.let { arr ->
+                buildMap {
+                    for (i in 0 until arr.length()) {
+                        val o = arr.optJSONObject(i) ?: continue
+                        val id = o.optString("id")
+                        if (id.isNotEmpty()) put(id, o.optString("label", id) to (o.optString("icon").takeIf { it.isNotEmpty() }))
+                    }
+                }
+            } ?: emptyMap()
+            onUi(this) {
+                details = map
+                render()
+            }
+        }.apply { isDaemon = true }.start()
+    }
 
     private fun show(app: AdbTool.App, report: String) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -87,14 +170,16 @@ class AdbAppsActivity : ToolPage() {
         val labels = mapOf("versionName" to R.string.adb_version, "firstInstallTime" to R.string.adb_first,
             "lastUpdateTime" to R.string.adb_updated)
         val size = fields.filter { it.startsWith("bytes=") }.sumOf { it.substringAfter('=').toLongOrNull() ?: 0L }
+        val (label, iconB64) = details[app.id] ?: (app.id to null)
         box.addView(TextView(this).apply {
             val pad = (resources.displayMetrics.density * 18).toInt()
             setPadding(pad, pad, pad, pad); setTextIsSelectable(true)
             text = buildString {
                 appendLine("${getString(R.string.adb_package)}: ${app.id}")
-                for ((key, label) in labels) {
+                if (label != app.id) appendLine("${getString(R.string.adb_name)}: $label")
+                for ((key, l) in labels) {
                     val value = fields.firstOrNull { it.startsWith("$key=") }?.substringAfter('=') ?: "—"
-                    appendLine("${getString(label)}: $value")
+                    appendLine("${getString(l)}: $value")
                 }
                 appendLine(getString(R.string.adb_size) + ": " + if (size > 0) Formatter.formatFileSize(this@AdbAppsActivity, size) else "—")
                 if (app.protected) append(getString(R.string.adb_protected))

@@ -202,6 +202,10 @@
     "en": "Minimum priority",
     "zh": "最低级别"
   },
+  "adb_name": {
+    "en": "App name",
+    "zh": "应用名称"
+  },
   "adb_protected": {
     "en": "System apps and JMGO Manager are read-only.",
     "zh": "系统应用和投影管家仅供查看"

@@ -30,6 +30,7 @@
     <string name="adb_logs_start">Start</string>
     <string name="adb_logs_stop">Stop</string>
     <string name="adb_logs_sub">Filter by buffer, minimum priority and keyword</string>
+    <string name="adb_name">App name</string>
     <string name="adb_package">Package name</string>
     <string name="adb_priority">Minimum priority</string>
     <string name="adb_protected">System apps and JMGO Manager are read-only.</string>

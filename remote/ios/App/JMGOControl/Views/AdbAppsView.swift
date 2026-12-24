@@ -1,10 +1,12 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import JmgoRemoteCore
+import UIKit
 
 struct AdbAppsView: View {
     let ip: String
     @State private var apps: [ProjectorPackage] = []
+    @State private var meta: [String: DirectADB.AppMeta] = [:]
     @State private var filter = ""
     @State private var category = 0
     @State private var message = ""
@@ -13,6 +15,7 @@ struct AdbAppsView: View {
     @State private var pending: URL?
     @State private var confirming = false
     @State private var revision = 0
+    @EnvironmentObject private var settings: SettingsStore
 
     private var rows: [ProjectorPackage] {
         apps.filter { app in
@@ -39,11 +42,25 @@ struct AdbAppsView: View {
             if !message.isEmpty { Text(message).foregroundStyle(.secondary) }
             ForEach(rows) { app in
                 NavigationLink {
-                    PackageDetails(ip: ip, app: app) { revision += 1 }
+                    PackageDetails(ip: ip, app: app, meta: meta[app.id]) { revision += 1 }
                 } label: {
-                    VStack(alignment: .leading) {
-                        Text(verbatim: app.id)
-                        if app.disabled { Text(L("adb_disabled")).font(.caption).foregroundStyle(.secondary) }
+                    HStack(spacing: 12) {
+                        let m = meta[app.id]
+                        if let b64 = m?.iconBase64, let data = Data(base64Encoded: b64),
+                           let img = UIImage(data: data) {
+                            Image(uiImage: img).resizable().frame(width: 34, height: 34)
+                                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        } else {
+                            Image(systemName: "app.badge").resizable().frame(width: 34, height: 34)
+                                .foregroundStyle(.secondary)
+                        }
+                        VStack(alignment: .leading) {
+                            Text(verbatim: m?.label ?? app.id).lineLimit(1)
+                            if m?.label != nil {
+                                Text(verbatim: app.id).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            if app.disabled { Text(L("adb_disabled")).font(.caption).foregroundStyle(.secondary) }
+                        }
                     }
                 }
             }
@@ -58,6 +75,9 @@ struct AdbAppsView: View {
             defer { adb.cancel(); busy = false }
             do { apps = try await adb.packages(); if message == L("adb_error") { message = "" } }
             catch { if !Task.isCancelled { message = L("adb_error") } }
+            if !Task.isCancelled {
+                meta = await adb.appMeta(ip: ip, pin: settings.agentClientPin)
+            }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
             guard let url = try? result.get(), url.pathExtension.lowercased() == "apk" else {
@@ -87,6 +107,7 @@ struct AdbAppsView: View {
 private struct PackageDetails: View {
     let ip: String
     let app: ProjectorPackage
+    let meta: DirectADB.AppMeta?
     let changed: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var fields: [String: String] = [:]
@@ -113,6 +134,9 @@ private struct PackageDetails: View {
     var body: some View {
         List {
             Section {
+                if let meta, meta.label != app.id {
+                    LabeledContent(L("adb_name"), value: meta.label)
+                }
                 LabeledContent(L("adb_package"), value: app.id).textSelection(.enabled)
                 LabeledContent(L("adb_version"), value: fields["versionName"] ?? "—")
                 LabeledContent(L("adb_first"), value: fields["firstInstallTime"] ?? "—")
