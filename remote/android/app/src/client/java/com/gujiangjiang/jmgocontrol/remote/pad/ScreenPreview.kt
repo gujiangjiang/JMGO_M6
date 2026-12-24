@@ -309,9 +309,16 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         stream()
     }
 
-    // 截图与视频独立使用连接，避免移除解码表面或等待直播线程退出。
+    // 截图：优先取本地预览帧（毫秒级）；未在播放时回退 ADB screencap。
     private fun screenshot() {
         if (!direct || !active || capture != null) return
+        // 正在播放视频流时，直接取 TextureView 当前帧，不依赖投影仪 screencap 的慢速 PNG 编码。
+        val frame = texture?.takeIf { it.isAvailable }?.bitmap
+        if (frame != null) {
+            val result = album.saveFrame(frame)
+            Toast.makeText(host, if (result) R.string.live_saved else R.string.live_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
         val connection = DirectAdb(ip)
         capture = connection
         shot.isEnabled = false

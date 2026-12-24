@@ -62,6 +62,20 @@ struct ScreenPreview: View {
         }
         .task(id: shooting) {
             guard shooting else { return }
+            // 播放中优先取本地帧（毫秒级）；无本地帧时回退 ADB screencap。
+            if let frame = picture.latestFrame {
+                let data = try? ScreenshotAlbum.png(frame)
+                guard !Task.isCancelled else { return }
+                if let data {
+                    let result = await ScreenshotAlbum.save(data)
+                    guard !Task.isCancelled else { return }
+                    note = result
+                } else {
+                    note = L("shot_error")
+                }
+                shooting = false
+                return
+            }
             let connection = DirectADB(ip: device.ip)
             defer { connection.cancel() }
             do {

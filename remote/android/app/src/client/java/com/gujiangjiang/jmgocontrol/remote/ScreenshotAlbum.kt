@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import com.gujiangjiang.jmgocontrol.R
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 internal class ScreenshotAlbum(private val host: ComponentActivity, private val capture: () -> Unit) {
@@ -63,5 +64,12 @@ internal class ScreenshotAlbum(private val host: ComponentActivity, private val 
             MediaScannerConnection.scanFile(host.applicationContext, arrayOf(file.path), arrayOf("image/png"), null)
         }
         true
+    } catch (_: Exception) { false }
+
+    /** 保存本地位图（把 Bitmap 编码为 PNG 后走 save）。用于预览画面直接取帧截图。 */
+    fun saveFrame(bitmap: android.graphics.Bitmap): Boolean = try {
+        val bos = ByteArrayOutputStream()
+        check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bos))
+        save(bos.toByteArray())
     } catch (_: Exception) { false }
 }

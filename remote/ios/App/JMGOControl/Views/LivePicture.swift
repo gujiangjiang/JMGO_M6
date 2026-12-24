@@ -34,6 +34,8 @@ final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControlle
     private var audioActive = false
     var playback: ((Bool) -> Void)?
     var playing = false { didSet { controller?.invalidatePlaybackState() } }
+    /// 最近一帧（截图用）；render() 每次更新，reset() 清空。
+    private(set) var latestFrame: CIImage? = nil
 
     override init() {
         super.init()
@@ -48,6 +50,7 @@ final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControlle
     }
 
     func render(_ buffer: CVPixelBuffer) {
+        latestFrame = CIImage(cvPixelBuffer: buffer)
         let renderer = surface.video.sampleBufferRenderer
         if renderer.status == .failed { renderer.flush() }
         guard renderer.isReadyForMoreMediaData else { return }
@@ -92,6 +95,7 @@ final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControlle
         controller?.stopPictureInPicture()
         releaseAudio()
         if !keepFrame { surface.video.sampleBufferRenderer.flush(removingDisplayedImage: true) }
+        if !keepFrame { latestFrame = nil }
         message = ""
     }
 
