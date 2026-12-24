@@ -99,7 +99,7 @@ class ProjectorSettingsActivity : BaseActivity() {
                 builder.addRow(icon, "$name · $value", null, null)
                 return
             }
-            builder.addRow(icon, name, labels.getOrNull(index) ?: value, onClick = {
+            builder.addRow(icon, name, labels[index], onClick = {
                 AlertDialog.Builder(this).setTitle(name).setSingleChoiceItems(labels.toTypedArray(), index) { d, i ->
                     d.dismiss()
                     if (i != index) confirm("$name → ${labels[i]}") { AdbTool.adjust(it, key, options[i]) }

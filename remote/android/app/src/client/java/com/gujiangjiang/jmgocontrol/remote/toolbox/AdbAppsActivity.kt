@@ -245,7 +245,7 @@ class AdbAppsActivity : ToolPage() {
             })
             row.addView(TextView(this).apply {
                 text = value; setTextColor(getColor(R.color.text_primary)); textSize = 13f
-                textIsSelectable = true
+                setTextIsSelectable(true)
             })
             box.addView(row)
         }
