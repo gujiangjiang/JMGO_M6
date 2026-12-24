@@ -20,6 +20,11 @@ struct RemotePadView: View {
     @State private var focusSupported = true
     @State private var showTextInput = false
 
+    /// 当前应用版本号（底部信息用）。
+    private var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+    }
+
     @AppStorage("padMode") private var mode = 0
     @State private var lastDelta = CGSize.zero
     @State private var moved = false
@@ -44,6 +49,15 @@ struct RemotePadView: View {
                             controls
                             keypadGrid
                         }
+                    }
+                    // 底部信息：应用名 + 版本 + 作者
+                    if !expanded {
+                        VStack(spacing: 2) {
+                            Text("\(L("app_name")) · \(appVersion)")
+                            Text(L("about_author")).font(.caption2).foregroundStyle(.tertiary)
+                        }
+                        .font(.caption2).foregroundStyle(.tertiary)
+                        .padding(.top, 4)
                     }
                 }
                 .frame(maxWidth: expanded ? .infinity : 720)
