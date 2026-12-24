@@ -160,8 +160,9 @@ class RemotePadActivity : BaseActivity() {
         column.addView(preview, column.indexOfChild(b.modes.root), LinearLayout.LayoutParams(-1, -2))
 
         // 页脚：应用名 + 版本 + 作者（滑动到底部可见）
-        if (b.padFooter != null) {
-            b.padFooter.text = getString(R.string.pad_footer, getString(R.string.app_name), BuildConfig.VERSION_NAME)
+        val footer = b.padFooter
+        if (footer != null) {
+            footer.text = getString(R.string.pad_footer, getString(R.string.app_name), BuildConfig.VERSION_NAME)
         }
 
         focusSupported = RemoteCapabilities.isFocusSupported(name, null)

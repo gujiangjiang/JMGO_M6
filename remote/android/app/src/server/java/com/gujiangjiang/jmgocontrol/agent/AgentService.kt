@@ -241,11 +241,12 @@ class AgentService : Service() {
             val pm = packageManager
             val arr = JSONArray()
             for (info in pm.getInstalledPackages(0)) {
-                val label = info.loadLabel(pm).toString().ifBlank { info.packageName }
+                val ai = info.applicationInfo
+                val label = ai.loadLabel(pm).toString().ifBlank { info.packageName }
                 var icon: String? = null
                 try {
-                    val drawable = info.loadIcon(pm)
-                    val bmp = if (drawable is android.graphics.drawable.BitmapDrawable) drawable.bitmap else null
+                    val drawable = ai.loadIcon(pm)
+                    val bmp = (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
                     if (bmp != null) {
                         val max = 96
                         val scale = max.coerceAtMost(bmp.width).toFloat() / bmp.width
@@ -266,8 +267,8 @@ class AgentService : Service() {
                     JSONObject().apply {
                         put("id", info.packageName)
                         put("label", label)
-                        put("system", (info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0)
-                        put("disabled", !info.enabled)
+                        put("system", (ai.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0)
+                        put("disabled", !ai.enabled)
                         if (icon != null) put("icon", icon)
                     }
                 )
