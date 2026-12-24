@@ -85,8 +85,12 @@ struct ProjectorSettingsView: View {
     private func run(change: Change? = nil, page: String? = nil) async {
         guard !busy else { return }
         busy = true; status = ""
+        // 单个 ADB 连接内完成「写入 + 按需回读」，避免每次修改重开连接与全量读取；
+        // 自启动列表依赖慢速 dumpsys，只在初始加载和切换自启动项后回读。
         let adb = DirectADB(ip: ip)
         defer { adb.cancel(); busy = false }
+        var actionError: Error?
+        var readOK = true
         do {
             if let page { try await adb.openPage(page); status = L("adb_done"); return }
             switch change {
@@ -94,12 +98,16 @@ struct ProjectorSettingsView: View {
             case .receiver(let id, let enable): try await adb.setStartup(id, enable: enable)
             case nil: break
             }
-        } catch { status = L("m6_failed"); if page != nil { return } }
-        let read = DirectADB(ip: ip)
-        defer { read.cancel() }
-        do { values = try await read.projectorSettings() } catch { values = [:]; status = L("m6_failed") }
-        let receivers = DirectADB(ip: ip)
-        defer { receivers.cancel() }
-        do { boot = try await receivers.startup() } catch { boot = [:]; status = L("m6_failed") }
+        } catch { actionError = error }
+        switch change {
+        case .setting:
+            if let v = try? await adb.projectorSettings() { values = v } else { readOK = false }
+        case .receiver:
+            if let v = try? await adb.startup() { boot = v } else { readOK = false }
+        default:
+            if let v = try? await adb.projectorSettings() { values = v } else { readOK = false }
+            if let v = try? await adb.startup() { boot = v } else { readOK = false }
+        }
+        status = (actionError == nil && readOK) ? L("adb_done") : L("m6_failed")
     }
 }

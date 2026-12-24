@@ -35,17 +35,33 @@ class ProjectorSettingsActivity : BaseActivity() {
         render(); request()
     }
 
-    private fun request(refresh: Boolean = true, action: (DirectAdb) -> Unit = {}) {
+    /**
+     * 单个 ADB 连接内完成「写入 + 按需回读」，避免每次修改都重开连接与全量读取：
+     * - 写设置项后只回读 settings（不再顺带读取自启动列表，后者依赖慢速 dumpsys）；
+     * - 切换自启动项后只回读自启动列表；
+     * - 打开页面不读任何状态。
+     */
+    private fun request(refreshSettings: Boolean = true, refreshBoot: Boolean = false, action: (DirectAdb) -> Unit = {}) {
         if (busy) return
         busy = true; status.setText(R.string.tb_working)
         Thread {
-            val outcome = runCatching { DirectAdb(ip).use(action) }
-            val settings = if (refresh) runCatching { DirectAdb(ip).use { AdbTool.settings(it) } }.getOrNull() else values
-            val receivers = if (refresh) runCatching { DirectAdb(ip).use { AdbTool.startup(it) } }.getOrNull() else boot
+            val outcome = runCatching {
+                DirectAdb(ip).use { adb ->
+                    val actionError = runCatching { action(adb) }.exceptionOrNull()
+                    val settings = if (refreshSettings) runCatching { AdbTool.settings(adb) }.getOrNull() else null
+                    val boot = if (refreshBoot) runCatching { AdbTool.startup(adb) }.getOrNull() else null
+                    Triple(actionError, settings, boot)
+                }
+            }
             onUi(this) {
                 busy = false
-                values = settings.orEmpty(); boot = receivers.orEmpty()
-                status.setText(if (outcome.isFailure || settings == null || receivers == null) R.string.m6_failed else R.string.adb_done)
+                val t = outcome.getOrNull()
+                val ok = t != null && (t.second != null || !refreshSettings) && (t.third != null || !refreshBoot)
+                if (ok) {
+                    if (t!!.second != null) values = t.second
+                    if (t.third != null) this.boot = t.third
+                }
+                status.setText(if (ok && t!!.first == null) R.string.adb_done else R.string.m6_failed)
                 render()
             }
         }.start()
@@ -103,7 +119,7 @@ class ProjectorSettingsActivity : BaseActivity() {
         for ((key, label) in mapOf("update" to R.string.sys_update, "wifi" to R.string.sys_wifi,
             "pair" to R.string.m6_pair, "launcher" to R.string.m6_launcher, "cast" to R.string.m6_cast,
             "language" to R.string.m6_language, "keyboard" to R.string.m6_keyboard)) {
-            button(getString(label)) { request(false) { AdbTool.openPage(it, key) } }
+            button(getString(label)) { request(refreshSettings = false, refreshBoot = false) { AdbTool.openPage(it, key) } }
         }
     }
 }
