@@ -249,6 +249,10 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
                                 connection.video(hd, decoder::append)
                                 decoder.finish()
                             }
+                            // 全局共享最新帧（供工具箱秒级截图），失败不影响视频。
+                            if (id == revision) host.runOnUiThread {
+                                if (id == revision) view.getBitmap()?.let { PreviewFrames.put(it) }
+                            }
                         }
                     } catch (e: Exception) {
                         host.runOnUiThread {
@@ -309,16 +313,24 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         stream()
     }
 
-    // 截图：优先取本地预览帧（毫秒级）；未在播放时回退 ADB screencap。
+    // 截图：优先取本地帧（全局共享或当前 TextureView），未在播放时回退 ADB screencap。
     private fun screenshot() {
         if (!direct || !active || capture != null) return
-        // 正在播放视频流时，直接取 TextureView 当前帧，不依赖投影仪 screencap 的慢速 PNG 编码。
+        // 1) 全局最新帧（遥控页播放时抓取，含 Toolbox 入口场景）
+        val shared = PreviewFrames.take()
+        if (shared != null) {
+            val result = album.saveFrame(shared)
+            Toast.makeText(host, if (result) R.string.live_saved else R.string.live_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
+        // 2) 当前 TextureView 帧（播放中但还没被全局抓帧）
         val frame = texture?.takeIf { it.isAvailable }?.bitmap
         if (frame != null) {
             val result = album.saveFrame(frame)
             Toast.makeText(host, if (result) R.string.live_saved else R.string.live_failed, Toast.LENGTH_SHORT).show()
             return
         }
+        // 3) 回退 ADB screencap
         val connection = DirectAdb(ip)
         capture = connection
         shot.isEnabled = false
@@ -392,6 +404,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     }
     override fun onStop(owner: LifecycleOwner) {
         active = false
+        PreviewFrames.clear()
         capture?.close()
         capture = null
         shot.alpha = 1f

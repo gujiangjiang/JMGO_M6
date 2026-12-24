@@ -44,6 +44,13 @@ struct ToolboxView: View {
     private func doScreenshot() {
         statusText = L("tb_shot_working")
         Task {
+            // 优先用全局预览帧（遥控页播放时共享）；无帧时回退 ADB screencap。
+            if let frame = LivePicture.latestSharedFrame,
+               Date.now.timeIntervalSince(LivePicture.sharedFrameAt) <= LivePicture.frameFreshness,
+               let png = try? ScreenshotAlbum.png(frame) {
+                statusText = await ScreenshotAlbum.save(png)
+                return
+            }
             let adb = DirectADB(ip: device.ip)
             defer { adb.cancel() }
             guard let bytes = try? await adb.screenshot() else {

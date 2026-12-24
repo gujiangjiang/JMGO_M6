@@ -14,6 +14,7 @@ import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivityRemoteToolboxBinding
 import com.gujiangjiang.jmgocontrol.remote.session.RemoteSession
+import com.gujiangjiang.jmgocontrol.remote.pad.PreviewFrames
 import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
 import com.gujiangjiang.jmgocontrol.remote.adb.AdbTool
 import com.gujiangjiang.jmgocontrol.threading.onUi
@@ -71,9 +72,21 @@ class RemoteToolboxActivity : BaseActivity() {
         onUi(this) { b.tbStatus.text = s }
     }
 
-    /** 截图：显示进度弹窗，后台取图后展示美化预览。 */
+    /** 截图：优先取全局预览帧（遥控页播放时共享），否则走 ADB screencap + 进度弹窗。 */
     private fun doScreenshot() {
         if (captureDialog != null) return
+        val shared = PreviewFrames.take()
+        if (shared != null) {
+            status(getString(R.string.tb_shot_working))
+            Thread {
+                val saved = runCatching { album.saveFrame(shared) }.getOrDefault(false)
+                onUi(this) {
+                    status(getString(if (saved) R.string.live_saved else R.string.live_failed))
+                    if (saved) showPreview(shared)
+                }
+            }.apply { isDaemon = true }.start()
+            return
+        }
         status(getString(R.string.tb_shot_working))
         val dialog = ProgressDialog(this).apply {
             setMessage(getString(R.string.tb_shot_working))

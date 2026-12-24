@@ -16,6 +16,12 @@ struct LiveSurface: UIViewRepresentable {
 @MainActor
 final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControllerDelegate,
     AVPictureInPictureSampleBufferPlaybackDelegate {
+    /// 全局最新预览帧（CIImage），供工具箱等入口秒级截图；无新帧时回退 ADB。
+    static var latestSharedFrame: CIImage? = nil
+    /// 帧新鲜度（秒）：超过视为会话已结束，调用方回退 ADB。
+    static let frameFreshness: TimeInterval = 3
+    static var sharedFrameAt = Date.distantPast
+
     let surface = VideoSurface()
     @Published private(set) var floating = false
     private var dismissMessage: Task<Void, Never>?
@@ -50,7 +56,10 @@ final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControlle
     }
 
     func render(_ buffer: CVPixelBuffer) {
-        latestFrame = CIImage(cvPixelBuffer: buffer)
+        let ci = CIImage(cvPixelBuffer: buffer)
+        latestFrame = ci
+        LivePicture.latestSharedFrame = ci
+        LivePicture.sharedFrameAt = Date.now
         let renderer = surface.video.sampleBufferRenderer
         if renderer.status == .failed { renderer.flush() }
         guard renderer.isReadyForMoreMediaData else { return }
@@ -95,7 +104,7 @@ final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControlle
         controller?.stopPictureInPicture()
         releaseAudio()
         if !keepFrame { surface.video.sampleBufferRenderer.flush(removingDisplayedImage: true) }
-        if !keepFrame { latestFrame = nil }
+        if !keepFrame { latestFrame = nil; LivePicture.latestSharedFrame = nil }
         message = ""
     }
 
