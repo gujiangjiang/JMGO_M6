@@ -17,11 +17,16 @@ struct LiveSurface: UIViewRepresentable {
 final class LivePicture: NSObject, ObservableObject,
     @preconcurrency AVPictureInPictureControllerDelegate,
     @preconcurrency AVPictureInPictureSampleBufferPlaybackDelegate {
-    /// 全局最新预览帧（CIImage），供工具箱等入口秒级截图；无新帧时回退 ADB。
-    static var latestSharedFrame: CIImage? = nil
-    /// 帧新鲜度（秒）：超过视为会话已结束，调用方回退 ADB。
-    static let frameFreshness: TimeInterval = 3
-    static var sharedFrameAt = Date.distantPast
+    // 只弱引用当前播放器，避免全局缓存长期持有视频缓冲区。
+    private static weak var source: LivePicture?
+    private var frameIP = ""
+    private var renderedAt = ContinuousClock.now
+
+    static func freshFrame(for ip: String) -> CIImage? {
+        guard let source, source.frameIP == ip,
+              source.renderedAt.duration(to: .now) <= .seconds(3) else { return nil }
+        return source.latestFrame
+    }
 
     let surface = VideoSurface()
     @Published private(set) var floating = false
@@ -56,11 +61,12 @@ final class LivePicture: NSObject, ObservableObject,
         controller?.requiresLinearPlayback = true
     }
 
-    func render(_ buffer: CVPixelBuffer) {
+    func render(_ buffer: CVPixelBuffer, ip: String) {
         let ci = CIImage(cvPixelBuffer: buffer)
         latestFrame = ci
-        LivePicture.latestSharedFrame = ci
-        LivePicture.sharedFrameAt = Date.now
+        frameIP = ip
+        renderedAt = .now
+        LivePicture.source = self
         let renderer = surface.video.sampleBufferRenderer
         if renderer.status == .failed { renderer.flush() }
         guard renderer.isReadyForMoreMediaData else { return }
@@ -100,12 +106,17 @@ final class LivePicture: NSObject, ObservableObject,
         }
     }
 
+    func discardSnapshot() {
+        latestFrame = nil
+        if LivePicture.source === self { LivePicture.source = nil }
+    }
+
     func reset(keepFrame: Bool = false) {
         playback = nil
         controller?.stopPictureInPicture()
         releaseAudio()
         if !keepFrame { surface.video.sampleBufferRenderer.flush(removingDisplayedImage: true) }
-        if !keepFrame { latestFrame = nil; LivePicture.latestSharedFrame = nil }
+        if !keepFrame { discardSnapshot() }
         message = ""
     }
 

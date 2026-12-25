@@ -144,6 +144,7 @@ class RemotePadActivity : BaseActivity() {
         b.header.more.setOnClickListener { anchor ->
             PopupMenu(this, anchor).apply {
                 menu.add(R.string.entry_toolbox).setOnMenuItemClickListener {
+                    preview.prepareToolbox()
                     startActivity(Intent(this@RemotePadActivity, RemoteToolboxActivity::class.java)
                         .putExtra(EXTRA_IP, ip).putExtra(EXTRA_NAME, name)); true
                 }

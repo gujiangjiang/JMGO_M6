@@ -38,6 +38,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     private val controls = FrameLayout(host)
     private val arrows = LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
     private val shortcuts = LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
+    private var frameAt = 0L
     private var texture: TextureView? = null
     private val note = TextView(host).apply {
         gravity = Gravity.CENTER; setTextColor(-1); setBackgroundColor(0x99000000.toInt())
@@ -68,9 +69,9 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun key(label: Int, action: () -> Unit) = TextView(host).apply {
         setText(label); setTextColor(-1); textSize = 13f; gravity = Gravity.CENTER
-        setPadding(dp(10), 0, dp(10), 0); minWidth = dp(46); minHeight = dp(42)
+        setPadding(dp(10), 0, dp(10), 0); minWidth = dp(48); minHeight = dp(48)
         background = android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = dp(21).toFloat(); setColor(0xb018202c.toInt())
+            cornerRadius = dp(24).toFloat(); setColor(0xb018202c.toInt())
         }
         isFocusable = true
         setOnClickListener { if (!locked && !floating) action() }
@@ -208,6 +209,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
             (view.parent as? FrameLayout)?.removeView(view)
         }
         texture = null
+        frameAt = 0L
     }
 
     private fun play(start: Boolean) {
@@ -249,10 +251,6 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
                                 connection.video(hd, decoder::append)
                                 decoder.finish()
                             }
-                            // 全局共享最新帧（供工具箱秒级截图），失败不影响视频。
-                            if (id == revision) host.runOnUiThread {
-                                if (id == revision) view.getBitmap()?.let { PreviewFrames.put(it) }
-                            }
                         }
                     } catch (e: Exception) {
                         host.runOnUiThread {
@@ -271,7 +269,9 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
                 if (id == revision) adb?.close()
                 return true
             }
-            override fun onSurfaceTextureUpdated(value: SurfaceTexture) = Unit
+            override fun onSurfaceTextureUpdated(value: SurfaceTexture) {
+                if (id == revision) frameAt = android.os.SystemClock.elapsedRealtime()
+            }
             override fun onSurfaceTextureSizeChanged(value: SurfaceTexture, width: Int, height: Int) = Unit
         }
         container.addView(view, indexOfChild(controls), LayoutParams(-1, -1))
@@ -313,30 +313,27 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         stream()
     }
 
-    // 截图：优先取本地帧（全局共享或当前 TextureView），未在播放时回退 ADB screencap。
+    private fun currentFrame(): android.graphics.Bitmap? {
+        val age = android.os.SystemClock.elapsedRealtime() - frameAt
+        if (!playing || frameAt == 0L || age !in 0L..PreviewFrames.freshnessMs) return null
+        return runCatching { texture?.takeIf { it.isAvailable }?.bitmap }.getOrNull()
+    }
+
+    fun prepareToolbox() = PreviewFrames.put(ip, currentFrame(), frameAt)
+
     private fun screenshot() {
-        if (!direct || !active || capture != null) return
-        // 1) 全局最新帧（遥控页播放时抓取，含 Toolbox 入口场景）
-        val shared = PreviewFrames.take()
-        if (shared != null) {
-            val result = album.saveFrame(shared)
-            Toast.makeText(host, if (result) R.string.live_saved else R.string.live_failed, Toast.LENGTH_SHORT).show()
-            return
-        }
-        // 2) 当前 TextureView 帧（播放中但还没被全局抓帧）
-        val frame = texture?.takeIf { it.isAvailable }?.bitmap
-        if (frame != null) {
-            val result = album.saveFrame(frame)
-            Toast.makeText(host, if (result) R.string.live_saved else R.string.live_failed, Toast.LENGTH_SHORT).show()
-            return
-        }
-        // 3) 回退 ADB screencap
+        if (!direct || !active || busy()) return
+        val frame = currentFrame()
         val connection = DirectAdb(ip)
         capture = connection
         shot.isEnabled = false
         shot.alpha = 0.45f
         captures.execute {
             val result = runCatching {
+                if (frame != null) {
+                    connection.close()
+                    return@runCatching if (album.saveFrame(frame)) R.string.live_saved else R.string.live_failed
+                }
                 val bytes = connection.use { it.screenshot() }
                 val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
@@ -404,7 +401,6 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     }
     override fun onStop(owner: LifecycleOwner) {
         active = false
-        PreviewFrames.clear()
         capture?.close()
         capture = null
         shot.alpha = 1f

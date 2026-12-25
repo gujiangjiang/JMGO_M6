@@ -1,3 +1,4 @@
+import CoreImage
 import Photos
 
 enum ScreenshotAlbum {
@@ -23,22 +24,17 @@ enum ScreenshotAlbum {
         }
     }
 
-    /// 把 CIImage（预览帧）编码为 PNG 数据。失败返回 nil（无法编码时调用方回退 ADB）。
-    static func png(_ frame: CIImage) throws -> Data? {
-        let extent = frame.extent.integral
-        guard !extent.isEmpty, extent.size.width >= 1, extent.size.height >= 1 else { return nil }
-        // 偶尺寸输出（PNG 编码要求）。
-        let w = max(2, Int(extent.size.width) & ~1)
-        let h = max(2, Int(extent.size.height) & ~1)
-        var renderable = frame
-        if w != Int(extent.size.width) || h != Int(extent.size.height) {
-            renderable = renderable.transformed(by: CGAffineTransform(scaleX: CGFloat(w) / extent.size.width, y: CGFloat(h) / extent.size.height))
+    private static let context = CIContext()
+
+    /// 在相册队列编码原尺寸 PNG，避免阻塞界面和画中画渲染。
+    static func png(_ frame: CIImage) async -> Data? {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                let data = context.pngRepresentation(of: frame, format: .RGBA8,
+                    colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!, options: [:])
+                continuation.resume(returning: data)
+            }
         }
-        let context = CIContext()
-        guard let data = context.pngRepresentation(of: renderable, format: .RGBA8,
-                                                   colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                                   options: [:]) else { return nil }
-        return data
     }
 
     private static func write(_ png: Data, useAlbum: Bool) throws {

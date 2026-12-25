@@ -7,7 +7,7 @@
 | 场景 | 通道 | 代码位置（相对 `remote/ios/`） |
 |---|---|---|
 | 发现、连接、按键、文字、鼠标 | UDP 9101 发现，TCP 9005 连接 M6 预装服务；也可手动输入 IP | `Sources/JmgoRemoteCore/Discovery`、`Protocol`、`Session`、`Capability` |
-| 画面同步、截图、设备状态 | 授权的传统网络 ADB，TCP 5555 | `Sources/JmgoRemoteCore/ADB`、`App/JMGOControl/Views/ScreenPreview.swift`、`LivePicture.swift`、`StatusView.swift` |
+| 画面同步、截图（优先复用同一 IP 最近 3 秒的预览帧）、设备状态 | 授权的传统网络 ADB，TCP 5555 | `Sources/JmgoRemoteCore/ADB`、`App/JMGOControl/Views/ScreenPreview.swift`、`LivePicture.swift`、`StatusView.swift` |
 | 工具箱 | 同一套 ADB 客户端，支持文件传输（`RemoteFilesView` 在更名、删除、复制成功后刷新，复制前检查同名目标）、日志、应用管理、安装 APK、重置安装限制及[部分投影仪设置](settings-inventory.md)；应用管理按包名或已加载的名称筛选，显示名称与图标（投影仪助手 `/apps`，需 server 0.15.0+，助手不可用时仅显示包名） | `ADBTools.swift`、`ToolboxView.swift`、`ProjectorSettingsView.swift`、`AdbAppsView.swift` |
 | 高级设置 | 投影仪安装管家并开启远程助手；HTTP 9399，使用 PIN 鉴权 | `Sources/JmgoRemoteCore/Agent/AgentClient.swift`、`ToolboxView.swift` 中的 `AdvancedSettingsView` |
 

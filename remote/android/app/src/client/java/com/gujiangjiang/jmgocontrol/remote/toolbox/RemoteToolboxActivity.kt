@@ -1,7 +1,7 @@
 package com.gujiangjiang.jmgocontrol.remote.toolbox
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import android.app.ProgressDialog
+import androidx.appcompat.app.AlertDialog
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Bundle
@@ -26,7 +26,8 @@ class RemoteToolboxActivity : BaseActivity() {
     private lateinit var prefs: AppPrefs
     private lateinit var session: RemoteSession
     private val album = ScreenshotAlbum(this, ::doScreenshot)
-    private var captureDialog: ProgressDialog? = null
+    private var captureDialog: AlertDialog? = null
+    private var capture: DirectAdb? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,44 +73,75 @@ class RemoteToolboxActivity : BaseActivity() {
         onUi(this) { b.tbStatus.text = s }
     }
 
-    /** 截图：优先取全局预览帧（遥控页播放时共享），否则走 ADB screencap + 进度弹窗。 */
     private fun doScreenshot() {
-        if (captureDialog != null) return
-        val shared = PreviewFrames.take()
+        if (!b.rowShot.isEnabled) return
+        b.rowShot.isEnabled = false
+        status(getString(R.string.tb_shot_working))
+        val shared = PreviewFrames.take(session.ip)
         if (shared != null) {
-            status(getString(R.string.tb_shot_working))
             Thread {
-                val saved = runCatching { album.saveFrame(shared) }.getOrDefault(false)
+                val saved = album.saveFrame(shared)
                 onUi(this) {
+                    b.rowShot.isEnabled = true
                     status(getString(if (saved) R.string.live_saved else R.string.live_failed))
                     if (saved) showPreview(shared)
                 }
             }.apply { isDaemon = true }.start()
             return
         }
-        status(getString(R.string.tb_shot_working))
-        val dialog = ProgressDialog(this).apply {
-            setMessage(getString(R.string.tb_shot_working))
-            setIndeterminate(true)
-            setCancelable(true)
-            setOnCancelListener { }
-            show()
-        }
-        captureDialog = dialog
+        val connection = DirectAdb(session.ip)
+        capture = connection
+        captureDialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.tb_shot_working)
+            .setView(android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                isIndeterminate = true
+                val pad = (24 * resources.displayMetrics.density).toInt()
+                setPadding(pad, pad / 2, pad, pad / 2)
+            })
+            .setNegativeButton(R.string.dialog_cancel) { _, _ -> cancelCapture() }
+            .setOnCancelListener { cancelCapture() }
+            .show()
         Thread {
-            val bytes = runCatching { DirectAdb(session.ip).use { it.screenshot() } }.getOrNull()
+            val bytes = runCatching { connection.use { it.screenshot() } }.getOrNull()
+            val bmp = bytes?.let {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(it, 0, it.size, bounds)
+                if (bounds.outWidth in 1..4096 && bounds.outHeight in 1..4096)
+                    BitmapFactory.decodeByteArray(it, 0, it.size) else null
+            }
             onUi(this) {
+                if (capture !== connection) return@onUi
                 captureDialog?.dismiss(); captureDialog = null
-                if (bytes == null) {
+                capture = null
+                if (bytes == null || bmp == null) {
+                    b.rowShot.isEnabled = true
                     status(getString(R.string.live_connect_error))
                     return@onUi
                 }
-                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                val saved = bmp != null && album.save(bytes)
-                status(getString(if (saved) R.string.live_saved else R.string.live_failed))
-                if (bmp != null) showPreview(bmp)
+                Thread {
+                    val saved = album.save(bytes)
+                    onUi(this) {
+                        b.rowShot.isEnabled = true
+                        status(getString(if (saved) R.string.live_saved else R.string.live_failed))
+                        if (saved) showPreview(bmp)
+                    }
+                }.apply { isDaemon = true }.start()
             }
         }.apply { isDaemon = true }.start()
+    }
+
+    private fun cancelCapture() {
+        capture?.close()
+        capture = null
+        captureDialog = null
+        b.rowShot.isEnabled = true
+        b.tbStatus.setText(R.string.adb_guide)
+    }
+
+    override fun onDestroy() {
+        capture?.close()
+        captureDialog?.dismiss()
+        super.onDestroy()
     }
 
     /** 美化预览：自适应缩放 + 圆角 + 背景卡片。 */
@@ -117,6 +149,7 @@ class RemoteToolboxActivity : BaseActivity() {
         val density = resources.displayMetrics.density
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER_HORIZONTAL
             setPadding((16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt(), (8 * density).toInt())
         }
         val maxW = (280 * density).toInt()
@@ -143,7 +176,7 @@ class RemoteToolboxActivity : BaseActivity() {
             setPadding(0, (8 * density).toInt(), 0, 0)
         })
         MaterialAlertDialogBuilder(this)
-            .setView(box)
+            .setView(android.widget.ScrollView(this).apply { addView(box) })
             .setPositiveButton(R.string.about_done, null)
             .show()
     }

@@ -63,19 +63,16 @@ struct ScreenPreview: View {
         .task(id: shooting) {
             guard shooting else { return }
             // 播放中优先取本地帧（毫秒级）；无本地帧时回退 ADB screencap。
-            if let frame = picture.latestFrame {
-                let data = try? ScreenshotAlbum.png(frame)
+            if playing, let frame = LivePicture.freshFrame(for: device.ip),
+               let data = await ScreenshotAlbum.png(frame) {
                 guard !Task.isCancelled else { return }
-                if let data {
-                    let result = await ScreenshotAlbum.save(data)
-                    guard !Task.isCancelled else { return }
-                    note = result
-                } else {
-                    note = L("shot_error")
-                }
+                let result = await ScreenshotAlbum.save(data)
+                guard !Task.isCancelled else { return }
+                note = result
                 shooting = false
                 return
             }
+            guard !Task.isCancelled else { return }
             let connection = DirectADB(ip: device.ip)
             defer { connection.cancel() }
             do {
@@ -95,7 +92,8 @@ struct ScreenPreview: View {
             guard visible, direct else { return }
             picture.playback = setPlaying
             guard playing else { return }
-            let connection = DirectADB(ip: device.ip)
+            let ip = device.ip
+            let connection = DirectADB(ip: ip)
             defer { connection.cancel() }
             do {
                 let current = try await connection.displaySize()
@@ -103,7 +101,7 @@ struct ScreenPreview: View {
                 display = current
                 for try await frame in connection.pixelBuffers(hd: original, display: current) {
                     guard !Task.isCancelled else { return }
-                    picture.render(frame)
+                    picture.render(frame, ip: ip)
                     let landscape = CVPixelBufferGetWidth(frame) >= CVPixelBufferGetHeight(frame)
                     if wide != landscape { wide = landscape }
                     if monitorRevision == nil && current != nil { monitorRevision = revision }
@@ -245,6 +243,7 @@ struct ScreenPreview: View {
 
     private func setPlaying(_ value: Bool) {
         guard !shooting else { return }
+        if !value { picture.discardSnapshot() }
         playing = value; note = ""; picture.message = ""; revision += 1
     }
 }
