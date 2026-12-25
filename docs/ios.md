@@ -27,6 +27,7 @@ Android 与 iOS 分别实现网络和界面逻辑。`remote/tools/render_adb_too
 
 ```bash
 swift build --package-path remote/ios
+python3 remote/tools/check_ios_ui.py
 python3 remote/tools/verify_shared_spec.py
 python3 remote/tools/render_languages.py --check
 python3 remote/tools/render_adb_tools.py --check
@@ -35,4 +36,6 @@ python3 -B -m unittest remote.tools.test_direct_adb
 
 `verify_shared_spec.py` 检查命令码、事务码及部分画面和鼠标规格。`settings.json` 与 Android `SettingsPages.kt` 的页面、选项和风险标记需要另行核对。macOS 回环测试模拟 ADB 对端，无法验证真机权限或硬件响应。
 
-本机 Command Line Tools 缺少 XCTest 和 iOS SDK。完整 Xcode 可执行 `swift test --package-path remote/ios`；[iOS Core](../.github/workflows/ios.yml) 还会生成 Xcode 工程并构建未签名 IPA。核心库构建或 Swift 语法检查通过，仍需单独验证 App 编译、签名、真机发现与交互。
+`check_ios_ui.py` 做 Swift 语法、静态文案键和图片资源检查。本机 Command Line Tools 缺少 XCTest 和 iOS SDK。完整 Xcode 可执行 `swift test --package-path remote/ios`；[iOS Core](../.github/workflows/ios.yml) 还会生成 Xcode 工程并构建未签名 IPA，校验打包的命令、文案和图片资源。核心库构建或 Swift 语法检查通过，仍需单独验证 App 编译、签名、真机发现与交互。
+
+[构建 51757735603](https://github.com/gujiangjiang/JMGO_M6/actions/runs/51757735603) 和 [51759070367](https://github.com/gujiangjiang/JMGO_M6/actions/runs/51759070367) 在 ARM 托管池未分配到构建机。工作流默认使用 [macos-26-intel](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md)，可将仓库 Actions 变量 `IOS_RUNNER` 设为 `macos-26` 切回 ARM。构建目标仍是 iOS 真机。

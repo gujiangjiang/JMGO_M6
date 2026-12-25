@@ -48,6 +48,8 @@
 
 ## 2.2 iOS 构建约定（改 `remote/ios/` / `remote/shared/` 前必读）
 
+- `python3 remote/tools/check_ios_ui.py` 校验 Swift 语法、静态文案键和图标。iOS CI 默认 `macos-26-intel`，可用 `IOS_RUNNER` 仓库变量切换，见 `docs/ios.md`。
+
 - **本机仅有 Command Line Tools（无 iOS SDK）**：`remote/ios/Sources/JmgoRemoteCore` 纯逻辑层
   可用 `swift build --package-path remote/ios` 本地编译；XCTest 和 SwiftUI App 需完整 Xcode。`.github/workflows/ios.yml` 执行构建、测试、共享资源检查，并通过 XcodeGen 和 `remote/ios/project.yml` 构建未签名 IPA。
 - **跨端规格在 `remote/shared/spec/*.json`**：改命令码/事务码/设置项时**先改 JSON，再同步 Android `HolatekCmd`/`SettingApi`/`SettingsPages`**。`remote/tools/verify_shared_spec.py` 核对 JSON 中声明的命令、事务常量及部分画面和鼠标规格；`settings.json` 与 `SettingsPages` 仍需人工对照。ADB 命令和文案分别用 `remote/tools/render_adb_tools.py`、`remote/tools/render_languages.py` 生成，提交前分别加 `--check` 校验。

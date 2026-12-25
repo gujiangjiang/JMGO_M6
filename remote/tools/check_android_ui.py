@@ -12,13 +12,15 @@ for variant in sorted(p for p in src.iterdir() if p.is_dir() and p.name != 'main
             if root.tag == 'resources':
                 for node in root:
                     defined.add((node.get('type', node.tag), node.get('name')))
-            elif path.parent.name.startswith('drawable'):
-                defined.add(('drawable', path.stem))
-            references.extend((path, ref) for ref in re.findall(r'@(string|drawable)/(\w+)', path.read_text()))
+            elif path.parent.name.split('-')[0] in ('drawable', 'color', 'layout'):
+                defined.add((path.parent.name.split('-')[0], path.stem))
+            references.extend((path, ref) for ref in re.findall(r'@(string|drawable|color|layout)/(\w+)', path.read_text()))
         for path in base.rglob('*.kt'):
             text = path.read_text()
-            references.extend((path, ref) for ref in re.findall(r'(?<!android\.)\bR\.(string|drawable)\.(\w+)', text))
+            references.extend((path, ref) for ref in re.findall(r'(?<!android\.)\bR\.(string|drawable|color|layout)\.(\w+)', text))
             code = re.sub(r'''//[^\n]*|/\*.*?\*/|""".*?"""|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*' ''', '', text, flags=re.S | re.X)
+            assert not re.search(r'\b(?:getDrawable|setImageResource|setBackgroundResource)\(\s*(?:android\.)?R\.attr\.', code), path
+            assert not re.search(r'BitmapFactory\.decodeByteArray\([^;\n]*,\s*0\s*,\s*0\s*\)', code), path
             stack = []
             for char in code:
                 if char in '([{':

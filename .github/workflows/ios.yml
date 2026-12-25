@@ -22,7 +22,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    # ARM 托管池曾连续未分配到 runner；仓库变量可切换回 macos-26。
+    runs-on: ${{ vars.IOS_RUNNER || 'macos-26-intel' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -52,6 +53,7 @@ jobs:
           python3 remote/tools/verify_shared_spec.py
           python3 remote/tools/render_languages.py --check
           python3 remote/tools/render_adb_tools.py --check
+          python3 remote/tools/check_ios_ui.py
 
       - name: Build unsigned iOS 26 app
         id: app
@@ -73,6 +75,8 @@ jobs:
           test -x "$app/JMGOControl"
           plutil -lint "$app/Info.plist"
           cmp "$GITHUB_WORKSPACE/remote/shared/spec/commands.json" "$app/commands.json"
+          cmp "$GITHUB_WORKSPACE/remote/shared/i18n/messages.json" "$app/messages.json"
+          test -s "$app/Assets.car"
           zip -qry JMGOControl-unsigned.ipa Payload
 
       - name: Upload unsigned IPA
