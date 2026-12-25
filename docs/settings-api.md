@@ -116,10 +116,10 @@ bindService(i, conn, BIND_AUTO_CREATE);   // ISettings (AIDL, 描述符 "com.jmg
 
 | 设置 | API | 需要的权限 |
 |---|---|---|
-| **WiFi 开关/连接/扫描** | `WifiManager` | API 24 下声明 `ACCESS_WIFI_STATE`、`CHANGE_WIFI_STATE`，扫描结果还受定位权限和系统设置限制。 |
+| **WiFi 开关/连接/扫描** | `WifiSettingsActivity` / `WifiManager` | 声明 `ACCESS_WIFI_STATE`、`CHANGE_WIFI_STATE`，扫描申请精确位置，API 28+ 检查定位开关。API 29+ 开关和连接交给系统。 |
 | 热点/AP | `WifiManager.setWifiApEnabled`（隐藏，需 `WRITE_SETTINGS`+系统 UID） | 或走通道 B `setWifiApEnable` |
 | 静态 IP | `WifiConfiguration.ipAssignment` 或通道 B `setStaticIp` | 普通（连接配置） |
-| **蓝牙开关/扫描/配对** | `BluetoothAdapter`、`BluetoothDevice.createBond()`（API 19 起公开） | API 24 下需 `BLUETOOTH`、`BLUETOOTH_ADMIN`，发现设备还涉及定位权限和服务状态。 |
+| **蓝牙开关/扫描/配对** | `BluetoothSettingsActivity` / `BluetoothAdapter`、`BluetoothDevice.createBond()` | API 24 下需 `BLUETOOTH`、`BLUETOOTH_ADMIN`，发现设备时申请定位权限。API 31+ 委托系统蓝牙页面。 |
 | 蓝牙"工作模式" | 通道 A `get(1, 427)`（bt / android 两套栈） | — |
 | 系统音量 | `AudioManager`（普通）或通道 B `setVolumeTo` | 普通 |
 | 屏幕亮度（Android 层面）| `Settings.System.SCREEN_BRIGHTNESS` | `WRITE_SETTINGS`（API23+需用户授权）——但投影**灯泡亮度用通道 A 的 0/100** |

@@ -12,32 +12,47 @@ import android.text.InputType
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivitySettingsSimpleBinding
 import com.gujiangjiang.jmgocontrol.ui.RowBuilder
 
-/**
- * 无线网络设置（对应官方桌面「Wi-Fi」）。
- * 标准 WifiManager：开关、扫描、连接/保存、添加网络。
- */
-class WifiSettingsActivity : BaseActivity() {
+import android.Manifest
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.result.contract.ActivityResultContracts
+import com.gujiangjiang.jmgocontrol.settings.system.openSettings
 
+@Suppress("DEPRECATION")
+class WifiSettingsActivity : BaseActivity() {
     private lateinit var b: ActivitySettingsSimpleBinding
-    private lateinit var wm: WifiManager
-    private var results: List<ScanResult> = emptyList()
+    private val wifi by lazy { applicationContext.getSystemService(WifiManager::class.java) }
+    private val modern get() = Build.VERSION.SDK_INT >= 29
+    private var results = emptyList<ScanResult>()
+    private var scanning = false
+    private var status = R.string.wifi_scan_hint
+    private val timeout = Runnable { finishScan(false) }
+    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (permitted()) scan() else {
+            status = R.string.wifi_location
+            render()
+        }
+    }
+
+    private fun permitted() = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    private fun locationOn() = Build.VERSION.SDK_INT < 28 ||
+        getSystemService(LocationManager::class.java)?.isLocationEnabled == true
+    private fun enabled() = runCatching { wifi?.isWifiEnabled == true }.getOrDefault(false)
+    private fun systemWifi() = openSettings(Settings.ACTION_WIFI_SETTINGS)
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            when (intent?.action) {
-                WifiManager.NETWORK_STATE_CHANGED_ACTION,
-                WifiManager.WIFI_STATE_CHANGED_ACTION -> render()
-                WifiManager.SCAN_RESULTS_AVAILABLE_ACTION -> {
-                    results = wm.scanResults
-                    render()
-                }
-            }
+            if (intent?.action == WifiManager.SCAN_RESULTS_AVAILABLE_ACTION) {
+                finishScan(intent.getBooleanExtra(WifiManager.EXTRA_RESULTS_UPDATED, true))
+            } else render()
         }
     }
 
@@ -46,82 +61,108 @@ class WifiSettingsActivity : BaseActivity() {
         b = ActivitySettingsSimpleBinding.inflate(layoutInflater)
         setContentView(b.root)
         b.title.text = getString(R.string.sys_wifi)
-        wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        render()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        registerReceiver(receiver, IntentFilter().apply {
+            addAction(WifiManager.NETWORK_STATE_CHANGED_ACTION)
+            addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
+            addAction(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
+            addAction(LocationManager.MODE_CHANGED_ACTION)
+        })
     }
 
     override fun onResume() {
         super.onResume()
-        val f = IntentFilter().apply {
-            addAction(WifiManager.NETWORK_STATE_CHANGED_ACTION)
-            addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
-            addAction(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
-        }
-        registerReceiver(receiver, f)
+        render()
     }
 
-    override fun onPause() {
-        super.onPause()
-        runCatching { unregisterReceiver(receiver) }
+    override fun onStop() {
+        unregisterReceiver(receiver)
+        b.root.removeCallbacks(timeout)
+        if (scanning) status = R.string.wifi_scan_hint
+        scanning = false
+        super.onStop()
+    }
+
+    private fun scan() {
+        if (scanning) return
+        when {
+            !enabled() -> systemWifi()
+            !permitted() -> permissions.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+            !locationOn() -> openSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+            else -> {
+                scanning = runCatching { wifi?.startScan() == true }.getOrDefault(false)
+                if (!scanning) return finishScan(false)
+                status = R.string.wifi_scanning
+                b.root.postDelayed(timeout, 15000)
+                render()
+            }
+        }
+    }
+
+    private fun finishScan(updated: Boolean) {
+        scanning = false
+        b.root.removeCallbacks(timeout)
+        val list = if (enabled() && permitted() && locationOn()) runCatching { wifi?.scanResults }.getOrNull() else null
+        results = list.orEmpty().filter { !it.SSID.isNullOrBlank() }.sortedByDescending { it.level }
+            .distinctBy { it.SSID to securityLabel(it.capabilities.orEmpty()) }
+        status = when {
+            !updated || list == null -> R.string.wifi_stale
+            results.isEmpty() -> R.string.wifi_no_net
+            else -> R.string.wifi_fresh
+        }
+        render()
     }
 
     private fun render() {
+        val focus = b.container.indexOfChild(b.container.focusedChild)
         b.container.removeAllViews()
         val rows = RowBuilder(this, b.container)
-
-        val enabled = wm.isWifiEnabled
-        rows.addRow(
-            R.drawable.ic_wifi_settings, getString(R.string.wifi_on), null,
-            if (enabled) getString(R.string.on) else getString(R.string.off),
-            onClick = {
-                wm.setWifiEnabled(!enabled)
-                Unit
-            }
-        )
-        rows.addRow(R.drawable.ic_sync, getString(R.string.wifi_scan), null, null, onClick = {
-            if (!wm.isWifiEnabled) {
-                Toast.makeText(this, R.string.wifi_disabled_hint, Toast.LENGTH_SHORT).show()
-            } else {
-                wm.startScan()
-                Toast.makeText(this, R.string.wifi_scanning, Toast.LENGTH_SHORT).show()
-            }
-        })
-
-        val info = wm.connectionInfo
-        val current = if (enabled && info?.ssid != null && info.ssid.isNotBlank() && info.ssid != "<unknown ssid>") {
-            info.ssid.trim('"')
-        } else null
-        rows.addRow(
-            R.drawable.ic_info_settings,
-            getString(R.string.wifi_current, current ?: getString(R.string.wifi_none)),
-            null, null, null, false
-        )
-
-        if (enabled) {
-            if (results.isEmpty()) {
-                rows.addRow(R.drawable.ic_info_settings, getString(R.string.wifi_no_net), null, null, null, false)
-            } else {
-                for (r in results) {
-                    val ssid = r.SSID
-                    val caps = r.capabilities
-                    val label = ssid.ifBlank { getString(R.string.wifi_none) }
-                    val value = securityLabel(caps)
-                    rows.addRow(R.drawable.ic_wifi, label, null, value, onClick = {
-                        connectTo(ssid, caps)
-                    })
-                }
-            }
-        } else {
-            rows.addRow(R.drawable.ic_info_settings, getString(R.string.wifi_disabled_hint), null, null, null, false)
+        val active = enabled()
+        val current = runCatching { wifi?.connectionInfo?.ssid }.getOrNull()?.trim('"')
+            ?.takeUnless { it.isBlank() || it == WifiManager.UNKNOWN_SSID }
+        rows.addRow(R.drawable.ic_wifi_settings, getString(R.string.sys_wifi),
+            current?.let { getString(R.string.wifi_current, it) }, getString(if (active) R.string.on else R.string.off), onClick = {
+                if (modern || !runCatching { wifi?.setWifiEnabled(!active) == true }.getOrDefault(false)) systemWifi()
+            })
+        val hint = when {
+            !active -> R.string.wifi_disabled_hint
+            !permitted() -> R.string.wifi_location
+            !locationOn() -> R.string.wifi_location_off
+            else -> status
         }
-
-        rows.addRow(R.drawable.ic_chevron, getString(R.string.wifi_add), null, null, onClick = {
-            showAddDialog()
-        })
+        if (!active || !permitted() || !locationOn()) {
+            results = emptyList()
+            status = R.string.wifi_scan_hint
+        }
+        rows.addRow(R.drawable.ic_sync, getString(R.string.wifi_scan), getString(hint), onClick = ::scan)
+        if (active && !permitted()) {
+            rows.addRow(R.drawable.ic_settings, getString(R.string.wifi_permissions), null, onClick = {
+                runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:$packageName"))) }.onFailure { systemWifi() }
+            })
+        }
+        rows.addRow(R.drawable.ic_settings, getString(if (modern) R.string.platform_settings else R.string.wifi_add),
+            if (modern) getString(R.string.wifi_system) else null, onClick = {
+                if (modern || !active) systemWifi() else showAddDialog()
+            })
+        for (r in results) {
+            val caps = r.capabilities.orEmpty()
+            rows.addRow(R.drawable.ic_wifi, r.SSID, "${securityLabel(caps)}  ·  ${r.level} dBm", onClick = {
+                if (modern || listOf("EAP", "WEP", "SAE", "OWE", "WAPI").any { it in caps }) systemWifi()
+                else runCatching { connectTo(r.SSID, caps) }.onFailure { systemWifi() }
+            })
+        }
+        if (focus >= 0) b.container.getChildAt(focus)?.requestFocus()
     }
 
     private fun securityLabel(caps: String): String = when {
-        caps.contains("WPA3") -> "WPA3"
+        "EAP" in caps -> "Enterprise"
+        "OWE" in caps -> "OWE"
+        "WAPI" in caps -> "WAPI"
+        "SAE" in caps || caps.contains("WPA3") -> "WPA3"
         caps.contains("WPA2") -> "WPA2"
         caps.contains("WPA") -> "WPA"
         caps.contains("WEP") -> "WEP"
@@ -130,13 +171,12 @@ class WifiSettingsActivity : BaseActivity() {
 
     private fun connectTo(ssid: String, caps: String) {
         if (ssid.isBlank()) return
+        val wm = wifi ?: return systemWifi()
         val existing = wm.configuredNetworks?.firstOrNull {
             it.SSID == "\"$ssid\"" || it.SSID == ssid
         }
         if (existing != null) {
-            wm.disconnect()
-            wm.enableNetwork(existing.networkId, true)
-            wm.reconnect()
+            if (!wm.enableNetwork(existing.networkId, true) || !wm.reconnect()) return systemWifi()
             Toast.makeText(this, getString(R.string.wifi_connecting, ssid), Toast.LENGTH_SHORT).show()
             return
         }
@@ -161,7 +201,7 @@ class WifiSettingsActivity : BaseActivity() {
             setPadding(pad, pad / 2, pad, 0)
             addView(et)
         }
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.wifi_add)
             .setView(box)
             .setPositiveButton(R.string.dialog_ok) { _, _ ->
@@ -182,12 +222,13 @@ class WifiSettingsActivity : BaseActivity() {
             setPadding(pad, pad / 2, pad, 0)
             addView(et)
         }
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(ssid)
             .setView(box)
             .setPositiveButton(R.string.dialog_ok) { _, _ ->
                 val conf = WifiConfiguration().apply {
                     this.SSID = "\"$ssid\""
+                    allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA_PSK)
                     preSharedKey = "\"${et.text.toString()}\""
                 }
                 addAndConnect(conf, ssid)
@@ -197,10 +238,12 @@ class WifiSettingsActivity : BaseActivity() {
     }
 
     private fun addAndConnect(conf: WifiConfiguration, ssid: String) {
-        val netId = wm.addNetwork(conf)
-        if (netId >= 0) {
-            wm.enableNetwork(netId, true)
-            wm.reconnect()
+        val wm = wifi ?: return systemWifi()
+        val started = runCatching {
+            val id = wm.addNetwork(conf)
+            id >= 0 && wm.enableNetwork(id, true) && wm.reconnect()
+        }.getOrDefault(false)
+        if (started) {
             Toast.makeText(this, getString(R.string.wifi_connecting, ssid), Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, R.string.wifi_fail_hint, Toast.LENGTH_SHORT).show()

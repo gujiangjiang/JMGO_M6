@@ -7,6 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import android.os.Build
+import android.provider.Settings
+import com.gujiangjiang.jmgocontrol.settings.system.openSettings
+import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Toast
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
@@ -22,6 +26,12 @@ class BluetoothSettingsActivity : BaseActivity() {
     private lateinit var b: ActivitySettingsSimpleBinding
     private var adapter: BluetoothAdapter? = null
     private var discovered: MutableList<BluetoothDevice> = mutableListOf()
+
+    private val systemManaged get() = Build.VERSION.SDK_INT >= 31
+    private fun systemBluetooth() = openSettings(Settings.ACTION_BLUETOOTH_SETTINGS)
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (it) startDiscovery() else systemBluetooth()
+    }
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -51,12 +61,13 @@ class BluetoothSettingsActivity : BaseActivity() {
         b = ActivitySettingsSimpleBinding.inflate(layoutInflater)
         setContentView(b.root)
         b.title.text = getString(R.string.sys_bluetooth)
-        adapter = BluetoothAdapter.getDefaultAdapter()
-        render()
+        if (!systemManaged) adapter = BluetoothAdapter.getDefaultAdapter()
     }
 
     override fun onResume() {
         super.onResume()
+        render()
+        if (systemManaged) return
         val f = IntentFilter().apply {
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
             addAction(BluetoothDevice.ACTION_FOUND)
@@ -77,8 +88,8 @@ class BluetoothSettingsActivity : BaseActivity() {
         val rows = RowBuilder(this, b.container)
         val bt = adapter
 
-        if (bt == null) {
-            rows.addRow(R.drawable.ic_bluetooth, getString(R.string.bt_disabled_hint), null, null, null, false)
+        if (systemManaged || bt == null) {
+            rows.addRow(R.drawable.ic_bluetooth, getString(R.string.platform_settings), getString(R.string.sys_bluetooth_sub), onClick = ::systemBluetooth)
             return
         }
 
@@ -87,11 +98,7 @@ class BluetoothSettingsActivity : BaseActivity() {
             R.drawable.ic_bluetooth, getString(R.string.bt_enable), null,
             if (enabled) getString(R.string.on) else getString(R.string.off),
             onClick = {
-                if (enabled) {
-                    bt.disable()
-                } else {
-                    bt.enable()
-                }
+                if (!runCatching { if (enabled) bt.disable() else bt.enable() }.getOrDefault(false)) systemBluetooth()
                 Unit
             }
         )
@@ -111,7 +118,7 @@ class BluetoothSettingsActivity : BaseActivity() {
         }
 
         rows.addRow(R.drawable.ic_sync, getString(R.string.bt_discover), null, null, onClick = {
-            startDiscovery()
+            permission.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
         })
 
         if (discovered.isNotEmpty()) {
@@ -120,7 +127,7 @@ class BluetoothSettingsActivity : BaseActivity() {
                 rows.addRow(R.drawable.ic_bluetooth, deviceName(d), null, null, onClick = {
                     if (!already) {
                         Toast.makeText(this, getString(R.string.bt_pairing, deviceName(d)), Toast.LENGTH_SHORT).show()
-                        runCatching { d.createBond() }
+                        if (!runCatching { d.createBond() }.getOrDefault(false)) systemBluetooth()
                     }
                     Unit
                 })
@@ -131,8 +138,12 @@ class BluetoothSettingsActivity : BaseActivity() {
     }
 
     private fun startDiscovery() {
-        adapter?.cancelDiscovery()
-        adapter?.startDiscovery()
+        discovered.clear()
+        val started = runCatching {
+            adapter?.cancelDiscovery()
+            adapter?.startDiscovery() == true
+        }.getOrDefault(false)
+        if (!started) return systemBluetooth()
         Toast.makeText(this, R.string.bt_searching, Toast.LENGTH_SHORT).show()
     }
 

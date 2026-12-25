@@ -1,4 +1,11 @@
 {
+  "wifi_scan_hint": {"zh":"点击刷新附近网络","en":"Scan to refresh nearby networks"},
+  "wifi_location": {"zh":"扫描需要精确位置权限。若已拒绝，请在应用权限中开启。","en":"Scanning requires precise location. If denied, enable it in app permissions."},
+  "wifi_permissions": {"zh":"管理应用权限","en":"Manage app permissions"},
+  "wifi_location_off": {"zh":"系统定位已关闭，点击前往开启后重新扫描。","en":"Turn on system location, then scan again."},
+  "wifi_stale": {"zh":"未能刷新，系统可能限制了扫描频率。列表如有内容为缓存，请稍后重试。","en":"Scan unavailable or throttled. Any results are cached. Try again later."},
+  "wifi_fresh": {"zh":"已更新 · 按信号强度排序","en":"Updated · Strongest signal first"},
+  "wifi_system": {"zh":"请在系统 Wi-Fi 页面选择网络并连接。","en":"Choose and connect to a network in Android Wi-Fi settings."},
   "platform_settings": {"zh":"打开系统设置","en":"Open system settings"},
   "system_storage": {"zh":"管理存储空间","en":"Manage storage"},
   "system_only": {"zh":"本机未提供坚果系统服务，请在 Android 设置中管理。","en":"JMGO services are unavailable. Use Android settings on this device."},

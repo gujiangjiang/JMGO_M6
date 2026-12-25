@@ -131,10 +131,15 @@
     <string name="wifi_current">Current Wi-Fi: %1$s</string>
     <string name="wifi_disabled_hint">Enable Wi-Fi first</string>
     <string name="wifi_fail_hint">Cannot connect to this network</string>
+    <string name="wifi_fresh">Updated · Strongest signal first</string>
+    <string name="wifi_location">Scanning requires precise location. If denied, enable it in app permissions.</string>
+    <string name="wifi_location_off">Turn on system location, then scan again.</string>
     <string name="wifi_no_net">No networks found</string>
-    <string name="wifi_none">Not connected</string>
-    <string name="wifi_on">Wi-Fi on</string>
     <string name="wifi_open">Open</string>
+    <string name="wifi_permissions">Manage app permissions</string>
     <string name="wifi_scan">Scan for Wi-Fi</string>
+    <string name="wifi_scan_hint">Scan to refresh nearby networks</string>
     <string name="wifi_scanning">Scanning…</string>
+    <string name="wifi_stale">Scan unavailable or throttled. Any results are cached. Try again later.</string>
+    <string name="wifi_system">Choose and connect to a network in Android Wi-Fi settings.</string>
 </resources>

@@ -131,10 +131,15 @@
     <string name="wifi_current">当前 WIFI：%1$s</string>
     <string name="wifi_disabled_hint">请先开启无线网络</string>
     <string name="wifi_fail_hint">无法连接该网络</string>
+    <string name="wifi_fresh">已更新 · 按信号强度排序</string>
+    <string name="wifi_location">扫描需要精确位置权限。若已拒绝，请在应用权限中开启。</string>
+    <string name="wifi_location_off">系统定位已关闭，点击前往开启后重新扫描。</string>
     <string name="wifi_no_net">未发现可用网络</string>
-    <string name="wifi_none">未连接</string>
-    <string name="wifi_on">开启无线</string>
     <string name="wifi_open">开放</string>
+    <string name="wifi_permissions">管理应用权限</string>
     <string name="wifi_scan">扫描附近 Wi-Fi</string>
+    <string name="wifi_scan_hint">点击刷新附近网络</string>
     <string name="wifi_scanning">正在扫描…</string>
+    <string name="wifi_stale">未能刷新，系统可能限制了扫描频率。列表如有内容为缓存，请稍后重试。</string>
+    <string name="wifi_system">请在系统 Wi-Fi 页面选择网络并连接。</string>
 </resources>
