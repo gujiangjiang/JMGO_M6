@@ -102,12 +102,12 @@ struct ProjectorSettingsView: View {
         } catch { actionError = error }
         switch change {
         case .setting:
-            if let v = try? await adb.projectorSettings() { values = v } else { readOK = false }
+            if let v = try? await adb.projectorSettings() { values = v } else { values = [:]; readOK = false }
         case .receiver:
-            if let v = try? await adb.startup() { boot = v } else { readOK = false }
+            if let v = try? await adb.startup() { boot = v } else { boot = [:]; readOK = false }
         default:
-            if let v = try? await adb.projectorSettings() { values = v } else { readOK = false }
-            if let v = try? await adb.startup() { boot = v } else { readOK = false }
+            if let v = try? await adb.projectorSettings() { values = v } else { values = [:]; readOK = false }
+            if let v = try? await adb.startup() { boot = v } else { boot = [:]; readOK = false }
         }
         status = (actionError == nil && readOK) ? L("adb_done") : L("m6_failed")
     }

@@ -42,7 +42,7 @@ class ProjectorSettingsActivity : BaseActivity() {
         rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(android.widget.ScrollView(this).apply { addView(rows) })
         setContentView(root)
-        render(); request()
+        render(); request(refreshBoot = true)
     }
 
     /** 单个 ADB 连接内完成「写入 + 按需回读」，避免每次修改都重开连接与全量读取：
@@ -64,14 +64,11 @@ class ProjectorSettingsActivity : BaseActivity() {
             onUi(this) {
                 busy = false
                 val t = outcome.getOrNull()
-                val ok = t != null && (t.second != null || !refreshSettings) && (t.third != null || !refreshBoot)
-                if (ok) {
-                    val s = t!!.second
-                    val r = t.third
-                    if (s != null) values = s
-                    if (r != null) this.boot = r
-                }
-                status.setText(if (ok && t!!.first == null) R.string.adb_done else R.string.m6_failed)
+                val ok = t != null && t.first == null && (t.second != null || !refreshSettings) && (t.third != null || !refreshBoot)
+                // 两组数据独立展示，某一项读取失败时移除它的旧值。
+                if (refreshSettings) values = t?.second.orEmpty()
+                if (refreshBoot) boot = t?.third.orEmpty()
+                status.setText(if (ok) R.string.adb_done else R.string.m6_failed)
                 render()
             }
         }.start()
@@ -84,11 +81,11 @@ class ProjectorSettingsActivity : BaseActivity() {
             text = getString(label); setTextColor(getColor(R.color.text_secondary))
             setTextSize(12f); setPadding(0, (16 * resources.displayMetrics.density).toInt(), 0, (8 * resources.displayMetrics.density).toInt())
         })
-        fun confirm(message: String, action: (DirectAdb) -> Unit) {
+        fun confirm(message: String, startup: Boolean = false, action: (DirectAdb) -> Unit) {
             MaterialAlertDialogBuilder(this).setTitle(ip).setMessage(message).setNegativeButton(R.string.dialog_cancel, null)
-                .setPositiveButton(R.string.dialog_ok) { _, _ -> request(action = action) }.show()
+                .setPositiveButton(R.string.dialog_ok) { _, _ -> request(refreshSettings = !startup, refreshBoot = startup, action = action) }.show()
         }
-        builder.addRow(R.drawable.ic_sync, getString(R.string.fs_refresh), null, onClick = { request() })
+        builder.addRow(R.drawable.ic_sync, getString(R.string.fs_refresh), null, onClick = { request(refreshBoot = true) })
         note(R.string.m6_read)
         val toggle = listOf(getString(R.string.off), getString(R.string.on))
         fun control(key: String, name: String, labels: List<String>, icon: Int) {
@@ -120,7 +117,7 @@ class ProjectorSettingsActivity : BaseActivity() {
         for ((id, enabled) in boot.toSortedMap()) {
             val label = id.substringAfterLast('/')
             builder.addRow(R.drawable.ic_sync, label, id, toggle[if (enabled) 1 else 0], onClick = {
-                confirm("${getString(R.string.m6_boot)} → ${toggle[if (enabled) 0 else 1]}\n$id\n${getString(R.string.m6_boot_note)}") {
+                confirm("${getString(R.string.m6_boot)} → ${toggle[if (enabled) 0 else 1]}\n$id\n${getString(R.string.m6_boot_note)}", startup = true) {
                     AdbTool.setStartup(it, id, !enabled)
                 }
             })
