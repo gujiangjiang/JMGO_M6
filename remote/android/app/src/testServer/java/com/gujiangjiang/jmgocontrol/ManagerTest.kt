@@ -72,6 +72,8 @@ class ManagerTest {
             .putExtra(WifiManager.EXTRA_RESULTS_UPDATED, true))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(1, rows.labels().count { it == "TestNet" })
+        assertTrue(page.getString(R.string.wifi_nearby) in rows.labels())
+        assertTrue("WPA2" in rows.labels())
         assertTrue(rows.labels().any { "-40 dBm" in it })
         page.sendBroadcast(Intent(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
             .putExtra(WifiManager.EXTRA_RESULTS_UPDATED, false))

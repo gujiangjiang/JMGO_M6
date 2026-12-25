@@ -1,4 +1,5 @@
 {
+  "wifi_nearby": {"zh":"附近网络","en":"Nearby networks"},
   "sys_about": {"zh":"设备详情","en":"Device details"},
   "feature_summary": {"zh":"管理画面、声音、网络和存储，通过浏览器推送 APK。要用手机打开高级设置，请在应用设置中开启远程助手并查看配对 PIN。","en":"Manage picture, audio, network and storage, or send an APK from a browser. To open advanced settings from a phone, enable Remote assistant in App settings and use the pairing PIN."},
   "manager_about": {"zh":"关于管家","en":"About the app"},

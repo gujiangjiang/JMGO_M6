@@ -180,6 +180,7 @@
     <string name="wifi_fresh">已更新 · 按信号强度排序</string>
     <string name="wifi_location">扫描需要精确位置权限。若已拒绝，请在应用权限中开启。</string>
     <string name="wifi_location_off">系统定位已关闭，点击前往开启后重新扫描。</string>
+    <string name="wifi_nearby">附近网络</string>
     <string name="wifi_no_net">未发现可用网络</string>
     <string name="wifi_open">开放</string>
     <string name="wifi_permissions">管理应用权限</string>

@@ -1,0 +1,9 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true"><shape>
+        <solid android:color="@color/accent_container" />
+        <stroke android:width="2dp" android:color="@color/accent" />
+        <corners android:radius="10dp" />
+    </shape></item>
+    <item android:state_pressed="true" android:drawable="@color/accent_container" />
+    <item android:drawable="@android:color/transparent" />
+</selector>

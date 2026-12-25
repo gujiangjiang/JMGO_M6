@@ -180,6 +180,7 @@
     <string name="wifi_fresh">Updated · Strongest signal first</string>
     <string name="wifi_location">Scanning requires precise location. If denied, enable it in app permissions.</string>
     <string name="wifi_location_off">Turn on system location, then scan again.</string>
+    <string name="wifi_nearby">Nearby networks</string>
     <string name="wifi_no_net">No networks found</string>
     <string name="wifi_open">Open</string>
     <string name="wifi_permissions">Manage app permissions</string>

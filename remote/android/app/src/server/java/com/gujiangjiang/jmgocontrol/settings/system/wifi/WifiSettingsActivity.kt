@@ -11,11 +11,14 @@ import android.os.Bundle
 import android.text.InputType
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.Toast
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivitySettingsSimpleBinding
+import com.gujiangjiang.jmgocontrol.databinding.ItemWifiNetworkBinding
+import com.gujiangjiang.jmgocontrol.settings.section
 import com.gujiangjiang.jmgocontrol.ui.RowBuilder
 
 import android.Manifest
@@ -117,6 +120,7 @@ class WifiSettingsActivity : BaseActivity() {
     }
 
     private fun render() {
+        val focusedNetwork = b.container.findFocus()?.tag as? Pair<*, *>
         val focus = b.container.indexOfChild(b.container.focusedChild)
         b.container.removeAllViews()
         val rows = RowBuilder(this, b.container)
@@ -148,14 +152,38 @@ class WifiSettingsActivity : BaseActivity() {
             if (modern) getString(R.string.wifi_system) else null, onClick = {
                 if (modern || !active) systemWifi() else showAddDialog()
             })
-        for (r in results) {
+        if (results.isEmpty()) {
+            if (focus >= 0) b.container.getChildAt(focus)?.requestFocus()
+            return
+        }
+        b.container.section(R.string.wifi_nearby)
+        val networks = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_entry)
+            val inset = (6 * resources.displayMetrics.density).toInt()
+            setPadding(inset, inset, inset, inset)
+        }
+        b.container.addView(networks, LinearLayout.LayoutParams(-1, -2).apply { topMargin = networks.paddingTop })
+        for ((index, r) in results.withIndex()) {
             val caps = r.capabilities.orEmpty()
-            rows.addRow(R.drawable.ic_wifi, r.SSID, "${securityLabel(caps)}  ·  ${r.level} dBm", onClick = {
+            val security = securityLabel(caps)
+            if (index > 0) networks.addView(android.view.View(this).apply {
+                setBackgroundColor(getColor(R.color.divider))
+            }, -1, 1)
+            val row = ItemWifiNetworkBinding.inflate(layoutInflater, networks, false)
+            row.root.tag = r.SSID to security
+            row.ssid.text = r.SSID
+            row.security.text = security
+            row.signal.text = "${r.level} dBm"
+            row.root.setOnClickListener {
                 if (modern || listOf("EAP", "WEP", "SAE", "OWE", "WAPI").any { it in caps }) systemWifi()
                 else runCatching { connectTo(r.SSID, caps) }.onFailure { systemWifi() }
-            })
+            }
+            networks.addView(row.root)
         }
-        if (focus >= 0) b.container.getChildAt(focus)?.requestFocus()
+        if (focusedNetwork != null) {
+            (networks.findViewWithTag<android.view.View>(focusedNetwork) ?: networks.getChildAt(0)).requestFocus()
+        } else if (focus >= 0) b.container.getChildAt(focus)?.requestFocus()
     }
 
     private fun securityLabel(caps: String): String = when {
