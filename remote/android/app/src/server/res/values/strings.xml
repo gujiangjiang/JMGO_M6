@@ -114,6 +114,7 @@
     <string name="on">On</string>
     <string name="platform_settings">Open system settings</string>
     <string name="push_address">%1$s\nCode  %2$s</string>
+    <string name="push_choose">Choose an APK</string>
     <string name="push_code">6-digit code</string>
     <string name="push_code_error">Incorrect code. Check the projector screen.</string>
     <string name="push_disconnected">Disconnected. Reopen the address shown on the projector.</string>
@@ -125,6 +126,7 @@
     <string name="push_locked">Too many attempts. Refresh the address on the projector.</string>
     <string name="push_offline">Check Wi-Fi or Ethernet and refresh to retry</string>
     <string name="push_receiving">Receiving  %1$s</string>
+    <string name="push_replace">Change file</string>
     <string name="push_restart">Refresh address and code</string>
     <string name="push_send">Upload and install</string>
     <string name="push_space">Not enough space on the projector</string>

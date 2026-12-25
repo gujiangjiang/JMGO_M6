@@ -114,6 +114,7 @@
     <string name="on">已开启</string>
     <string name="platform_settings">打开系统设置</string>
     <string name="push_address">%1$s\n验证码  %2$s</string>
+    <string name="push_choose">选择 APK 安装包</string>
     <string name="push_code">6 位验证码</string>
     <string name="push_code_error">验证码错误，请核对投影仪屏幕</string>
     <string name="push_disconnected">连接中断，请重新打开投影仪上显示的地址</string>
@@ -125,6 +126,7 @@
     <string name="push_locked">验证码错误次数过多，请在管家刷新地址</string>
     <string name="push_offline">无法启动，请检查无线或有线网络后刷新</string>
     <string name="push_receiving">正在接收  %1$s</string>
+    <string name="push_replace">更换文件</string>
     <string name="push_restart">刷新地址和验证码</string>
     <string name="push_send">上传并安装</string>
     <string name="push_space">投影仪存储空间不足</string>

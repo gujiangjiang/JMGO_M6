@@ -71,7 +71,8 @@ class PushActivity : BaseActivity() {
             .replace("@labels@", org.json.JSONArray(listOf(R.string.app_name, R.string.push_title,
                 R.string.push_web, R.string.push_send, R.string.push_verify, R.string.push_install,
                 R.string.push_invalid, R.string.push_locked, R.string.push_space, R.string.push_code_error,
-                R.string.push_disconnected, R.string.push_code).map { getString(it) }).toString())
+                R.string.push_disconnected, R.string.push_code, R.string.push_choose,
+                R.string.push_replace).map { getString(it) }).toString())
         server = PushServer(directory, page, ::update, { file ->
             @Suppress("DEPRECATION")
             val info = packageManager.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNATURES)
