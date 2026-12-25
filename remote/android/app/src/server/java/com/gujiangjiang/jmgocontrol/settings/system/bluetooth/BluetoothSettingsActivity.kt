@@ -21,6 +21,8 @@ import com.gujiangjiang.jmgocontrol.ui.RowBuilder
  * 蓝牙设置（对应官方桌面「蓝牙」）。
  * 标准 BluetoothAdapter：开关、扫描、配对（createBond）。
  */
+// Android 12+ 不获取适配器、不注册发现广播，所有操作委托系统页面。
+@android.annotation.SuppressLint("MissingPermission")
 class BluetoothSettingsActivity : BaseActivity() {
 
     private lateinit var b: ActivitySettingsSimpleBinding
@@ -49,7 +51,6 @@ class BluetoothSettingsActivity : BaseActivity() {
                 }
                 BluetoothDevice.ACTION_BOND_STATE_CHANGED -> render()
                 BluetoothAdapter.ACTION_DISCOVERY_FINISHED -> {
-                    adapter?.cancelDiscovery()
                     render()
                 }
             }
@@ -79,6 +80,7 @@ class BluetoothSettingsActivity : BaseActivity() {
 
     override fun onPause() {
         super.onPause()
+        if (systemManaged) return
         runCatching { adapter?.cancelDiscovery() }
         runCatching { unregisterReceiver(receiver) }
     }
@@ -121,14 +123,12 @@ class BluetoothSettingsActivity : BaseActivity() {
             permission.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
         })
 
-        if (discovered.isNotEmpty()) {
-            for (d in discovered) {
-                val already = d.bondState == BluetoothDevice.BOND_BONDED
+        val nearby = discovered.filterNot { it in paired }
+        if (nearby.isNotEmpty()) {
+            for (d in nearby) {
                 rows.addRow(R.drawable.ic_bluetooth, deviceName(d), null, null, onClick = {
-                    if (!already) {
-                        Toast.makeText(this, getString(R.string.bt_pairing, deviceName(d)), Toast.LENGTH_SHORT).show()
-                        if (!runCatching { d.createBond() }.getOrDefault(false)) systemBluetooth()
-                    }
+                    Toast.makeText(this, getString(R.string.bt_pairing, deviceName(d)), Toast.LENGTH_SHORT).show()
+                    if (!runCatching { d.createBond() }.getOrDefault(false)) systemBluetooth()
                     Unit
                 })
             }
@@ -138,6 +138,7 @@ class BluetoothSettingsActivity : BaseActivity() {
     }
 
     private fun startDiscovery() {
+        if (systemManaged) return systemBluetooth()
         discovered.clear()
         val started = runCatching {
             adapter?.cancelDiscovery()

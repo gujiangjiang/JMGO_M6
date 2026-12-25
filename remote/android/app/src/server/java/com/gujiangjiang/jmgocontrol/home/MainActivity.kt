@@ -85,11 +85,14 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         val disk = Environment.getDataDirectory()
-        val total = disk.totalSpace.coerceAtLeast(1L)
+        val total = disk.totalSpace
         val free = disk.usableSpace
-        meter.progress = (free * 100 / total).toInt()
-        summary.text = Build.MODEL + "   ·   " + getString(R.string.manager_avail, Formatters.size(free), Formatters.size(total))
-        agent.text = getString(R.string.as_agent) + "  " + getString(if (prefs.agentEnabled) R.string.on else R.string.off)
+        meter.visibility = if (total > 0) android.view.View.VISIBLE else android.view.View.GONE
+        if (total > 0) meter.progress = (free * 100 / total).toInt()
+        summary.text = if (total > 0) Build.MODEL + "   ·   " +
+            getString(R.string.manager_avail, Formatters.size(free), Formatters.size(total))
+        else Build.MODEL + "   ·   Android " + Build.VERSION.RELEASE
+        agent.text = getString(R.string.manager_service) + "  " + getString(if (prefs.agentEnabled) R.string.on else R.string.off)
         agent.setTextColor(if (prefs.agentEnabled) 0xff83fbe0.toInt() else Color.WHITE)
         render()
     }
@@ -128,6 +131,8 @@ class MainActivity : BaseActivity() {
         tile(R.string.sys_wifi, R.string.sys_wifi_sub, R.drawable.ic_wifi, WifiSettingsActivity::class.java)
         tile(R.string.sys_clean, R.string.sys_clean_sub, R.drawable.ic_clean, CleanSettingsActivity::class.java)
         if (projector) tile(R.string.sys_fan, R.string.sys_fan_sub, R.drawable.ic_fan, FanSettingsActivity::class.java)
+        else tile(R.string.sys_lang, R.string.sys_lang_sub, R.drawable.ic_keyboard,
+            com.gujiangjiang.jmgocontrol.settings.system.language.LanguageSettingsActivity::class.java)
         tile(R.string.entry_system, R.string.manager_system_sub, R.drawable.ic_settings, SystemSettingsActivity::class.java)
         tile(R.string.sys_about, R.string.sys_about_sub, R.drawable.ic_info, AboutDeviceActivity::class.java)
         tile(R.string.entry_app_settings, R.string.manager_settings_sub, R.drawable.ic_agent, AppSettingsActivity::class.java)
