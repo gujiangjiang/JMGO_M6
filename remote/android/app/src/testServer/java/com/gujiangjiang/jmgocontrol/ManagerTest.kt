@@ -33,6 +33,25 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [24, 34])
 class ManagerTest {
+    @Test fun mediaVolumeFollowsSystemWhileResumed() {
+        val controller = Robolectric.buildActivity(LocalSettingsActivity::class.java).setup()
+        val page = controller.get()
+        val audio = page.getSystemService(android.media.AudioManager::class.java)!!
+        val slider = page.findViewById<android.widget.SeekBar>(R.id.slider)
+        val stream = android.media.AudioManager.STREAM_MUSIC
+        val target = if (slider.progress == 1) 2 else 1
+        audio.setStreamVolume(stream, target, 0)
+        shadowOf(Looper.getMainLooper()).idleFor(300, java.util.concurrent.TimeUnit.MILLISECONDS)
+        assertEquals(target, slider.progress)
+        controller.pause()
+        audio.setStreamVolume(stream, 3, 0)
+        shadowOf(Looper.getMainLooper()).idleFor(300, java.util.concurrent.TimeUnit.MILLISECONDS)
+        assertEquals(target, slider.progress)
+        controller.resume()
+        assertEquals(3, slider.progress)
+        controller.pause().stop().destroy()
+    }
+
     @Test fun wifiPermissionAndResults() {
         val app = RuntimeEnvironment.getApplication()
         val wifi = app.getSystemService(WifiManager::class.java)!!

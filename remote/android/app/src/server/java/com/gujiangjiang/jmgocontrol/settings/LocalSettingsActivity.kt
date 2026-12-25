@@ -41,6 +41,24 @@ class LocalSettingsActivity : BaseActivity() {
     private var specs: List<SettingSpec> = emptyList()
     private val rowMap = HashMap<String, ItemSettingBinding>()
     private val sliderListeners = HashMap<String, SeekBar.OnSeekBarChangeListener>()
+    private var editingVolume = false
+    // 部分固件不发送音量变化通知。前台只读媒体流，避免轮询投影设置服务。
+    private val syncAudio = object : Runnable {
+        override fun run() {
+            for (spec in specs) {
+                if (!spec.isAudioMute && !spec.isAudioVolume) continue
+                if (spec.isAudioVolume && editingVolume) continue
+                val row = rowMap[spec.id] ?: continue
+                val value = readInt(spec) ?: continue
+                val label = spec.options.firstOrNull { it.value == value }?.label ?: value.toString()
+                if (row.value.text.toString() != label || (spec.isAudioVolume &&
+                    (row.slider.progress != value || row.slider.max != audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)))) {
+                    refreshRow(spec)
+                }
+            }
+            handler.postDelayed(this, 250)
+        }
+    }
 
     private val page: String
         get() = intent.getStringExtra(EXTRA_PAGE) ?: PAGE_GENERAL
@@ -78,6 +96,16 @@ class LocalSettingsActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         refreshAll()
+        if (specs.any { it.isAudioVolume }) {
+            volumeControlStream = AudioManager.STREAM_MUSIC
+            handler.postDelayed(syncAudio, 250)
+        }
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(syncAudio)
+        editingVolume = false
+        super.onPause()
     }
 
     private fun build() {
@@ -217,11 +245,22 @@ class LocalSettingsActivity : BaseActivity() {
         row.slider.max = (mx - mn).coerceAtLeast(1)
         var dragging = false
         var keyActive = false
+        row.slider.setOnFocusChangeListener { _, focused ->
+            if (!focused && keyActive) {
+                keyActive = false
+                if (spec.isAudioVolume) editingVolume = dragging
+                refreshRow(spec)
+            }
+        }
         row.slider.setOnKeyListener { _, key, event ->
             if (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                if (event.action == KeyEvent.ACTION_DOWN) keyActive = true
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    keyActive = true
+                    if (spec.isAudioVolume) editingVolume = true
+                }
                 if (event.action == KeyEvent.ACTION_UP && keyActive) {
                     keyActive = false
+                    if (spec.isAudioVolume) editingVolume = dragging
                     val value = mn + row.slider.progress
                     if (value != readInt(spec)) applySliderValue(spec, value)
                 }
@@ -235,10 +274,14 @@ class LocalSettingsActivity : BaseActivity() {
                 if (!dragging && !keyActive) applySliderValue(spec, mn + progress)
             }
 
-            override fun onStartTrackingTouch(seekBar: SeekBar?) { dragging = true }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {
+                dragging = true
+                if (spec.isAudioVolume) editingVolume = true
+            }
 
             override fun onStopTrackingTouch(seekBar: SeekBar?) {
                 dragging = false
+                if (spec.isAudioVolume) editingVolume = keyActive
                 applySliderValue(spec, mn + (seekBar?.progress ?: 0))
             }
         }
