@@ -106,9 +106,12 @@
     <string name="local_warning">将永久删除所选项目及其全部内容，无法撤销。</string>
     <string name="m6_boot">开机自启动</string>
     <string name="m6_boot_note">仅列出用户应用的开机广播接收器。更改可能影响同一组件处理的其他事件。</string>
+    <string name="m6_dock">插入底座时启动屏保</string>
     <string name="m6_dream">Android 屏幕保护</string>
     <string name="m6_failed">设备不支持、操作被拒绝或未能确认结果，请刷新核对。</string>
+    <string name="m6_sleep">休眠时启动屏保</string>
     <string name="m6_source">开机默认信号源</string>
+    <string name="m6_theme_note">请在坚果设置中选择主题。系统屏保需要有效的屏保组件，开关本身无法安装主题。</string>
     <string name="manage_all">全部应用</string>
     <string name="manage_apps">应用管理</string>
     <string name="manage_apps_sub">查看、停用与卸载</string>

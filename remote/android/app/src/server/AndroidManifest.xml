@@ -35,6 +35,7 @@
     <uses-permission android:name="android.permission.CHANGE_CONFIGURATION" />
 
     <queries>
+        <intent><action android:name="android.service.dreams.DreamService" /></intent>
         <package android:name="com.jmgo.systemapi" />
     </queries>
 

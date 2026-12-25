@@ -106,9 +106,12 @@
     <string name="local_warning">This permanently deletes the item and all its contents.</string>
     <string name="m6_boot">App startup</string>
     <string name="m6_boot_note">Only user app boot receivers are listed. Changes can affect other events handled by the same receiver.</string>
+    <string name="m6_dock">Screen saver when docked</string>
     <string name="m6_dream">Android screen saver</string>
     <string name="m6_failed">Unsupported, denied or unconfirmed. Refresh to check the result.</string>
+    <string name="m6_sleep">Screen saver on sleep</string>
     <string name="m6_source">Startup input</string>
+    <string name="m6_theme_note">Choose themes inside JMGO settings. The Android screen saver needs an installed provider.</string>
     <string name="manage_all">All apps</string>
     <string name="manage_apps">Apps</string>
     <string name="manage_apps_sub">Inspect, disable or uninstall</string>

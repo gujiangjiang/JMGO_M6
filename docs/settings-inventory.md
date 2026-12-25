@@ -104,6 +104,7 @@
 - 底层：`setComponentEnable(pkg,component,enabled)`（事务码 29）。
 
 ### 2.13 主题壁纸 / 屏幕保护 / 意见反馈
+- M6 1.0.53 `cmd package resolve-activity --brief -a android.settings.DREAM_SETTINGS` 返回 `No activity found`。管家 `SystemSettingsActivity.screenSaver/chooseDream` 在具备授权时提供本机开关与 Dream 服务选择，未在真机写入。`android.settings.SETTINGS -p com.jmgo.launcher` 解析到 `org.cocos2dx.lua.AppActivity`。
 - 主题壁纸（`theme_skin`，精选/普通/自定义主题包，本地资源，无法简单经系统 API 移植）
 - 屏幕保护（`screensaver`，屏保主题，`ISettings.getDreamInfos/setActiveDream`，§4 未列出这两个事务码）
 - 意见反馈（`information_feedback`，上传到坚果服务器，与账号体系绑定）

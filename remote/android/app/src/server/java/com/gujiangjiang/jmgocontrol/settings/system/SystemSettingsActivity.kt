@@ -1,6 +1,9 @@
 package com.gujiangjiang.jmgocontrol.settings.system
 
 import android.content.Intent
+import android.content.ComponentName
+import android.provider.Settings
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.gujiangjiang.jmgocontrol.holatek.HolatekApi
 import com.gujiangjiang.jmgocontrol.settings.section
 import android.os.Bundle
@@ -49,9 +52,11 @@ class SystemSettingsActivity : BaseActivity() {
             })
             addEntry("fan", R.drawable.ic_fan, R.string.sys_fan, R.string.sys_fan_sub)
         }
-        rows.addRow(R.drawable.ic_appearance, getString(R.string.m6_dream), getString(R.string.platform_settings), onClick = {
-            runCatching { startActivity(Intent(android.provider.Settings.ACTION_DREAM_SETTINGS)) }
-                .onFailure { openThemes(projector) }
+        rows.addRow(R.drawable.ic_appearance, getString(R.string.m6_dream), getString(R.string.m6_theme_note), onClick = {
+            if (projector && checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                screenSaver()
+            } else runCatching { startActivity(Intent(Settings.ACTION_DREAM_SETTINGS)) }
+                .onFailure { if (projector) openThemes(true) else openSettings(Settings.ACTION_DISPLAY_SETTINGS) }
         })
         rows.addRow(R.drawable.ic_general, getString(R.string.manage_theme), getString(if (projector) R.string.manage_launcher else R.string.platform_settings), onClick = { openThemes(projector) })
         rows.addRow(R.drawable.ic_sync, getString(R.string.m6_boot), getString(R.string.m6_boot_note), onClick = {
@@ -63,6 +68,39 @@ class SystemSettingsActivity : BaseActivity() {
         addEntry("clean", R.drawable.ic_clean, R.string.sys_clean, R.string.sys_clean_sub)
         addEntry("update", R.drawable.ic_sync, R.string.sys_update, if (vendor) R.string.sys_update_sub else R.string.manager_upgrade)
         addEntry("about", R.drawable.ic_info_settings, R.string.sys_about, R.string.sys_about_sub)
+    }
+
+    private fun screenSaver() {
+        val fields = listOf("screensaver_enabled", "screensaver_activate_on_sleep", "screensaver_activate_on_dock")
+        val labels = listOf(R.string.m6_dream, R.string.m6_sleep, R.string.m6_dock)
+        val enabled = BooleanArray(fields.size) { Settings.Secure.getInt(contentResolver, fields[it], 0) == 1 }
+        MaterialAlertDialogBuilder(this).setTitle(R.string.m6_dream)
+            .setMultiChoiceItems(labels.map { getString(it) }.toTypedArray(), enabled) { dialog, index, value ->
+                val ok = runCatching {
+                    val setting = if (value) 1 else 0
+                    Settings.Secure.putInt(contentResolver, fields[index], setting) &&
+                        Settings.Secure.getInt(contentResolver, fields[index], -1) == setting
+                }.getOrDefault(false)
+                if (!ok) { failed(); dialog.dismiss() }
+            }
+            .setNeutralButton(R.string.manage_theme) { _, _ -> chooseDream() }
+            .setPositiveButton(R.string.dialog_ok, null).show()
+    }
+
+    private fun chooseDream() {
+        val services = packageManager.queryIntentServices(Intent("android.service.dreams.DreamService"), 0)
+            .map { it.serviceInfo }.filter { it.exported && it.permission == "android.permission.BIND_DREAM_SERVICE" }
+        val names = services.map { ComponentName(it.packageName, it.name) }
+        val key = "screensaver_components"
+        val active = Settings.Secure.getString(contentResolver, key)?.substringBefore(',')?.let { ComponentName.unflattenFromString(it) }
+        MaterialAlertDialogBuilder(this).setTitle(R.string.m6_dream)
+            .setSingleChoiceItems(services.map { it.loadLabel(packageManager).toString() }.toTypedArray(), names.indexOf(active)) { d, i ->
+                val value = names[i].flattenToString()
+                if (!runCatching { Settings.Secure.putString(contentResolver, key, value) && Settings.Secure.getString(contentResolver, key) == value }.getOrDefault(false)) failed()
+                d.dismiss()
+            }
+            .setNeutralButton(R.string.manage_launcher) { _, _ -> openThemes(true) }
+            .setNegativeButton(R.string.dialog_cancel, null).show()
     }
 
     private fun openThemes(projector: Boolean) {

@@ -44,9 +44,9 @@ int   getState();   int reset();   int setEnable(boolean);
 | 对比度 | 0 | 101 | `DLP_CMD_CONTRAST` |
 | 图像模式 | 0 | 102 | `DLP_CMD_VIDEO_MODE`（或经由 140 的 `video_model`） |
 | 画面比例 | 0 | 103 | `SettingsPages.kt` 按 16:10、16:9、4:3 对应 0、1、2。M6 1.0.53 实机确认 1 对应 16:9；另两档未切换验证。 |
-| 数码变焦 | 0 | 104 | `DLP_CMD_DIGITAL_ZOOM`（Big 变焦=142） |
+| 数码变焦 | 0 | 104 | M6 1.0.53 框架 min/max 为 50/100，真机只读 100，与图像页一致（Big 变焦=142） |
 | **自动梯形校正** | 0 | 105 | `DLP_CMD_TRAPEZOID_AUTO`：0/1 |
-| **手动梯形校正** | 0 | 106 | `DLP_CMD_TRAPEZOID_HAND`；范围 `getParametersMin/Max(106)` |
+| **手动梯形校正** | 0 | 106 | M6 1.0.53 框架 min/max 为 -35/35，真机只读 `fffffffd` 即 -3。104/106 取值依据 §7 的两个 sparse-switch（dex 偏移 0x21e468/0x21e374），未试写。 |
 | 位置/K 角 | 0 | 待确认 | 未确认 107 的含义；108 已用于投影方式。 |
 | **投影方式** | 0 | **108** | `DLP_CMD_PROJECTION_MODEL`；值= 枚举 ordinal：**0=正投(FRONT), 1=吊装正投(FRONT_CEILING), 2=背投(REAR), 3=吊装背投(REAR_CEILING)**；`setHang(true)` 即切到 1/3 |
 | 亮度 RGB 三色 | 0 | **109**（数组） | `int[3]` = {R,G,B}；`getArray/setArray(0,109,...)`；单色上限用 `getParametersMax(109/110/111)`（红/绿/蓝） |
