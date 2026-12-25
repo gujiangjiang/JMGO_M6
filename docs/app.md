@@ -95,7 +95,7 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 - `remote/android/app/src/client`：手机首页、发现与连接、遥控、画面、状态及工具箱。
 - `remote/android/app/src/server`：管理首页、系统设置、实验室、系统服务绑定与远程助手。
 - `remote/android/app/src/main`：语言选择、关于、基础组件、主题与 Holatek 命令码。两端分别声明入口、权限、偏好和应用设置。
-- `remote/shared/artwork`：启动图标和遥控功能图标 SVG，运行 `python3 remote/tools/render_app_icon.py` 更新 Android 矢量图和 iOS 资源。
+- `remote/shared/artwork`：启动图标和遥控功能图标 SVG，运行 `python3 remote/tools/render_app_icon.py` 更新 Android 矢量图和 iOS 资源。桌面图标保留深色底板，首页和关于页使用透明前景（`ic_projector_mark` / `ProjectorLogo`）。
 - `remote/shared/i18n/messages.json`：中英文文案。修改后运行 `python3 remote/tools/render_languages.py`，生成两份 APK 各自使用的字符串和 iOS 权限文案；iOS 界面通过 `Models/Language.swift` 直接读取包内 JSON。提交前运行 `python3 remote/tools/render_languages.py --check`。
 
 ## 4. 实现要点（与固件逆向结论的对应）

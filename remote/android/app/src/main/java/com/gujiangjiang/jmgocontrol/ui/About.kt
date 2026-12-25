@@ -27,13 +27,10 @@ object About {
         }
 
         val logoWrap = androidx.appcompat.widget.AppCompatImageView(activity).apply {
-            setImageResource(R.drawable.ic_app_logo)
+            setImageResource(R.drawable.ic_projector_mark)
             layoutParams = LinearLayout.LayoutParams(
                 (72 * dp).toInt(), (72 * dp).toInt()
             )
-            clipToOutline = true
-            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
-            setBackgroundResource(R.drawable.bg_hero_circle)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         box.addView(logoWrap)

@@ -16,9 +16,8 @@ struct HomeView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 18) {
-                        Image(systemName: "videoprojector.fill")
-                            .font(.system(size: 48)).foregroundStyle(.primary)
-                            .frame(width: 104, height: 104).glassEffect(.regular, in: .circle)
+                        Image("ProjectorLogo").resizable().scaledToFit()
+                            .frame(width: 104, height: 104)
                             .accessibilityHidden(true)
                         if device.checking {
                             ProgressView(L("connect_testing", device.name))

@@ -16,7 +16,7 @@
 ## 界面与状态
 
 - `JMGOControlApp.swift` 注入设备与偏好对象，`@AppStorage` 保存语言和外观。`ContentView.swift` 使用 `NavigationStack`；`HomeView.swift` 按连接状态显示设备入口或 `RemotePadView`，设备选择与设置通过弹窗呈现。
-- `Theme/Glass.swift` 提供玻璃卡片和图标。App 的 [XcodeGen 配置](../remote/ios/project.yml) 要求 iOS 26.0，支持 iPhone 与 iPad；[Swift Package](../remote/ios/Package.swift) 的 iOS 15 / macOS 12 最低版本只适用于核心库。
+- `Theme/Glass.swift` 提供玻璃卡片和图标。首页和关于页共用透明矢量图 `ProjectorLogo`，与桌面图标分开生成。App 的 [XcodeGen 配置](../remote/ios/project.yml) 要求 iOS 26.0，支持 iPhone 与 iPad；[Swift Package](../remote/ios/Package.swift) 的 iOS 15 / macOS 12 最低版本只适用于核心库。
 - 画中画、全屏锁定、相册权限、播放失败处理和真机验收步骤见[画面同步](remote-preview.md)。
 
 ## 共享数据与构建

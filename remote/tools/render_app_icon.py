@@ -50,7 +50,24 @@ def imageset(name, source, template):
     (folder / 'Contents.json').write_text(json.dumps(manifest, indent=2) + '\n')
 
 
+# 启动图标保留底板；应用内仅展示前景，浅色界面加深信号线。
+assert art[0].get('d') == 'M0 0H128V128H0Z'
+for source in (drawable, server):
+    content = source.read_text().replace(paths[0] + '\n', '', 1)
+    for signal in paths[1:3]:
+        line = signal.replace('#64EFDA', '#FFD567') if source == server else signal
+        assert line in content
+        color = '@color/accent' if source == server else '@color/teal'
+        content = content.replace(line, line.replace(line.split('"')[1], color))
+    source.with_name('ic_projector_mark.xml').write_text(content)
+
 imageset('ProjectorLogo', svg, False)
+mark = icons.parent / 'ProjectorLogo.imageset' / svg.name
+art.remove(art[0])
+for signal in art[:2]:
+    signal.set('fill', '#14897E')
+ET.register_namespace('', 'http://www.w3.org/2000/svg')
+ET.ElementTree(art).write(mark, encoding='unicode')
 for source in sorted((svg.parent / 'remote').glob('*.svg')):
     art = ET.parse(source).getroot()
     assert art.attrib['viewBox'] == '0 0 24 24' and len(art) == 1

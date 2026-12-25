@@ -54,7 +54,7 @@ struct AboutView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: Design.pad) {
-                Image("ProjectorLogo").resizable().frame(width: 80, height: 80).clipShape(RoundedRectangle(cornerRadius: 18))
+                Image("ProjectorLogo").resizable().frame(width: 80, height: 80).accessibilityHidden(true)
                 Text(L("app_name")).font(Design.title)
                 Text(L("about_version", Self.version))
                 Text(L("about_author"))

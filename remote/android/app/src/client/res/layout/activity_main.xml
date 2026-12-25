@@ -14,9 +14,8 @@
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical" android:gravity="center" android:padding="24dp">
                 <ImageView android:layout_width="104dp" android:layout_height="104dp"
-                    android:importantForAccessibility="no" android:background="@drawable/bg_hero_circle"
-                    android:clipToOutline="true" android:outlineProvider="background"
-                    android:src="@drawable/ic_app_logo" />
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_projector_mark" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/connectButton" android:layout_width="wrap_content"
                     android:layout_height="wrap_content" android:layout_marginTop="24dp"
