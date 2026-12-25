@@ -35,6 +35,7 @@
     </queries>
 
     <application android:banner="@drawable/manager_banner">
+        <activity android:name=".home.AboutManagerActivity" android:exported="false" />
         <activity android:name=".push.PushActivity" android:exported="false" />
         <provider android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.push" android:exported="false"

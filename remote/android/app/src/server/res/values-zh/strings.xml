@@ -71,7 +71,7 @@
     <string name="entry_system">系统设置</string>
     <string name="fan_auto">自动档</string>
     <string name="fan_level">%1$d 档</string>
-    <string name="feature_summary">管理画面、网络、风扇和存储空间。可在应用设置中启用远程助手并查看配对 PIN。</string>
+    <string name="feature_summary">管理画面、声音、网络和存储，通过浏览器推送 APK。要用手机打开高级设置，请在应用设置中开启远程助手并查看配对 PIN。</string>
     <string name="feature_title">功能简介</string>
     <string name="group_audio">声音与输出</string>
     <string name="group_calibration">校准与调试</string>
@@ -92,6 +92,8 @@
     <string name="lang_system">跟随系统</string>
     <string name="lang_zh">简体中文</string>
     <string name="m6_failed">设备不支持、操作被拒绝或未能确认结果，请刷新核对。</string>
+    <string name="manager_about">关于管家</string>
+    <string name="manager_about_sub">版本、作者与项目主页</string>
     <string name="manager_audio">媒体声音</string>
     <string name="manager_audio_sub">媒体音量与静音</string>
     <string name="manager_avail">存储可用 %1$s / %2$s</string>

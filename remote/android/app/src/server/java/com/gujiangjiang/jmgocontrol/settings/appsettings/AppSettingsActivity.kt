@@ -1,5 +1,6 @@
 package com.gujiangjiang.jmgocontrol.settings.appsettings
 
+import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
 import android.view.KeyEvent
@@ -14,6 +15,7 @@ import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.core.LabUnlockTracker
 import com.gujiangjiang.jmgocontrol.databinding.ActivityAppSettingsBinding
+import com.gujiangjiang.jmgocontrol.home.AboutManagerActivity
 import com.gujiangjiang.jmgocontrol.ui.About
 import com.gujiangjiang.jmgocontrol.ui.chooseLanguage
 import com.gujiangjiang.jmgocontrol.ui.languageLabel
@@ -49,7 +51,7 @@ class AppSettingsActivity : BaseActivity() {
             true
         }
         b.rowRepo.setOnClickListener { About.openRepo(this) }
-        b.rowAbout.setOnClickListener { About.show(this) }
+        b.rowAbout.setOnClickListener { startActivity(Intent(this, AboutManagerActivity::class.java)) }
         com.gujiangjiang.jmgocontrol.ui.Appearance.bind(b.rowAppearance, b.appearanceValue)
         b.rowLang.setOnClickListener { chooseLanguage(prefs) }
         render()

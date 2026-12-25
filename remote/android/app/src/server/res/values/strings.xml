@@ -71,7 +71,7 @@
     <string name="entry_system">System settings</string>
     <string name="fan_auto">Auto</string>
     <string name="fan_level">Level %1$d</string>
-    <string name="feature_summary">Manage picture, network, fan and storage. Open App settings to enable Remote assistant and view the pairing PIN.</string>
+    <string name="feature_summary">Manage picture, audio, network and storage, or send an APK from a browser. To open advanced settings from a phone, enable Remote assistant in App settings and use the pairing PIN.</string>
     <string name="feature_title">Features</string>
     <string name="group_audio">Sound and output</string>
     <string name="group_calibration">Calibration</string>
@@ -92,6 +92,8 @@
     <string name="lang_system">System default</string>
     <string name="lang_zh">简体中文</string>
     <string name="m6_failed">Unsupported, denied or unconfirmed. Refresh to check the result.</string>
+    <string name="manager_about">About the app</string>
+    <string name="manager_about_sub">Version, author and project</string>
     <string name="manager_audio">Media audio</string>
     <string name="manager_audio_sub">Volume and mute</string>
     <string name="manager_avail">Storage free: %1$s / %2$s</string>

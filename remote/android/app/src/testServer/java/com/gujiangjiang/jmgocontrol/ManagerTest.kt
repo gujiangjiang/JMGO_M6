@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import com.gujiangjiang.jmgocontrol.home.MainActivity
+import com.gujiangjiang.jmgocontrol.home.AboutManagerActivity
 import com.gujiangjiang.jmgocontrol.settings.LocalSettingsActivity
 import com.gujiangjiang.jmgocontrol.settings.appsettings.AppSettingsActivity
 import com.gujiangjiang.jmgocontrol.settings.system.SystemSettingsActivity
@@ -83,6 +84,7 @@ class ManagerTest {
         checkPage(LanguageSettingsActivity::class.java, R.string.ime_set)
         checkPage(PowerSettingsActivity::class.java, R.string.sys_power, R.string.pwr_shutdown)
         checkPage(AboutDeviceActivity::class.java, R.string.about_model)
+        checkPage(AboutManagerActivity::class.java, R.string.about_title)
         checkPage(BluetoothSettingsActivity::class.java, R.string.sys_bluetooth)
         checkPage(WifiSettingsActivity::class.java, R.string.wifi_scan)
         checkPage(LocalSettingsActivity::class.java, R.string.manager_audio)

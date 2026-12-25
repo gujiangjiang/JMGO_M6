@@ -137,6 +137,7 @@ class MainActivity : BaseActivity() {
         tile(R.string.entry_system, R.string.manager_system_sub, R.drawable.ic_settings, SystemSettingsActivity::class.java)
         tile(R.string.sys_about, R.string.sys_about_sub, R.drawable.ic_info, AboutDeviceActivity::class.java)
         tile(R.string.entry_app_settings, R.string.manager_settings_sub, R.drawable.ic_agent, AppSettingsActivity::class.java)
+        tile(R.string.manager_about, R.string.manager_about_sub, R.drawable.ic_projector_mark, AboutManagerActivity::class.java)
         if (projector && prefs.labUnlocked) tile(R.string.entry_lab, R.string.entry_lab_sub_unlocked, R.drawable.ic_lab, LocalSettingsActivity::class.java, LocalSettingsActivity.PAGE_LAB)
         grid.adapter = EntryAdapter(items) { startActivity(targets.getValue(it.id)) }
         grid.post { grid.getChildAt(0)?.requestFocus() }

@@ -11,7 +11,9 @@ Android 手机安装 `client`，投影仪安装 `server`。两份 APK 分别编�
 
 普通 Android 手机也可打开管家。`settings/system/Platform.kt` 检查坚果 `SettingService`，缺失时清理、升级、语言、输入法和电源页提供 Android 设置入口，具体页面取决于厂商，缺少对应入口时尝试系统设置首页。普通应用不能代替系统清除其他应用缓存、重启或恢复出厂。
 
-界面预览（Robolectric Android 14 原生渲染，无坚果服务）：[横屏深色首页](images/manager-wide.png) · [手机浅色首页](images/manager-phone.png) · [系统设置](images/manager-settings.png)。以下功能清单包含 M6 专用入口。
+首页「关于管家」和「应用设置 → 关于」均进入 `home/AboutManagerActivity.kt`，显示当前版本、构建号、作者、功能简介和包名，可打开项目主页。硬件及固件信息仍在「关于设备」。
+
+0.16.0 界面预览（Robolectric Android 14 原生渲染，无坚果服务）：[横屏深色首页](images/manager-wide.png) · [手机浅色首页](images/manager-phone.png) · [系统设置](images/manager-settings.png)。以下功能清单包含 M6 专用入口。
 
 - **画面与声音**：M6 1.0.53 光机亮度（自动、低、中、高）、对比度、图像模式、自动梯形校正、
   投影方式（正投/吊装/背投/吊装背投）、声音模式、媒体音量/静音、信号源、
