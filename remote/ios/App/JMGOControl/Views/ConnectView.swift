@@ -66,17 +66,24 @@ struct ConnectView: View {
                     HStack {
                         TextField(L("connect_manual_hint"), text: $manual)
                             .keyboardType(.numbersAndPunctuation).autocorrectionDisabled()
+                            .submitLabel(.go)
+                            .onSubmit {
+                                if pending == nil && IPv4Address(address) != nil {
+                                    pending = RemoteSession(ip: address, name: address)
+                                }
+                            }
                         Button(L("connect_button")) { pending = RemoteSession(ip: address, name: address) }
                             .buttonStyle(.glass).disabled(IPv4Address(address) == nil)
                     }
                 }
             }
             .disabled(pending != nil)
-            .navigationTitle(L("entry_connect")).navigationBarTitleDisplayMode(.inline)
+            .remoteList()
+            .navigationTitle(L("entry_connect"))
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("dialog_cancel")) { dismiss() } } }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active && pending == nil && device.saved.isEmpty { scanID = UUID() }
+            if phase == .active && pending == nil && (device.saved.isEmpty || searched) { scanID = UUID() }
         }
         .task(id: scanID) {
             if scenePhase == .active && (device.saved.isEmpty || searched) { await scan() }
@@ -94,10 +101,10 @@ struct ConnectView: View {
         Button { pending = target } label: {
             HStack {
                 Image(systemName: "videoprojector")
-                Text(target.label).font(.subheadline.weight(.medium))
+                Text(target.label).font(.body).foregroundStyle(.primary).multilineTextAlignment(.leading)
                 Spacer()
                 if recent { Text(device.connected ? L("pad_ready") : L("connect_last")).font(.caption) }
-                Image(systemName: "chevron.right").font(.caption)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary).accessibilityHidden(true)
             }
         }
     }
@@ -139,7 +146,7 @@ struct ConnectView: View {
                 let result = RemoteSession(ip: item.ip, name: item.model, sn: item.sn)
                 if let old = device.saved.first(where: { $0.ip == item.ip }),
                    old.sn.isEmpty || result.sn.isEmpty || old.sn == result.sn { return }
-                found.append(result)
+                if !found.contains(where: { $0.ip == item.ip }) { found.append(result) }
             }
         }
         discovery.start()

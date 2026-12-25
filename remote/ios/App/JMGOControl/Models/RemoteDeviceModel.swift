@@ -42,20 +42,22 @@ final class RemoteDeviceModel: ObservableObject {
         if !hasDevice, let last = saved.first(where: { $0.ip == settings.lastRemoteIP }) { session = last }
         guard hasDevice else { return }
         checking = true
+        let expectedRevision = revision + 1
         let ok = await select(session, settings: settings, restoring: true)
-        if checking {
+        if checking && revision == expectedRevision {
             checking = false
             if !Task.isCancelled { connected = ok }
         }
     }
 
     func select(_ target: RemoteSession, settings: SettingsStore, restoring: Bool = false) async -> Bool {
+        if !restoring { checking = false }
         revision += 1
         let current = revision
         let model: String? = await withCheckedContinuation { result in
             AnymoteClient.probe(ip: target.ip) { result.resume(returning: $0) }
         }
-        guard let model, !Task.isCancelled else { return false }
+        guard let model, !Task.isCancelled, revision == current else { return false }
         let identity = await RemoteDiscovery.identify(ip: target.ip)
         guard !Task.isCancelled, revision == current else { return false }
         let name = model.isEmpty ? (identity?.model ?? target.name) : model

@@ -72,6 +72,7 @@ struct ProjectorSettingsView: View {
                 page("cast", L("m6_cast")); page("language", L("m6_language")); page("keyboard", L("m6_keyboard"))
             } header: { Text(L("m6_pages")) } footer: { Text(L("m6_pages_note")) }
         }
+        .remoteList()
         .navigationTitle(L("m6_controls"))
         .toolbar { Button(L("fs_refresh"), systemImage: "arrow.clockwise") { Task { await run() } } }
         .disabled(busy)

@@ -48,7 +48,7 @@ struct ProjectorCard: View {
                     Button(L("live_title"), action: start).buttonStyle(.glassProminent).tint(Design.accent)
                         .foregroundStyle(Design.onAccent).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.7)
                         .frame(height: g.size.height / 3)
-                }.frame(width: g.size.width / 3)
+                }.frame(width: g.size.width * 0.42).padding(.trailing, Design.padSmall)
             }
         }.background(.thinMaterial, in: RoundedRectangle(cornerRadius: Self.cornerRadius))
     }

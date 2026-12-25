@@ -66,6 +66,7 @@ struct AdbAppsView: View {
                 }
             }
         }
+        .remoteList()
         .navigationTitle(L("adb_apps"))
         .searchable(text: $filter, prompt: L("adb_filter"))
         .toolbar { Button(L("fs_refresh"), systemImage: "arrow.clockwise") { revision += 1 } }
@@ -155,6 +156,7 @@ private struct PackageDetails: View {
             }
         }
         .disabled(busy)
+        .remoteList()
         .navigationTitle(L("adb_apps"))
         .task {
             busy = true

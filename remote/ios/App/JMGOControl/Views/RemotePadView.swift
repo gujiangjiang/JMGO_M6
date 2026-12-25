@@ -43,7 +43,7 @@ struct RemotePadView: View {
                                height: expanded ? geometry.size.height : width * 9 / 16)
                         .clipShape(RoundedRectangle(cornerRadius: expanded ? 0 : ProjectorCard.cornerRadius))
                     if !expanded {
-                        if verticalSize == .compact {
+                        if verticalSize == .compact && width >= 560 {
                             HStack(alignment: .top) { controls; keypadGrid }
                         } else {
                             controls
@@ -99,6 +99,11 @@ struct RemotePadView: View {
         .navigationDestination(isPresented: $toolbox) { ToolboxView() }
         .navigationDestination(isPresented: $status) { StatusView() }
         .toolbar(expanded ? .hidden : .visible, for: .navigationBar)
+        .onChange(of: mode) { _, _ in
+            releaseKey()
+            moved = false
+            lastDelta = .zero
+        }
         .onAppear { if client == nil { connect() } }
         .onDisappear { releaseKey(); if !showTextInput { client?.disconnect(); client = nil } }
         .onChange(of: phase) { _, next in
@@ -226,7 +231,7 @@ struct RemotePadView: View {
         } label: {
             VStack(spacing: 6) {
                 Image(def.icon).resizable().frame(width: 24, height: 24)
-                Text(def.title).font(Design.caption)
+                Text(def.title).font(Design.caption).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
             .frame(minHeight: 50)
@@ -351,36 +356,10 @@ struct TextInputSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(L("pad_focus_hint"))
-                    .font(.subheadline).foregroundStyle(.secondary)
-                if failed { Text(L("pad_text_fail")).foregroundStyle(.red) }
-                VStack(spacing: 8) {
-                    TextEditor(text: $text)
-                        .scrollContentBackground(.hidden)
-                        .focused($focused)
-                        .accessibilityLabel(L("text_access"))
-                        .overlay(alignment: .topLeading) {
-                            if text.isEmpty {
-                                Text(L("text_placeholder")).foregroundStyle(.tertiary)
-                                    .padding(.horizontal, 5).padding(.top, 8).allowsHitTesting(false)
-                            }
-                        }
-                    Divider()
-                    HStack {
-                        Button(L("text_clear"), systemImage: "xmark.circle") { text = ""; focused = true }
-                            .disabled(text.isEmpty)
-                        Spacer()
-                        Text(L("text_count", text.count)).monospacedDigit().foregroundStyle(.secondary)
-                    }.font(.subheadline).padding(.horizontal, 4)
-                }
-                .padding(12)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Design.corner))
-                .clipShape(RoundedRectangle(cornerRadius: Design.corner))
-                .frame(maxHeight: 300)
-                Spacer(minLength: 0)
+            ScrollView {
+                editor
             }
-            .padding(Design.pad)
+            .scrollDismissesKeyboard(.interactively)
             .background(BackgroundMaterial())
             .navigationTitle(L("pad_text_title"))
             .navigationBarTitleDisplayMode(.inline)
@@ -394,6 +373,40 @@ struct TextInputSheet: View {
                 }
             }
         }
+    }
+
+    private var editor: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(L("pad_focus_hint"))
+                .font(.subheadline).foregroundStyle(.secondary)
+            if failed { Text(L("pad_text_fail")).foregroundStyle(.red) }
+            VStack(spacing: 8) {
+                TextEditor(text: $text)
+                    .scrollContentBackground(.hidden)
+                    .focused($focused)
+                    .accessibilityLabel(L("text_access"))
+                    .overlay(alignment: .topLeading) {
+                        if text.isEmpty {
+                            Text(L("text_placeholder")).foregroundStyle(.tertiary)
+                                .padding(.horizontal, 5).padding(.top, 8).allowsHitTesting(false)
+                        }
+                    }
+                Divider()
+                HStack {
+                    Button(L("text_clear"), systemImage: "xmark.circle") { text = ""; focused = true }
+                        .disabled(text.isEmpty)
+                    Spacer()
+                    Text(L("text_count", text.count)).monospacedDigit().foregroundStyle(.secondary)
+                }.font(.subheadline).padding(.horizontal, 4)
+            }
+            .padding(12)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Design.corner))
+            .clipShape(RoundedRectangle(cornerRadius: Design.corner))
+            .frame(height: 220)
+        }
+        .frame(maxWidth: 560, alignment: .leading)
+        .padding(Design.pad)
+        .onChange(of: text) { _, _ in failed = false }
     }
 }
 

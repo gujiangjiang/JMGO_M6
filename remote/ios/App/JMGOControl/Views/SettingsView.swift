@@ -6,6 +6,7 @@ struct SettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @AppStorage("language") private var language = "system"
     @AppStorage("appearance") private var appearance = "system"
+    @Environment(\.dismiss) private var dismiss
     @State private var showAbout = false
     @State private var editPin = false
 
@@ -35,11 +36,16 @@ struct SettingsView: View {
                     Link(L("as_repo"), destination: AboutView.repository)
                 }
             }
+            .remoteList()
             .navigationTitle(L("key_settings"))
-            .background(BackgroundMaterial())
-            .sheet(isPresented: $showAbout) { AboutView() }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L("about_done")) { dismiss() }
+                }
+            }
+            .sheet(isPresented: $showAbout) { AboutView().presentationDragIndicator(.visible) }
             .sheet(isPresented: $editPin) {
-                PinInputSheet() { settings.agentClientPin = $0 }
+                PinInputSheet { settings.agentClientPin = $0 }
             }
         }
     }
@@ -56,15 +62,17 @@ struct AboutView: View {
             VStack(spacing: Design.pad) {
                 Image("ProjectorLogo").resizable().frame(width: 80, height: 80).accessibilityHidden(true)
                 Text(L("app_name")).font(Design.title)
-                Text(L("about_version", Self.version))
-                Text(L("about_author"))
+                Text(L("about_version", Self.version)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                Text(L("about_author")).font(.subheadline).foregroundStyle(.secondary)
                 Link(L("as_repo"), destination: Self.repository)
                 Text(L("feature_title")).font(Design.headline)
                 Text(L("feature_summary"))
                     .multilineTextAlignment(.center)
-                    .font(Design.caption).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(.secondary)
                 Button(L("about_done")) { dismiss() }.buttonStyle(.borderedProminent).padding(.top, Design.pad)
             }
+            .frame(maxWidth: 480)
+            .multilineTextAlignment(.center)
             .padding(Design.padLarge)
         }.defaultScrollAnchor(.center, for: .alignment)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

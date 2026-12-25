@@ -36,6 +36,7 @@ struct RemoteFilesView: View {
 
     var body: some View {
         fileList
+        .remoteList()
         .navigationTitle(L("tb_files"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

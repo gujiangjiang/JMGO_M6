@@ -53,8 +53,16 @@ struct HomeView: View {
 }
 
 struct BackgroundMaterial: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     var body: some View {
-        LinearGradient(colors: [Design.accent.opacity(0.10), .clear, Design.accentSecondary.opacity(0.12)],
-                       startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
+        Color(uiColor: .systemGroupedBackground)
+            .overlay {
+                if !reduceTransparency {
+                    LinearGradient(colors: [Design.accent.opacity(0.07), .clear, Design.accentSecondary.opacity(0.08)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                }
+            }
+            .ignoresSafeArea()
     }
 }

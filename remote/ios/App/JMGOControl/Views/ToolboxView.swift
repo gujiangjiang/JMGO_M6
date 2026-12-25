@@ -6,6 +6,7 @@ struct ToolboxView: View {
     @EnvironmentObject private var device: RemoteDeviceModel
     @State private var statusText = ""
     @State private var resetConfirm = false
+    @State private var working = false
 
     var body: some View {
         List {
@@ -14,8 +15,9 @@ struct ToolboxView: View {
                     Label(L("m6_controls"), systemImage: "slider.horizontal.3")
                 }
                 Button(action: doScreenshot) { Label(L("tb_screenshot"), systemImage: "camera") }
-                    .disabled(statusText == L("tb_shot_working"))
-                if !statusText.isEmpty { Text(statusText).foregroundStyle(.secondary) }
+                    .disabled(working)
+                if working { ProgressView(statusText) }
+                else if !statusText.isEmpty { Text(statusText).foregroundStyle(.secondary) }
                 NavigationLink { RemoteFilesView(ip: device.ip) } label: {
                     Label(L("tb_files"), systemImage: "folder")
                 }
@@ -26,12 +28,17 @@ struct ToolboxView: View {
                     Label(L("adb_apps"), systemImage: "square.grid.2x2")
                 }
                 Button(L("tb_pkgreset"), systemImage: "arrow.counterclockwise") { resetConfirm = true }
+                    .disabled(working)
             } header: { Text(device.name) } footer: { Text(L("adb_guide")) }
         }
+        .remoteList()
         .navigationTitle(L("entry_toolbox"))
         .confirmationDialog(device.ip + "\n" + L("tb_pkgreset_msg"), isPresented: $resetConfirm, titleVisibility: .visible) {
-            Button(L("dialog_ok"), role: .destructive) {
+            Button(L("dialog_cancel"), role: .cancel) {}
+            Button(L("tb_pkgreset"), role: .destructive) {
+                working = true; statusText = L("tb_working")
                 Task {
+                    defer { working = false }
                     let adb = DirectADB(ip: device.ip)
                     defer { adb.cancel() }
                     do { try await adb.resetInstaller(); statusText = L("adb_done") }
@@ -42,8 +49,9 @@ struct ToolboxView: View {
     }
 
     private func doScreenshot() {
-        statusText = L("tb_shot_working")
+        working = true; statusText = L("tb_shot_working")
         Task {
+            defer { working = false }
             // 优先用全局预览帧（遥控页播放时共享）；无帧时回退 ADB screencap。
             if let frame = LivePicture.latestSharedFrame,
                Date.now.timeIntervalSince(LivePicture.sharedFrameAt) <= LivePicture.frameFreshness,
@@ -92,13 +100,15 @@ struct AdvancedSettingsView: View {
                     Button(L("assistant_connect"), action: refreshInfo).buttonStyle(.glass).disabled(connecting)
                 }
             }
+            .frame(maxWidth: 520)
             .padding(Design.pad)
         }
+        .navigationBarTitleDisplayMode(.inline)
         .background(BackgroundMaterial())
         .navigationTitle(L("advanced_settings"))
         .toolbar(.hidden, for: .tabBar)
         .sheet(isPresented: $showPinInput) {
-            PinInputSheet() { pin in
+            PinInputSheet { pin in
                 settings.agentClientPin = pin
                 refreshInfo()
             }
@@ -114,7 +124,7 @@ struct AdvancedSettingsView: View {
     }
 
     private func page(_ key: String, _ title: String) -> some View {
-        Button(title) {
+        Button {
             connecting = true; statusText = L("tb_working")
             client.post("/settings/open?page=\(key)", body: Data(), timeout: 10) { result in
                 Task { @MainActor in
@@ -123,6 +133,12 @@ struct AdvancedSettingsView: View {
                     if result.code == 403 { assistantReady = false; showPinInput = true }
                 }
             }
+        } label: {
+            HStack {
+                Text(title).multilineTextAlignment(.leading)
+                Spacer()
+                Image(systemName: "arrow.up.right").accessibilityHidden(true)
+            }.padding(.horizontal, 8).frame(minHeight: 44)
         }.buttonStyle(.glass).disabled(connecting)
     }
 
@@ -161,8 +177,8 @@ struct PinInputSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
-                    Image(systemName: "lock.fill").font(.title2)
-                    Text(L("tb_pin_title")).font(.title2.bold())
+                    Image(systemName: "lock.fill").font(.title2).foregroundStyle(Design.accent).accessibilityHidden(true)
+                    Text(L("tb_pin_title")).font(.title2.bold()).multilineTextAlignment(.center)
                     HStack(spacing: 16) {
                         ForEach(0..<6, id: \.self) { index in
                             Circle().fill(index < pin.count ? Color.primary : Color.clear)
@@ -182,15 +198,17 @@ struct PinInputSheet: View {
                                 }
                             } label: {
                                 Group {
-                                    if key == -1 { Text(L("dialog_cancel")).font(.body) }
+                                    if key == -1 { Image(systemName: "xmark").accessibilityLabel(L("dialog_cancel")) }
                                     else if key == -2 { Image(systemName: "delete.left").accessibilityLabel(L("pin_back")) }
                                     else { Text(String(key)).font(.system(size: 30, design: .rounded)) }
                                 }.frame(width: 68, height: 68).contentShape(Circle())
                             }.buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle)
+                            .disabled(key == -2 && pin.isEmpty)
                         }
                     }.frame(maxWidth: 300)
-                }.padding(24).frame(maxWidth: .infinity)
+                }.padding(Design.pad).frame(maxWidth: .infinity)
             }.defaultScrollAnchor(.center, for: .alignment).background(BackgroundMaterial())
         }
+        .presentationDragIndicator(.visible)
     }
 }

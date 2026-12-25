@@ -24,6 +24,7 @@ struct StatusView: View {
                 LabeledContent(L("remote_fw"), value: value("firmware"))
             }.textSelection(.enabled)
         }
+        .remoteList()
         .navigationTitle(L("remote_status"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

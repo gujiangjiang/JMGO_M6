@@ -48,16 +48,9 @@ struct AdbLogsView: View {
 
     var body: some View {
         VStack {
-            HStack {
-                Picker(L("adb_buffer"), selection: $buffer) {
-                    ForEach(DirectADB.buffers, id: \.self) { Text($0).tag($0) }
-                }
-                Picker(L("adb_priority"), selection: $level) {
-                    ForEach(DirectADB.levels, id: \.self) { Text($0).tag($0) }
-                }
-                Spacer()
-                Button(running ? L("adb_logs_stop") : L("adb_logs_start")) { running.toggle() }
-                    .buttonStyle(.glass)
+            ViewThatFits(in: .horizontal) {
+                HStack { controls }.fixedSize(horizontal: true, vertical: false)
+                VStack { controls }
             }
             Text(failed ? L("adb_error") : L("adb_logs_notice")).font(.caption).foregroundStyle(.secondary)
             ScrollViewReader { proxy in
@@ -69,6 +62,8 @@ struct AdbLogsView: View {
             }
         }
         .padding(.horizontal)
+        .background(BackgroundMaterial())
+        .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(L("adb_logs"))
         .toolbar {
             Button(L("adb_erase"), systemImage: "trash") { active?.clear(); lines = [] }
@@ -101,5 +96,16 @@ struct AdbLogsView: View {
             catch { if !Task.isCancelled { failed = true } }
             if !Task.isCancelled { lines = store.snapshot(); running = false }
         }
+    }
+
+    @ViewBuilder private var controls: some View {
+        Picker(L("adb_buffer"), selection: $buffer) {
+            ForEach(DirectADB.buffers, id: \.self) { Text($0).tag($0) }
+        }
+        Picker(L("adb_priority"), selection: $level) {
+            ForEach(DirectADB.levels, id: \.self) { Text($0).tag($0) }
+        }
+        Button(running ? L("adb_logs_stop") : L("adb_logs_start")) { running.toggle() }
+            .buttonStyle(.glass)
     }
 }

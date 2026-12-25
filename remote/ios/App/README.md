@@ -47,10 +47,9 @@ remote/ios/
 
 ## iOS 26 液态玻璃
 
-- 玻璃卡片统一由 `Theme/Glass.swift` 的 `.glassCard()` 提供：`ultraThinMaterial` 磨砂底 +
-  `glassEffect(.regular, in:)` 原生液态玻璃高光 + 细描边 + 柔和投影。
-- 背景 `BackgroundMaterial` 用琥珀金→柔青的柔和渐变，呼应 Android 版 M3 暗色主色。
-- 图标用 `GlassIcon`（SF Symbol + `thinMaterial` 圆底）。
+- `Theme/Glass.swift` 的 `.remoteList()` 统一系统分组列表和导航标题，操作按钮使用原生玻璃样式。
+- `BackgroundMaterial` 在系统分组背景上叠加琥珀金和柔青渐变；开启「降低透明度」后只显示系统底色。
+- 首页与关于页使用透明 SVG `ProjectorLogo`，启动图标保留底色。设置、PIN 和文本编辑使用系统 sheet。
 
 ## 与 Android 端的模块复用映射
 
