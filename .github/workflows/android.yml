@@ -101,14 +101,17 @@ jobs:
           for flavor in client server; do
             UNSIGNED="remote/android/app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk"
             OUT="/tmp/out/${NAMES[$flavor]}"
-            "$BT/zipalign" -f -p 4 "$UNSIGNED" /tmp/aligned.apk
+            # AGP assembleRelease 默认已 zipalign(4)；此处直接签名。
+            # 若先对已对齐的 unsigned APK 再跑 zipalign -p 4，会破坏 apksigner
+            # 插入的 APK Signing Block 的 size-before 字段（=0），Android 13
+            # 安装器严格解析时卡在安装（转圈无提示）。apksigner 签名后保持对齐。
             "$BT/apksigner" sign \
               --key /tmp/testkey.pk8 \
               --cert artifacts/certs/testkey.x509.pem \
               --v1-signing-enabled true \
               --v2-signing-enabled true \
               --min-sdk-version 23 \
-              --out "$OUT" /tmp/aligned.apk
+              --out "$OUT" "$UNSIGNED"
             "$BT/apksigner" verify --print-certs "$OUT" | head -5
           done
           ls -la /tmp/out
