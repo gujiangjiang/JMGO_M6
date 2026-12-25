@@ -56,7 +56,8 @@ struct RemoteFilesView: View {
                             if !item.dir {
                                 let date = Date(timeIntervalSince1970: Double(item.mtime) / 1000)
                                 let size = ByteCountFormatter.string(fromByteCount: item.size, countStyle: .binary)
-                                let caption = size + " · " + date.formatted()
+                                let stamp = date.formatted()
+                                let caption = size + " · " + stamp
                                 Text(caption)
                                     .font(.caption).foregroundStyle(.secondary)
                             }

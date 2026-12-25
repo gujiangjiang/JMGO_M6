@@ -14,9 +14,9 @@ struct LiveSurface: UIViewRepresentable {
 
 /// 内嵌、全屏和系统画中画共用 VideoToolbox 解码结果。
 @MainActor
-@preconcurrency
-final class LivePicture: NSObject, ObservableObject, AVPictureInPictureControllerDelegate,
-    AVPictureInPictureSampleBufferPlaybackDelegate {
+final class LivePicture: NSObject, ObservableObject,
+    @preconcurrency AVPictureInPictureControllerDelegate,
+    @preconcurrency AVPictureInPictureSampleBufferPlaybackDelegate {
     /// 全局最新预览帧（CIImage），供工具箱等入口秒级截图；无新帧时回退 ADB。
     static var latestSharedFrame: CIImage? = nil
     /// 帧新鲜度（秒）：超过视为会话已结束，调用方回退 ADB。
