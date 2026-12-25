@@ -59,7 +59,10 @@ class FilesActivity : BrowserActivity() {
 
     private fun header() {
         val path = dir.path.removePrefix(files.root.path).ifEmpty { "/" }
-        val pending = clip?.let { "  ·  ${getString(R.string.local_paste)} ${it.name}" }.orEmpty()
+        val pending = clip?.let {
+            val task = getString(if (move) R.string.local_cut else R.string.local_copy)
+            "  ·  $task: ${it.name} → ${getString(R.string.local_paste)}"
+        }.orEmpty()
         b.tools.text = "${getString(R.string.local_tools)}  ·  $path$pending"
     }
 
