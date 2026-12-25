@@ -39,6 +39,7 @@
     <string name="as_relock_msg">The Lab settings entry will be hidden until the unlock sequence is entered again.</string>
     <string name="as_relock_title">Re-lock lab settings</string>
     <string name="as_repo">Project homepage</string>
+    <string name="auto_geometry">Auto correction</string>
     <string name="bri_floor_title">Minimum brightness floor</string>
     <string name="bri_floor_toast">Clamped to the minimum brightness floor: %1$d</string>
     <string name="bt_disabled_hint">Bluetooth is not enabled on this device</string>
@@ -72,6 +73,13 @@
     <string name="fan_level">Level %1$d</string>
     <string name="feature_summary">Manage picture, network, fan and storage. Open App settings to enable Remote assistant and view the pairing PIN.</string>
     <string name="feature_title">Features</string>
+    <string name="group_audio">Sound and output</string>
+    <string name="group_calibration">Calibration</string>
+    <string name="group_danger">High-risk actions</string>
+    <string name="group_geometry">Projection and geometry</string>
+    <string name="group_picture">Image and brightness</string>
+    <string name="group_source">Input and power</string>
+    <string name="group_status">Device status · Read only</string>
     <string name="holatek_unavailable">JMGO services unavailable. Install the server app on a compatible projector.</string>
     <string name="ime_set">Default input method</string>
     <string name="lab_locked_toast">Lab settings are locked</string>
@@ -91,10 +99,13 @@
     <string name="manager_connect">Connections</string>
     <string name="manager_device">Device preferences</string>
     <string name="manager_fan_note">Auto is recommended. Low speed may reduce cooling.</string>
+    <string name="manager_local">Local</string>
+    <string name="manager_mute">Mute</string>
     <string name="manager_power">Battery and power saving</string>
     <string name="manager_settings_sub">Appearance, language and assistant</string>
     <string name="manager_system_sub">Connections, language and updates</string>
     <string name="manager_upgrade">System version and update settings</string>
+    <string name="manager_volume">Media volume</string>
     <string name="no_browser">No browser available</string>
     <string name="off">Off</string>
     <string name="on">On</string>
@@ -105,6 +116,8 @@
     <string name="pwr_restart_msg">Restart the device?</string>
     <string name="pwr_shutdown">Power off</string>
     <string name="pwr_shutdown_msg">Power off the device?</string>
+    <string name="revert_now">Revert now</string>
+    <string name="rgb_range">Enter a whole number from 0 to %1$d</string>
     <string name="sys_about">About device</string>
     <string name="sys_about_sub">Model, software, memory and storage</string>
     <string name="sys_bluetooth">Bluetooth</string>

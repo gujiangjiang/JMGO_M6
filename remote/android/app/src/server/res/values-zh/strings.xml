@@ -39,6 +39,7 @@
     <string name="as_relock_msg">上锁后「实验室设置」入口将隐藏，直到再次输入解锁序列。</string>
     <string name="as_relock_title">重新上锁实验室</string>
     <string name="as_repo">项目主页</string>
+    <string name="auto_geometry">一键自动校正</string>
     <string name="bri_floor_title">最低亮度阈值</string>
     <string name="bri_floor_toast">已限制为最低亮度阈值 %1$d</string>
     <string name="bt_disabled_hint">本机蓝牙未启用</string>
@@ -72,6 +73,13 @@
     <string name="fan_level">%1$d 档</string>
     <string name="feature_summary">管理画面、网络、风扇和存储空间。可在应用设置中启用远程助手并查看配对 PIN。</string>
     <string name="feature_title">功能简介</string>
+    <string name="group_audio">声音与输出</string>
+    <string name="group_calibration">校准与调试</string>
+    <string name="group_danger">高风险操作</string>
+    <string name="group_geometry">投影与校正</string>
+    <string name="group_picture">图像与亮度</string>
+    <string name="group_source">信号源与电源</string>
+    <string name="group_status">设备状态 · 只读</string>
     <string name="holatek_unavailable">未检测到 JMGO 系统服务，请在兼容的投影仪上安装 server 版。</string>
     <string name="ime_set">修改默认输入法</string>
     <string name="lab_locked_toast">实验室尚未解锁</string>
@@ -91,10 +99,13 @@
     <string name="manager_connect">网络与配件</string>
     <string name="manager_device">设备与偏好</string>
     <string name="manager_fan_note">建议保持自动调速。手动低档可能影响散热。</string>
+    <string name="manager_local">本地</string>
+    <string name="manager_mute">静音</string>
     <string name="manager_power">电池与节电设置</string>
     <string name="manager_settings_sub">外观、语言与远程助手</string>
     <string name="manager_system_sub">连接、语言、电源与系统升级</string>
     <string name="manager_upgrade">查看系统版本与更新入口</string>
+    <string name="manager_volume">媒体音量</string>
     <string name="no_browser">未找到可用的浏览器</string>
     <string name="off">已关闭</string>
     <string name="on">已开启</string>
@@ -105,6 +116,8 @@
     <string name="pwr_restart_msg">确定重新启动设备吗？</string>
     <string name="pwr_shutdown">关机</string>
     <string name="pwr_shutdown_msg">确定关闭设备电源吗？</string>
+    <string name="revert_now">立即恢复</string>
+    <string name="rgb_range">请输入 0 到 %1$d 之间的整数</string>
     <string name="sys_about">关于设备</string>
     <string name="sys_about_sub">型号、系统版本、内存与存储</string>
     <string name="sys_bluetooth">蓝牙</string>

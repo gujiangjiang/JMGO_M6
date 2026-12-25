@@ -8,6 +8,8 @@ import android.os.Handler
 import android.os.Looper
 import android.text.InputType
 import android.view.LayoutInflater
+import android.view.KeyEvent
+import com.gujiangjiang.jmgocontrol.settings.system.failed
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -33,6 +35,8 @@ class LocalSettingsActivity : BaseActivity() {
     private var api: HolatekApi? = null
     private lateinit var audio: AudioManager
     private val handler = Handler(Looper.getMainLooper())
+
+    private var undo: (() -> Unit)? = null
 
     private var specs: List<SettingSpec> = emptyList()
     private val rowMap = HashMap<String, ItemSettingBinding>()
@@ -86,39 +90,71 @@ class LocalSettingsActivity : BaseActivity() {
                 !(HolatekApi.isM6 && spec.id == "focus_auto")
         }.map { spec ->
             when {
+                spec.isAudioVolume -> spec.copy(title = getString(R.string.manager_volume), subtitle = null)
+                spec.isAudioMute -> spec.copy(title = getString(R.string.manager_mute), options = listOf(
+                    com.gujiangjiang.jmgocontrol.settings.spec.Opt(getString(R.string.off), 0),
+                    com.gujiangjiang.jmgocontrol.settings.spec.Opt(getString(R.string.on), 1)))
+                HolatekApi.isM6 && spec.id == "auto_adjust" -> spec.copy(title = getString(R.string.auto_geometry))
+                HolatekApi.supportsM6Modes && spec.id == "boot_source" -> spec.copy(
+                    options = spec.options.filter { it.value in listOf(0, 4, 5) }.map {
+                        if (it.value == 0) it.copy(label = getString(R.string.manager_local)) else it
+                    })
                 spec.id != "luminance" || HolatekApi.supportsM6Modes -> spec
                 HolatekApi.isM6 -> spec.copy(kind = Kind.INFO, options = emptyList(), subtitle = null)
                 else -> spec.copy(kind = Kind.SLIDER, options = emptyList(), subtitle = null, risky = false)
             }
         }
-        val inflater = LayoutInflater.from(this)
-        for (spec in specs) {
-            val row = ItemSettingBinding.inflate(inflater, b.container, false)
-            row.title.text = spec.title
-            if (spec.subtitle.isNullOrEmpty()) {
-                row.subtitle.visibility = View.GONE
-            } else {
-                row.subtitle.visibility = View.VISIBLE
-                row.subtitle.text = spec.subtitle
+        val groups = specs.groupBy { spec ->
+            when (spec.id) {
+                "luminance", "contrast", "video_mode" -> R.string.group_picture
+                "trap_auto", "proj_mode", "focus_auto", "auto_adjust", "digital_zoom", "trap_hand", "aspect" -> R.string.group_geometry
+                "volume", "mute", "sound_mode", "spdif", "sound_out", "bt_mode" -> R.string.group_audio
+                "input_source", "timer_shutdown", "boot_source", "low_power" -> R.string.group_source
+                "rgb", "calibration" -> R.string.group_calibration
+                "restore", "shutdown", "factory" -> R.string.group_danger
+                else -> R.string.group_status
             }
-            when (spec.kind) {
-                Kind.SLIDER -> {
-                    row.slider.visibility = View.VISIBLE
-                    setUpSlider(spec, row)
-                }
-                Kind.INFO -> {
-                    row.slider.visibility = View.GONE
-                    row.root.isClickable = false
-                    row.root.isFocusable = false
-                }
-                else -> {
-                    row.slider.visibility = View.GONE
-                    row.root.setOnClickListener { onRowClick(spec) }
-                }
-            }
-            b.container.addView(row.root)
-            rowMap[spec.id] = row
         }
+        val order = listOf(R.string.group_picture, R.string.group_geometry, R.string.group_audio,
+            R.string.group_source, R.string.group_status, R.string.group_calibration, R.string.group_danger)
+        for (label in order) {
+            val items = groups[label] ?: continue
+            b.container.section(label)
+            items.forEach { addSetting(it) }
+        }
+    }
+
+    private fun addSetting(spec: SettingSpec) {
+        val inflater = LayoutInflater.from(this)
+        val row = ItemSettingBinding.inflate(inflater, b.container, false)
+        row.title.text = spec.title
+        if (spec.subtitle.isNullOrEmpty()) {
+            row.subtitle.visibility = View.GONE
+        } else {
+            row.subtitle.visibility = View.VISIBLE
+            row.subtitle.text = spec.subtitle
+        }
+        when (spec.kind) {
+            Kind.SLIDER -> {
+                row.root.isClickable = false
+                row.root.isFocusable = false
+                row.slider.isFocusable = true
+                row.slider.contentDescription = spec.title
+                row.slider.visibility = View.VISIBLE
+                setUpSlider(spec, row)
+            }
+            Kind.INFO -> {
+                row.slider.visibility = View.GONE
+                row.root.isClickable = false
+                row.root.isFocusable = false
+            }
+            else -> {
+                row.slider.visibility = View.GONE
+                row.root.setOnClickListener { onRowClick(spec) }
+            }
+        }
+        b.container.addView(row.root)
+        rowMap[spec.id] = row
     }
 
     // ---------- 读取 ----------
@@ -151,6 +187,7 @@ class LocalSettingsActivity : BaseActivity() {
     private fun refreshRow(spec: SettingSpec) {
         val row = rowMap[spec.id] ?: return
         val display: String = when {
+            spec.kind == Kind.ACTION || spec.kind == Kind.RGB -> ""
             spec.isStringInfo -> api?.getString(spec.service, spec.cmd) ?: "--"
             else -> {
                 val cur = readInt(spec)
@@ -162,7 +199,9 @@ class LocalSettingsActivity : BaseActivity() {
 
         if (spec.kind == Kind.SLIDER) {
             val (mn, mx) = sliderRange(spec)
-            val v = readInt(spec) ?: mn
+            val actual = readInt(spec)
+            row.slider.isEnabled = actual != null && (!spec.isAudioVolume || !audio.isVolumeFixed)
+            val v = actual ?: mn
             row.slider.max = (mx - mn).coerceAtLeast(1)
             val listener = sliderListeners[spec.id]
             row.slider.setOnSeekBarChangeListener(null)
@@ -176,14 +215,30 @@ class LocalSettingsActivity : BaseActivity() {
     private fun setUpSlider(spec: SettingSpec, row: ItemSettingBinding) {
         val (mn, mx) = sliderRange(spec)
         row.slider.max = (mx - mn).coerceAtLeast(1)
+        var dragging = false
+        var keyActive = false
+        row.slider.setOnKeyListener { _, key, event ->
+            if (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                if (event.action == KeyEvent.ACTION_DOWN) keyActive = true
+                if (event.action == KeyEvent.ACTION_UP && keyActive) {
+                    keyActive = false
+                    val value = mn + row.slider.progress
+                    if (value != readInt(spec)) applySliderValue(spec, value)
+                }
+            }
+            false
+        }
         val listener = object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                if (fromUser) row.value.text = (mn + progress).toString()
+                if (!fromUser) return
+                row.value.text = (mn + progress).toString()
+                if (!dragging && !keyActive) applySliderValue(spec, mn + progress)
             }
 
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStartTrackingTouch(seekBar: SeekBar?) { dragging = true }
 
             override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                dragging = false
                 applySliderValue(spec, mn + (seekBar?.progress ?: 0))
             }
         }
@@ -193,7 +248,7 @@ class LocalSettingsActivity : BaseActivity() {
 
     private fun applySliderValue(spec: SettingSpec, value: Int) {
         if (spec.isAudioVolume) {
-            audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0)
+            runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0) }.onFailure { failed() }
             refreshRow(spec)
             return
         }
@@ -210,25 +265,24 @@ class LocalSettingsActivity : BaseActivity() {
         if (spec.risky) {
             applyWithRevert(spec, v)
         } else {
-            api?.set(spec.service, spec.cmd, v)
+            if (api?.set(spec.service, spec.cmd, v) == null) failed()
             refreshRow(spec)
         }
     }
 
     private fun applyValue(spec: SettingSpec, value: Int) {
         if (spec.isAudioMute) {
-            audio.adjustStreamVolume(
-                AudioManager.STREAM_MUSIC,
-                if (value == 1) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE,
-                0
-            )
+            runCatching {
+                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                    if (value == 1) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE, 0)
+            }.onFailure { failed() }
             refreshRow(spec)
             return
         }
         if (spec.risky) {
             applyWithRevert(spec, value)
         } else {
-            api?.set(spec.service, spec.cmd, value)
+            if (api?.set(spec.service, spec.cmd, value) == null) failed()
             refreshRow(spec)
         }
     }
@@ -236,47 +290,60 @@ class LocalSettingsActivity : BaseActivity() {
     /** 风险设置：应用后弹倒计时确认，超时自动恢复原值 */
     private fun applyWithRevert(spec: SettingSpec, newValue: Int) {
         val old = api?.get(spec.service, spec.cmd)
-        val result = api?.set(spec.service, spec.cmd, newValue)
-        if (spec.id == "luminance" && (result == null || api?.get(spec.service, spec.cmd) != newValue)) {
+        if (old == null || undo != null || (spec.options.isNotEmpty() && spec.options.none { it.value == old })) {
+            failed()
             refreshRow(spec)
-            Toast.makeText(this, R.string.m6_failed, Toast.LENGTH_SHORT).show()
             return
         }
-        var confirmed = false
+        if (old == newValue) return
+        fun restore() {
+            val ok = api?.set(spec.service, spec.cmd, old) != null && api?.get(spec.service, spec.cmd) == old
+            Toast.makeText(this, if (ok) R.string.cd_reverted else R.string.m6_failed, Toast.LENGTH_LONG).show()
+        }
+        if (api?.set(spec.service, spec.cmd, newValue) == null) {
+            failed()
+            refreshRow(spec)
+            return
+        }
+        if (spec.id == "luminance" && api?.get(spec.service, spec.cmd) != newValue) {
+            restore()
+            refreshRow(spec)
+            return
+        }
         var remain = REVERT_SECONDS
-
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.cd_title, spec.title))
             .setMessage(getString(R.string.cd_msg, remain))
             .setCancelable(false)
-            .setPositiveButton(R.string.cd_keep) { _, _ -> confirmed = true }
+            .setPositiveButton(R.string.cd_keep) { _, _ -> undo = null }
+            .setNegativeButton(R.string.revert_now, null)
             .create()
-
-        val runnable = object : Runnable {
+        val timer = object : Runnable {
             override fun run() {
-                if (confirmed || !dialog.isShowing) return
-                remain--
-                if (remain <= 0) {
-                    if (old != null) api?.set(spec.service, spec.cmd, old)
-                    dialog.dismiss()
-                    Toast.makeText(
-                        this@LocalSettingsActivity,
-                        R.string.cd_reverted,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    dialog.findViewById<TextView>(android.R.id.message)?.text =
-                        getString(R.string.cd_msg, remain)
+                if (!dialog.isShowing) return
+                if (--remain <= 0) dialog.dismiss() else {
+                    dialog.setMessage(getString(R.string.cd_msg, remain))
                     handler.postDelayed(this, 1000)
                 }
             }
         }
+        undo = {
+            undo = null
+            restore()
+            dialog.dismiss()
+        }
         dialog.setOnDismissListener {
-            handler.removeCallbacks(runnable)
-            refreshAll()
+            handler.removeCallbacks(timer)
+            undo?.invoke()
+            if (!isDestroyed) refreshRow(spec)
         }
         dialog.show()
-        handler.postDelayed(runnable, 1000)
+        handler.postDelayed(timer, 1000)
+    }
+
+    override fun onStop() {
+        undo?.invoke()
+        super.onStop()
     }
 
     // ---------- 交互 ----------
@@ -285,7 +352,7 @@ class LocalSettingsActivity : BaseActivity() {
         when (spec.kind) {
             Kind.LIST -> withLabConfirm(spec) { showListDialog(spec) }
             Kind.SWITCH -> withLabConfirm(spec) {
-                val cur = readInt(spec) ?: 0
+                val cur = readInt(spec) ?: return@withLabConfirm failed()
                 val on = spec.options.firstOrNull { it.value != 0 }?.value ?: 1
                 val off = spec.options.firstOrNull { it.value == 0 }?.value ?: 0
                 applyValue(spec, if (cur == 0) on else off)
@@ -330,14 +397,14 @@ class LocalSettingsActivity : BaseActivity() {
                 sendBroadcast(Intent(action))
                 Toast.makeText(this, R.string.action_done, Toast.LENGTH_SHORT).show()
             } catch (t: Throwable) {
-                // ignore
+                failed()
             }
             return
         }
         val wv = spec.writeValue
         if (wv != null) {
-            api?.set(spec.service, spec.cmd, wv)
-            Toast.makeText(this, R.string.action_done, Toast.LENGTH_SHORT).show()
+            if (api?.set(spec.service, spec.cmd, wv) == null) failed()
+            else Toast.makeText(this, R.string.action_done, Toast.LENGTH_SHORT).show()
             refreshAll()
         }
     }
@@ -346,7 +413,7 @@ class LocalSettingsActivity : BaseActivity() {
         val maxR = api?.max(HolatekCmd.COLOR_RGB)?.takeIf { it > 0 } ?: 100
         val maxG = api?.max(HolatekCmd.COLOR_G)?.takeIf { it > 0 } ?: maxR
         val maxB = api?.max(HolatekCmd.COLOR_B)?.takeIf { it > 0 } ?: maxR
-        val cur = api?.getArray(HolatekCmd.SVC_DLP, HolatekCmd.COLOR_RGB) ?: intArrayOf(0, 0, 0)
+        val cur = api?.getArray(HolatekCmd.SVC_DLP, HolatekCmd.COLOR_RGB)?.takeIf { it.size >= 3 } ?: return failed()
 
         val pad = (16 * resources.displayMetrics.density).toInt()
         val box = LinearLayout(this).apply {
@@ -357,21 +424,29 @@ class LocalSettingsActivity : BaseActivity() {
         val etG = rgbField(box, "G (0-$maxG)", cur.getOrElse(1) { 0 })
         val etB = rgbField(box, "B (0-$maxB)", cur.getOrElse(2) { 0 })
 
-        MaterialAlertDialogBuilder(this)
+        val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(spec.title)
-            .setView(box)
-            .setPositiveButton(R.string.dialog_ok) { _, _ ->
-                val r = (etR.text.toString().toIntOrNull() ?: 0).coerceIn(0, maxR)
-                val g = (etG.text.toString().toIntOrNull() ?: 0).coerceIn(0, maxG)
-                val bl = (etB.text.toString().toIntOrNull() ?: 0).coerceIn(0, maxB)
-                api?.setArray(HolatekCmd.SVC_DLP, HolatekCmd.COLOR_RGB, intArrayOf(r, g, bl))
-                refreshAll()
-            }
+            .setView(android.widget.ScrollView(this).apply { addView(box) })
+            .setPositiveButton(R.string.dialog_ok, null)
             .setNegativeButton(R.string.dialog_cancel, null)
             .show()
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            val values = listOf(etR to maxR, etG to maxG, etB to maxB).map { (field, max) ->
+                val value = field.text.toString().toIntOrNull()
+                if (value == null || value !in 0..max) {
+                    field.error = getString(R.string.rgb_range, max)
+                    field.requestFocus()
+                    return@setOnClickListener
+                }
+                value
+            }.toIntArray()
+            if (api?.setArray(HolatekCmd.SVC_DLP, HolatekCmd.COLOR_RGB, values) == null) failed()
+            else dialog.dismiss()
+        }
     }
 
     private fun rgbField(parent: LinearLayout, hint: String, value: Int): EditText {
+        parent.addView(TextView(this).apply { text = hint })
         val et = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             this.hint = hint
