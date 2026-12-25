@@ -199,6 +199,8 @@ struct AdvancedSettingsView: View {
 
     private func refreshInfo() {
         guard !settings.agentClientPin.isEmpty else { showPinInput = true; return }
+        assistantReady = false
+        controls = [:]
         connecting = true
         statusText = L("tb_connecting")
         client.get("/info") { info in

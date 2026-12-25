@@ -42,7 +42,7 @@
     <string name="adb_upload_confirm">上传到 %1$s 的 %2$s？同名文件不会被覆盖。</string>
     <string name="adb_user">用户应用</string>
     <string name="adb_version">版本</string>
-    <string name="advanced_guide">1. 在投影仪安装坚果投影管家（server 0.13.0 以上），并连接同一 Wi-Fi。\n2. 在管家中打开「应用设置 → 远程助手服务」，记下 6 位 PIN。\n3. 配对后可打开管家页面。调节风扇请前往「工具箱 → 投影仪设置」。</string>
+    <string name="advanced_guide">1. 手机与投影仪连接同一 Wi-Fi。图像和信号源选值需要管家 0.18.0 以上，基础页面需要 0.13.0 以上。\n2. 在管家「应用设置」中开启远程助手服务，记下 6 位 PIN。\n3. 配对选值后在投影仪确认。风扇调节位于「工具箱 → 投影仪设置」。</string>
     <string name="advanced_settings">高级设置</string>
     <string name="agent_pin_title">远程助手 PIN</string>
     <string name="app_name">坚果遥控</string>

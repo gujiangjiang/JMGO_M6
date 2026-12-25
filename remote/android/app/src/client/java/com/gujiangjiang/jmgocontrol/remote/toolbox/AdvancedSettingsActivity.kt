@@ -18,6 +18,7 @@ class AdvancedSettingsActivity : BaseActivity() {
     private lateinit var prefs: AppPrefs
     private lateinit var session: RemoteSession
     private var pinAsked = false
+    private var opening = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,6 +91,8 @@ class AdvancedSettingsActivity : BaseActivity() {
     private fun refreshInfo() {
         if (prefs.agentClientPin.isBlank()) { askPin(); return }
         if (!b.connectAssistant.isEnabled) return
+        b.pages.visibility = View.GONE
+        b.connectAssistant.setText(R.string.connect_assistant)
         b.connectAssistant.isEnabled = false
         status(getString(R.string.tb_connecting))
         Thread {
@@ -142,13 +145,21 @@ class AdvancedSettingsActivity : BaseActivity() {
     }
 
     private fun openPage(key: String) {
+        if (opening) return
+        opening = true
+        b.connectAssistant.isEnabled = false
         status(getString(R.string.tb_working))
         Thread {
             val result = client().post("/settings/open?page=$key", ByteArray(0), 10000)
+            onUi(this) {
+                opening = false
+                b.connectAssistant.isEnabled = true
+            }
             if (result.code == 403) {
                 onUi(this) {
                     b.pages.visibility = View.GONE
                     b.connectAssistant.visibility = View.VISIBLE
+                    b.connectAssistant.setText(R.string.connect_assistant)
                     b.tbState.setText(R.string.advanced_guide)
                     status(getString(R.string.tb_need_pin))
                     askPin()

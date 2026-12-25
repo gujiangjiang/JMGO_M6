@@ -42,7 +42,7 @@
     <string name="adb_upload_confirm">Upload to %2$s on %1$s? Existing files will be kept.</string>
     <string name="adb_user">User apps</string>
     <string name="adb_version">Version</string>
-    <string name="advanced_guide">1. Install JMGO Projector Manager (server 0.13.0+) on the projector and join the same Wi-Fi.\n2. Open App settings → Remote assistant service and note the six-digit PIN.\n3. Pair to open Manager pages. For fan controls use Toolbox → Projector settings.</string>
+    <string name="advanced_guide">1. Connect to the same Wi-Fi as the projector. Use Manager 0.18.0+ for image and input controls (0.13.0+ for basic pages).\n2. In App settings, enable Remote assistant and note the six-digit PIN.\n3. Connect and select a value, then confirm on the projector. Fan controls are in Toolbox → Projector settings.</string>
     <string name="advanced_settings">Advanced settings</string>
     <string name="agent_pin_title">Remote assistant PIN</string>
     <string name="app_name">JMGO Remote</string>

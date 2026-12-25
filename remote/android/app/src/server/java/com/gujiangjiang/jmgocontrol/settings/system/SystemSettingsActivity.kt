@@ -3,6 +3,7 @@ package com.gujiangjiang.jmgocontrol.settings.system
 import android.content.Intent
 import android.content.ComponentName
 import android.provider.Settings
+import com.gujiangjiang.jmgocontrol.settings.LocalSettingsActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.gujiangjiang.jmgocontrol.holatek.HolatekApi
 import com.gujiangjiang.jmgocontrol.settings.section
@@ -47,15 +48,15 @@ class SystemSettingsActivity : BaseActivity() {
         val projector = HolatekApi.create(this) != null
         if (projector) {
             rows.addRow(R.drawable.ic_projector, getString(R.string.tb_brightness), getString(R.string.panel_image), onClick = {
-                startActivity(Intent(this, com.gujiangjiang.jmgocontrol.settings.LocalSettingsActivity::class.java)
-                    .putExtra("page", "image").putExtra("focusSetting", "luminance"))
+                startActivity(Intent(this, LocalSettingsActivity::class.java)
+                    .putExtra(LocalSettingsActivity.EXTRA_PAGE, "image").putExtra(LocalSettingsActivity.EXTRA_FOCUS, "luminance"))
             })
             addEntry("fan", R.drawable.ic_fan, R.string.sys_fan, R.string.sys_fan_sub)
         }
         rows.addRow(R.drawable.ic_appearance, getString(R.string.m6_dream), getString(R.string.m6_theme_note), onClick = {
             if (projector && checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 screenSaver()
-            } else runCatching { startActivity(Intent(Settings.ACTION_DREAM_SETTINGS)) }
+            } else runCatching { startActivity(Intent("android.settings.DREAM_SETTINGS")) }
                 .onFailure { if (projector) openThemes(true) else openSettings(Settings.ACTION_DISPLAY_SETTINGS) }
         })
         rows.addRow(R.drawable.ic_general, getString(R.string.manage_theme), getString(if (projector) R.string.manage_launcher else R.string.platform_settings), onClick = { openThemes(projector) })
