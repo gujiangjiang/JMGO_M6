@@ -141,7 +141,7 @@
     <string name="pwr_shutdown_msg">确定关闭设备电源吗？</string>
     <string name="revert_now">立即恢复</string>
     <string name="rgb_range">请输入 0 到 %1$d 之间的整数</string>
-    <string name="sys_about">关于设备</string>
+    <string name="sys_about">设备详情</string>
     <string name="sys_about_sub">型号、系统版本、内存与存储</string>
     <string name="sys_bluetooth">蓝牙</string>
     <string name="sys_bluetooth_sub">搜索与配对设备</string>

@@ -141,7 +141,7 @@
     <string name="pwr_shutdown_msg">Power off the device?</string>
     <string name="revert_now">Revert now</string>
     <string name="rgb_range">Enter a whole number from 0 to %1$d</string>
-    <string name="sys_about">About device</string>
+    <string name="sys_about">Device details</string>
     <string name="sys_about_sub">Model, software, memory and storage</string>
     <string name="sys_bluetooth">Bluetooth</string>
     <string name="sys_bluetooth_sub">Find and pair devices</string>

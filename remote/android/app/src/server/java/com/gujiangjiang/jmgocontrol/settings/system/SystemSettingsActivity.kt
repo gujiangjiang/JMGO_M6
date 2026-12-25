@@ -20,7 +20,7 @@ import com.gujiangjiang.jmgocontrol.ui.RowBuilder
 /**
  * 「系统设置」总入口（对应官方桌面「设置」页的系统设置/通用设置分组）。
  * 每个条目对应一个独立子页：
- * 无线网络 / 蓝牙 / 系统升级 / 一键清理 / 风扇管理 / 语言和输入法 / 电源管理 / 关于设备
+ * 无线网络 / 蓝牙 / 系统升级 / 一键清理 / 风扇管理 / 语言和输入法 / 电源管理 / 设备详情
  */
 class SystemSettingsActivity : BaseActivity() {
 
