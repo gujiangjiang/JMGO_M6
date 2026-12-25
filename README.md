@@ -6,7 +6,7 @@
 
 ## 使用遥控器和投影管家
 
-从 [Releases](https://github.com/gujiangjiang/JMGO_M6/releases) 选择对应版本，或在 [Actions](https://github.com/gujiangjiang/JMGO_M6/actions) 下载成功构建的产物。下表描述 `main` 的功能，旧发布版可能不同。
+从 [Releases](https://github.com/gujiangjiang/JMGO_M6/releases) 选择对应版本，或在 [Actions](https://github.com/gujiangjiang/JMGO_M6/actions) 下载成功构建的产物。参阅 [Android 0.16.0 / iOS 0.4.1 更新日志与升级说明](docs/app-v0.16.0.md)。下表描述 `main` 的功能，旧发布版可能不同。
 
 | 使用场景 | 安装与连接 |
 |---|---|
