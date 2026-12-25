@@ -130,6 +130,7 @@ class MainActivity : BaseActivity() {
             tile(R.string.sys_bluetooth, R.string.sys_bluetooth_sub, R.drawable.ic_bluetooth, BluetoothSettingsActivity::class.java)
         }
         tile(R.string.manage_apps, R.string.manage_apps_sub, R.drawable.ic_toolbox, com.gujiangjiang.jmgocontrol.settings.system.AppsActivity::class.java)
+        tile(R.string.local_files, R.string.local_files_sub, R.drawable.ic_folder, com.gujiangjiang.jmgocontrol.settings.system.FilesActivity::class.java)
         tile(R.string.sys_wifi, R.string.sys_wifi_sub, R.drawable.ic_wifi, WifiSettingsActivity::class.java)
         tile(R.string.push_title, R.string.push_sub, R.drawable.ic_push, com.gujiangjiang.jmgocontrol.push.PushActivity::class.java)
         tile(R.string.sys_clean, R.string.sys_clean_sub, R.drawable.ic_clean, CleanSettingsActivity::class.java)
