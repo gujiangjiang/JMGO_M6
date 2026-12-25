@@ -4,9 +4,10 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 src = Path(__file__).resolve().parents[1] / 'android/app/src'
-for variant in sorted(p for p in src.iterdir() if p.is_dir() and p.name != 'main'):
+for flavor in ('client', 'server'):
+    variant = src / flavor
     defined, references = set(), []
-    for base in [src / 'main', variant]:
+    for base in [src / 'main', variant, src / ('test' + flavor.capitalize())]:
         for path in base.rglob('*.xml'):
             root = ET.parse(path).getroot()
             if root.tag == 'resources':

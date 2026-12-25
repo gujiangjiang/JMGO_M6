@@ -90,6 +90,7 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
   做公钥比对，确保与官方 ROM 平台证书一致后才签名；
 - 手动本地构建：`cd remote/android && gradle assembleClientRelease assembleServerRelease`
   （需 JDK 17 + Android SDK 34；APK 为未签名产物，用 `apksigner` + testkey 签名）。
+- 管家页面回归：在 `remote/android` 运行 `gradle :app:testServerDebugUnitTest`。`ManagerTest` 使用 Robolectric 模拟无坚果服务的 Android 7 和 14，检查页面创建、显示和关闭，以及 Wi-Fi 定位提示、同名网络去重与缓存标记。首次运行需下载测试依赖，无法替代投影仪实测。
 - 从仓库根目录运行 `python3 remote/tools/check_android_ui.py`，分别检查两个变体的 XML、字符串、图片、颜色、布局引用和 Kotlin 括号，并拦截将主题属性当作图片资源加载、零长度位图解码等错误。完整编译仍需 Android SDK。
 - 最低支持 **Android 6.0（API 23）**（官方固件为 Android 7.0/API 24）；无原生库，单 APK 适配 arm64/arm32/x86_64。
 

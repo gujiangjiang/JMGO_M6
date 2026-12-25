@@ -1,0 +1,93 @@
+package com.gujiangjiang.jmgocontrol
+
+import android.app.Activity
+import android.content.Intent
+import android.net.wifi.ScanResult
+import android.net.wifi.WifiManager
+import android.os.Looper
+import android.widget.LinearLayout
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import com.gujiangjiang.jmgocontrol.home.MainActivity
+import com.gujiangjiang.jmgocontrol.settings.LocalSettingsActivity
+import com.gujiangjiang.jmgocontrol.settings.appsettings.AppSettingsActivity
+import com.gujiangjiang.jmgocontrol.settings.system.SystemSettingsActivity
+import com.gujiangjiang.jmgocontrol.settings.system.bluetooth.BluetoothSettingsActivity
+import com.gujiangjiang.jmgocontrol.settings.system.clean.CleanSettingsActivity
+import com.gujiangjiang.jmgocontrol.settings.system.device.AboutDeviceActivity
+import com.gujiangjiang.jmgocontrol.settings.system.language.LanguageSettingsActivity
+import com.gujiangjiang.jmgocontrol.settings.system.power.PowerSettingsActivity
+import com.gujiangjiang.jmgocontrol.settings.system.update.UpdateSettingsActivity
+import com.gujiangjiang.jmgocontrol.settings.system.wifi.WifiSettingsActivity
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [24, 34])
+class ManagerTest {
+    @Test fun wifiPermissionAndResults() {
+        val app = RuntimeEnvironment.getApplication()
+        val wifi = app.getSystemService(WifiManager::class.java)!!
+        wifi.isWifiEnabled = true
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            shadowOf(app.getSystemService(android.location.LocationManager::class.java)!!).setLocationEnabled(true)
+        }
+        val controller = Robolectric.buildActivity(WifiSettingsActivity::class.java).setup()
+        val page = controller.get()
+        val rows = page.findViewById<LinearLayout>(R.id.container)
+        assertTrue(page.getString(R.string.wifi_location) in rows.labels())
+        shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        shadowOf(wifi).setScanResults(listOf(-70, -40).map { strength ->
+            ScanResult().apply { SSID = "TestNet"; level = strength; capabilities = "[WPA2-PSK]" }
+        })
+        rows.getChildAt(1).performClick()
+        page.sendBroadcast(Intent(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
+            .putExtra(WifiManager.EXTRA_RESULTS_UPDATED, true))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, rows.labels().count { it == "TestNet" })
+        assertTrue(rows.labels().any { "-40 dBm" in it })
+        page.sendBroadcast(Intent(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
+            .putExtra(WifiManager.EXTRA_RESULTS_UPDATED, false))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(page.getString(R.string.wifi_stale) in rows.labels())
+        controller.pause().stop().destroy()
+    }
+
+    private fun View.labels(): List<CharSequence> = when {
+        visibility != View.VISIBLE -> emptyList()
+        this is TextView -> listOf(text)
+        this is ViewGroup -> (0 until childCount).flatMap { getChildAt(it).labels() }
+        else -> emptyList()
+    }
+
+    private fun checkPage(type: Class<out Activity>, title: Int, hidden: Int? = null) {
+        val controller = Robolectric.buildActivity(type).setup()
+        val page = controller.get()
+        val labels = page.window.decorView.labels().map { it.toString() }
+        assertFalse(page.isFinishing)
+        assertTrue("$type: $labels", page.getString(title) in labels)
+        if (hidden != null) assertFalse(page.getString(hidden) in labels)
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun withoutVendorService() {
+        checkPage(CleanSettingsActivity::class.java, R.string.system_storage, R.string.clean_run)
+        checkPage(UpdateSettingsActivity::class.java, R.string.about_fw, R.string.up_restore)
+        checkPage(LanguageSettingsActivity::class.java, R.string.ime_set)
+        checkPage(PowerSettingsActivity::class.java, R.string.sys_power, R.string.pwr_shutdown)
+        checkPage(AboutDeviceActivity::class.java, R.string.about_model)
+        checkPage(BluetoothSettingsActivity::class.java, R.string.sys_bluetooth)
+        checkPage(WifiSettingsActivity::class.java, R.string.wifi_scan)
+        checkPage(LocalSettingsActivity::class.java, R.string.manager_audio)
+        checkPage(SystemSettingsActivity::class.java, R.string.sys_update, R.string.sys_fan)
+        checkPage(AppSettingsActivity::class.java, R.string.as_agent, R.string.as_lab)
+        checkPage(MainActivity::class.java, R.string.app_name, R.string.sys_fan)
+    }
+}
