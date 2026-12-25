@@ -35,6 +35,14 @@ import org.robolectric.shadows.ShadowToast
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [24, 34])
 class ManagerTest {
+    @Test fun displayShortcutsReuseRollbackAndExcludeLab() {
+        val pages = com.gujiangjiang.jmgocontrol.settings.spec.SettingsPages
+        assertEquals(listOf(403, 424), pages.shortcut("signal").map { it.cmd })
+        assertTrue(pages.shortcut("signal").first().risky)
+        assertEquals(setOf(100, 103, 104, 105, 106, 108), pages.shortcut("image").filter { it.risky }.map { it.cmd }.toSet())
+        assertFalse("lab" in pages.shortcuts)
+    }
+
     @Test fun aboutChecksDeviceOnlyAfterEightConsecutiveClicks() {
         val controller = Robolectric.buildActivity(AboutManagerActivity::class.java).setup()
         val page = controller.get()

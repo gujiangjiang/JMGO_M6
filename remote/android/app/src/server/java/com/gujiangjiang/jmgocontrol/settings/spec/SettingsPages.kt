@@ -33,6 +33,15 @@ data class SettingSpec(
  * - 标注"枚举序"的选项值为 HolatekOSConfig$* 值类声明序，真机读回可校验。
  */
 object SettingsPages {
+    val shortcuts = mapOf(
+        "image" to listOf("luminance", "aspect", "digital_zoom", "trap_auto", "trap_hand", "proj_mode", "auto_adjust", "contrast", "video_mode"),
+        "signal" to listOf("input_source", "boot_source")
+    )
+
+    fun shortcut(page: String): List<SettingSpec> {
+        val catalog = (general() + advanced()).associateBy { it.id }
+        return shortcuts.getValue(page).map { catalog.getValue(it) }
+    }
 
     fun general(): List<SettingSpec> = listOf(
         SettingSpec(

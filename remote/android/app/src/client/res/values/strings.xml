@@ -185,6 +185,14 @@
     <string name="pad_touch">Touchpad</string>
     <string name="pad_touchpad_hint">Swipe for direction · tap for OK</string>
     <string name="pad_volume">Connected · volume %1$s</string>
+    <string name="panel_aspect">Aspect ratio</string>
+    <string name="panel_auto">Auto keystone</string>
+    <string name="panel_current">Current input</string>
+    <string name="panel_image">Image settings</string>
+    <string name="panel_manual">Manual keystone</string>
+    <string name="panel_projection">Projection · Ceiling and rear</string>
+    <string name="panel_signal">Input source</string>
+    <string name="panel_zoom">Digital zoom</string>
     <string name="pin_back">Delete</string>
     <string name="pin_count">%1$d of 6 digits entered</string>
     <string name="quality_hd">HD</string>

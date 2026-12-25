@@ -221,6 +221,7 @@ class AgentService : Service() {
             put("api", API_VERSION)
             put("appVersion", BuildConfig.VERSION_NAME)
             put("settingsPages", true)
+            put("displayPages", api != null)
             put("model", Build.MODEL)
             put("android", Build.VERSION.RELEASE)
             put("port", PORT)
@@ -427,7 +428,7 @@ class AgentService : Service() {
         if (req.method != "POST") return HttpResponse().apply { code = 405 }
         val page = req.query["page"]
         val target = when (page) {
-            "general", "advanced" -> LocalSettingsActivity::class.java
+            "general", "advanced", "image", "signal" -> LocalSettingsActivity::class.java
             "bluetooth" -> BluetoothSettingsActivity::class.java
             "clean" -> CleanSettingsActivity::class.java
             "device" -> AboutDeviceActivity::class.java
@@ -437,7 +438,10 @@ class AgentService : Service() {
         val launched = runCatching {
             startActivity(Intent(this, target).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                if (page == "general" || page == "advanced") putExtra(LocalSettingsActivity.EXTRA_PAGE, page)
+                if (target == LocalSettingsActivity::class.java) {
+                    putExtra(LocalSettingsActivity.EXTRA_PAGE, page)
+                    putExtra(LocalSettingsActivity.EXTRA_FOCUS, req.query["focus"])
+                }
             })
         }.isSuccess
         return json(JSONObject().put("ok", launched))

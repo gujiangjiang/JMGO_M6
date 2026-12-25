@@ -12,7 +12,8 @@
 DLP_CMD_LUMINANCE            = 100   # M6 1.0.53：0 自动、1 低、2 中、3 高、4 用户（仅识别）
 DLP_CMD_CONTRAST             = 101   # 对比度
 DLP_CMD_VIDEO_MODE           = 102   # 图像模式（DLP 侧）
-DLP_CMD_ASPECT_RATIO         = 103   # 画面比例
+DLP_CMD_ASPECT_RATIO         = 103   # 画面比例；M6 1.0.53 只读 1 对应图像页 16:9
+# 同机 service call holatekos_mananger 1 i32 <svc> i32 <cmd>：0/100=0、104=100、105=0（手动）、106=-3、108=0；1/403=0、424=0。adb exec-out screencap -p 核对图像页；未试写。
 DLP_CMD_DIGITAL_ZOOM         = 104   # 数码变焦
 DLP_CMD_TRAPEZOID_AUTO       = 105   # 自动梯形校正
 DLP_CMD_TRAPEZOID_HAND       = 106   # 手动梯形校正

@@ -1,4 +1,12 @@
 {
+  "panel_image":{"zh":"图像设置","en":"Image settings"},
+  "panel_signal":{"zh":"信号源","en":"Input source"},
+  "panel_aspect":{"zh":"宽高比","en":"Aspect ratio"},
+  "panel_zoom":{"zh":"数字变焦","en":"Digital zoom"},
+  "panel_projection":{"zh":"投影模式 · 吊装与背投","en":"Projection · Ceiling and rear"},
+  "panel_auto":{"zh":"自动梯形校正","en":"Auto keystone"},
+  "panel_manual":{"zh":"手动梯形校正","en":"Manual keystone"},
+  "panel_current":{"zh":"当前信号源","en":"Current input"},
   "m6_controls": {"zh":"投影仪设置","en":"Projector settings"},
   "m6_sub": {"zh":"亮度、风扇、声音、自启动、屏保和系统页面","en":"Lamp, fan, audio, startup, screen saver and system pages"},
   "m6_read": {"zh":"适用于 M6 1.0.53，写入后回读档位。自动亮度根据供电和电量调节，自动风扇根据温度调节。手动低档可能影响散热。","en":"M6 1.0.53 only. Modes are read back after changes. Auto brightness follows power and battery level. Auto fan follows temperature. Low fan speed may reduce cooling."},

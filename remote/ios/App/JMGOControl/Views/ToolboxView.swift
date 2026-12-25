@@ -75,6 +75,7 @@ struct AdvancedSettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @State private var statusText = ""
     @State private var assistantReady = false
+    @State private var displayPages = false
     @State private var connecting = false
     @State private var showPinInput = false
 
@@ -88,6 +89,22 @@ struct AdvancedSettingsView: View {
                 statusHeader
                 if assistantReady {
                     Text(L("m6_agent_note")).font(.footnote).foregroundStyle(.secondary)
+                    if displayPages {
+                        VStack(spacing: 8) {
+                            Label(L("panel_image"), systemImage: "rectangle.inset.filled").font(.headline)
+                            page("image&focus=luminance", L("tb_brightness"))
+                            page("image&focus=aspect", L("panel_aspect"))
+                            page("image&focus=digital_zoom", L("panel_zoom"))
+                            page("image&focus=trap_auto", L("panel_auto"))
+                            page("image&focus=trap_hand", L("panel_manual"))
+                            page("image&focus=proj_mode", L("panel_projection"))
+                        }.padding().glassCard()
+                        VStack(spacing: 8) {
+                            Label(L("panel_signal"), systemImage: "tv").font(.headline)
+                            page("signal&focus=input_source", L("panel_current"))
+                            page("signal&focus=boot_source", L("m6_source"))
+                        }.padding().glassCard()
+                    }
                     page("general", L("m6_general"))
                     page("advanced", L("m6_picture"))
                     page("bluetooth", L("sys_bluetooth"))
@@ -157,6 +174,7 @@ struct AdvancedSettingsView: View {
                 }
                 guard info.ok, let j = info.json() else { statusText = L("read_error"); return }
                 guard j["settingsPages"] as? Bool == true else { statusText = L("m6_agent_note"); return }
+                displayPages = j["displayPages"] as? Bool == true
                 assistantReady = true
                 statusText = L("tb_ready")
             }

@@ -43,7 +43,7 @@ int   getState();   int reset();   int setEnable(boolean);
 | **亮度** | 0 | **100** | M6 1.0.53：0 自动、1 低、2 中、3 高、4 用户模式（仅识别）。见下文固件核对。 |
 | 对比度 | 0 | 101 | `DLP_CMD_CONTRAST` |
 | 图像模式 | 0 | 102 | `DLP_CMD_VIDEO_MODE`（或经由 140 的 `video_model`） |
-| 画面比例 | 0 | 103 | 早期枚举推断为 4:3、16:9、16:10；`SettingsPages.kt` 按 16:10、16:9、4:3 对应 0、1、2。实际映射待验证。 |
+| 画面比例 | 0 | 103 | `SettingsPages.kt` 按 16:10、16:9、4:3 对应 0、1、2。M6 1.0.53 实机确认 1 对应 16:9；另两档未切换验证。 |
 | 数码变焦 | 0 | 104 | `DLP_CMD_DIGITAL_ZOOM`（Big 变焦=142） |
 | **自动梯形校正** | 0 | 105 | `DLP_CMD_TRAPEZOID_AUTO`：0/1 |
 | **手动梯形校正** | 0 | 106 | `DLP_CMD_TRAPEZOID_HAND`；范围 `getParametersMin/Max(106)` |

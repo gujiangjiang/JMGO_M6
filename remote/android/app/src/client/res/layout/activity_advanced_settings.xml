@@ -54,10 +54,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:background="@drawable/bg_entry"
             android:orientation="vertical"
             android:visibility="gone"
-            android:padding="14dp" />
+            android:padding="4dp" />
 
         <TextView
             android:id="@+id/tbStatus" android:accessibilityLiveRegion="polite"

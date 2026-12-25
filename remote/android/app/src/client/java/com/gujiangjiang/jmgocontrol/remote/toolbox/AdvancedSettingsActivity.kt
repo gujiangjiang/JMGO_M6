@@ -2,7 +2,6 @@ package com.gujiangjiang.jmgocontrol.remote.toolbox
 
 import android.os.Bundle
 import android.view.View
-import com.google.android.material.button.MaterialButton
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
@@ -32,14 +31,29 @@ class AdvancedSettingsActivity : BaseActivity() {
         b.tbDevice.text = getString(R.string.tb_device_line, session.displayName, session.ip)
         b.tbState.text = getString(R.string.advanced_guide)
         b.connectAssistant.setOnClickListener { refreshInfo() }
-        val pages = mapOf("general" to R.string.m6_general, "advanced" to R.string.m6_picture,
+    }
+
+    private fun showPages(display: Boolean) {
+        b.pages.removeAllViews()
+        val rows = com.gujiangjiang.jmgocontrol.ui.RowBuilder(this, b.pages)
+        fun group(title: Int, icon: Int, entries: Map<String, Int>) {
+            b.pages.addView(android.widget.TextView(this).apply {
+                setText(title); textSize = 17f; setTextColor(getColor(R.color.accent))
+                setPadding(0, (16 * resources.displayMetrics.density).toInt(), 0, 0)
+            })
+            for ((key, label) in entries) rows.addRow(icon, getString(label), null, onClick = { openPage(key) })
+        }
+        if (display) {
+            group(R.string.panel_image, R.drawable.ic_projector, mapOf(
+                "image&focus=luminance" to R.string.tb_brightness, "image&focus=aspect" to R.string.panel_aspect,
+                "image&focus=digital_zoom" to R.string.panel_zoom, "image&focus=trap_auto" to R.string.panel_auto,
+                "image&focus=trap_hand" to R.string.panel_manual, "image&focus=proj_mode" to R.string.panel_projection))
+            group(R.string.panel_signal, R.drawable.ic_cast, mapOf(
+                "signal&focus=input_source" to R.string.panel_current, "signal&focus=boot_source" to R.string.m6_source))
+        }
+        group(R.string.m6_pages, R.drawable.ic_settings, mapOf("general" to R.string.m6_general, "advanced" to R.string.m6_picture,
             "bluetooth" to R.string.sys_bluetooth, "power" to R.string.sys_power,
-            "clean" to R.string.sys_clean, "device" to R.string.sys_about)
-        for ((key, label) in pages) b.pages.addView(MaterialButton(this).apply {
-            isAllCaps = false
-            setText(label)
-            setOnClickListener { openPage(key) }
-        })
+            "clean" to R.string.sys_clean, "device" to R.string.sys_about))
     }
 
     private fun client(): AgentClient = session.client(prefs.agentClientPin)
@@ -84,6 +98,7 @@ class AdvancedSettingsActivity : BaseActivity() {
             }
             onUi(this) {
                 b.tbState.setText(R.string.m6_agent_note)
+                showPages(info.json()?.optBoolean("displayPages") == true)
                 b.connectAssistant.visibility = View.GONE
                 b.pages.visibility = View.VISIBLE
                 status("")

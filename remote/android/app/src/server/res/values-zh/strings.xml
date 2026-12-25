@@ -84,6 +84,7 @@
     <string name="lang_system">跟随系统</string>
     <string name="lang_zh">简体中文</string>
     <string name="m6_failed">设备不支持、操作被拒绝或未能确认结果，请刷新核对。</string>
+    <string name="m6_source">开机默认信号源</string>
     <string name="manager_about">关于管家</string>
     <string name="manager_about_sub">版本、作者与项目主页</string>
     <string name="manager_audio">媒体声音</string>
@@ -104,6 +105,14 @@
     <string name="no_browser">未找到可用的浏览器</string>
     <string name="off">已关闭</string>
     <string name="on">已开启</string>
+    <string name="panel_aspect">宽高比</string>
+    <string name="panel_auto">自动梯形校正</string>
+    <string name="panel_current">当前信号源</string>
+    <string name="panel_image">图像设置</string>
+    <string name="panel_manual">手动梯形校正</string>
+    <string name="panel_projection">投影模式 · 吊装与背投</string>
+    <string name="panel_signal">信号源</string>
+    <string name="panel_zoom">数字变焦</string>
     <string name="platform_settings">打开系统设置</string>
     <string name="push_address">%1$s\n验证码  %2$s</string>
     <string name="push_choose">选择 APK 安装包</string>
@@ -153,6 +162,7 @@
     <string name="sys_wifi_sub">扫描与连接 Wi-Fi</string>
     <string name="system_only">本机未提供坚果系统服务，请在 Android 设置中管理。</string>
     <string name="system_storage">管理存储空间</string>
+    <string name="tb_brightness">光机亮度</string>
     <string name="theme_dark">深色</string>
     <string name="theme_light">浅色</string>
     <string name="up_check">检查更新</string>

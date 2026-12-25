@@ -185,6 +185,14 @@
     <string name="pad_touch">触控板</string>
     <string name="pad_touchpad_hint">滑动切换方向 · 点击确定</string>
     <string name="pad_volume">已连接 · 音量 %1$s</string>
+    <string name="panel_aspect">宽高比</string>
+    <string name="panel_auto">自动梯形校正</string>
+    <string name="panel_current">当前信号源</string>
+    <string name="panel_image">图像设置</string>
+    <string name="panel_manual">手动梯形校正</string>
+    <string name="panel_projection">投影模式 · 吊装与背投</string>
+    <string name="panel_signal">信号源</string>
+    <string name="panel_zoom">数字变焦</string>
     <string name="pin_back">退格</string>
     <string name="pin_count">已输入 %1$d 位，共 6 位</string>
     <string name="quality_hd">高清</string>

@@ -23,7 +23,6 @@ import com.gujiangjiang.jmgocontrol.settings.appsettings.AppSettingsActivity
 import com.gujiangjiang.jmgocontrol.settings.system.SystemSettingsActivity
 import com.gujiangjiang.jmgocontrol.settings.system.clean.CleanSettingsActivity
 import com.gujiangjiang.jmgocontrol.settings.system.device.AboutDeviceActivity
-import com.gujiangjiang.jmgocontrol.settings.system.fan.FanSettingsActivity
 import com.gujiangjiang.jmgocontrol.settings.system.wifi.WifiSettingsActivity
 import com.gujiangjiang.jmgocontrol.ui.Formatters
 
@@ -109,7 +108,7 @@ class MainActivity : BaseActivity() {
     private fun render() {
         val config = resources.configuration
         val tileWidth = (164 * config.fontScale.coerceAtLeast(1f)).toInt()
-        val columns = ((config.screenWidthDp - 32) / tileWidth).coerceIn(1, 5)
+        val columns = ((config.screenWidthDp - 32) / tileWidth).coerceIn(1, 4)
         if ((grid.layoutManager as? GridLayoutManager)?.spanCount == columns) return
         grid.layoutManager = GridLayoutManager(this, columns)
         val items = mutableListOf<Entry>()
@@ -122,6 +121,8 @@ class MainActivity : BaseActivity() {
             }
         }
         if (projector) {
+            tile(R.string.panel_image, R.string.group_geometry, R.drawable.ic_projector, LocalSettingsActivity::class.java, "image")
+            tile(R.string.panel_signal, R.string.m6_source, R.drawable.ic_cast, LocalSettingsActivity::class.java, "signal")
             tile(R.string.entry_general, R.string.entry_general_sub, R.drawable.ic_general, LocalSettingsActivity::class.java, LocalSettingsActivity.PAGE_GENERAL)
             tile(R.string.entry_advanced, R.string.entry_advanced_sub, R.drawable.ic_wrench, LocalSettingsActivity::class.java, LocalSettingsActivity.PAGE_ADVANCED)
         } else {
@@ -131,11 +132,10 @@ class MainActivity : BaseActivity() {
         tile(R.string.sys_wifi, R.string.sys_wifi_sub, R.drawable.ic_wifi, WifiSettingsActivity::class.java)
         tile(R.string.push_title, R.string.push_sub, R.drawable.ic_push, com.gujiangjiang.jmgocontrol.push.PushActivity::class.java)
         tile(R.string.sys_clean, R.string.sys_clean_sub, R.drawable.ic_clean, CleanSettingsActivity::class.java)
-        if (projector) tile(R.string.sys_fan, R.string.sys_fan_sub, R.drawable.ic_fan, FanSettingsActivity::class.java)
-        else tile(R.string.sys_lang, R.string.sys_lang_sub, R.drawable.ic_keyboard,
+        if (!projector) tile(R.string.sys_lang, R.string.sys_lang_sub, R.drawable.ic_keyboard,
             com.gujiangjiang.jmgocontrol.settings.system.language.LanguageSettingsActivity::class.java)
         tile(R.string.entry_system, R.string.manager_system_sub, R.drawable.ic_settings, SystemSettingsActivity::class.java)
-        tile(R.string.sys_about, R.string.sys_about_sub, R.drawable.ic_info, AboutDeviceActivity::class.java)
+        if (!projector) tile(R.string.sys_about, R.string.sys_about_sub, R.drawable.ic_info, AboutDeviceActivity::class.java)
         tile(R.string.entry_app_settings, R.string.manager_settings_sub, R.drawable.ic_agent, AppSettingsActivity::class.java)
         tile(R.string.manager_about, R.string.manager_about_sub, R.drawable.ic_projector_mark, AboutManagerActivity::class.java)
         grid.adapter = EntryAdapter(items) { startActivity(targets.getValue(it.id)) }

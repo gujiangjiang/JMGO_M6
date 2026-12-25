@@ -1,6 +1,10 @@
 {
   "$schema": "JMGO-Control 跨端共享设置项清单（Android SettingsPages ↔ iOS 定义可用参数集）",
   "note": "kind 枚举：SLIDER/LIST/SWITCH/ACTION/INFO/RGB。risky=应用后 15 秒倒计时回退；doubleConfirm=点击前二次确认。isAudio 项走 AudioManager 而非 Holatek 命令码。",
+  "shortcuts": {
+    "image": ["luminance", "aspect", "digital_zoom", "trap_auto", "trap_hand", "proj_mode", "auto_adjust", "contrast", "video_mode"],
+    "signal": ["input_source", "boot_source"]
+  },
   "pages": {
     "general": [
       { "id": "luminance", "title": "光机亮度", "subtitle": "自动模式根据供电和电量调节", "cmd": 100, "kind": "LIST", "options": [["自动", 0], ["低", 1], ["中", 2], ["高", 3]], "risky": true },

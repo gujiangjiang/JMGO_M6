@@ -1,5 +1,7 @@
 # 局域网遥控协议逆向（坚果控 App ↔ 投影仪 Anymote）
 
+自研管家 0.18.0 的 `AgentService.openSettings` 另提供 PIN 鉴权的 `POST /settings/open?page=image&focus=aspect` 或 `page=signal&focus=input_source`，能力标志为 `/info.displayPages`。仅定位 `shared/spec/settings.json` 的 `shortcuts` 对应页面内选项，调整仍使用遥控按键。该接口不开放实验室。
+
 对官方「坚果控」App（`com.jmgo.funcontrol`，versionName `5.0.8.001`）与投影仪预装服务
 `GoogleRemote.apk`（包名 `com.softwinner.tvremoteserver`）之间的局域网遥控协议
 （Google Anymote 精简版）的完整逆向记录，并与 [设置项 API](settings-api.md) 做了交叉验证。

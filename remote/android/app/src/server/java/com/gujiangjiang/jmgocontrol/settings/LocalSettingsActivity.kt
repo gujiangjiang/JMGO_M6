@@ -72,17 +72,31 @@ class LocalSettingsActivity : BaseActivity() {
         api = HolatekApi.create(this)
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
-        if (api == null && (page == PAGE_ADVANCED || page == PAGE_LAB)) {
+        if (api == null && page != PAGE_GENERAL) {
             showUnsupportedDevice(this) { finish() }
             return
         }
         b.title.text = when (page) {
+            "image" -> getString(R.string.panel_image)
+            "signal" -> getString(R.string.panel_signal)
             PAGE_ADVANCED -> getString(R.string.entry_advanced)
             PAGE_LAB -> getString(R.string.entry_lab)
             else -> getString(R.string.entry_general)
         }
         if (api == null && page == PAGE_GENERAL) b.title.setText(R.string.manager_audio)
         build()
+        if (savedInstanceState == null && page in SettingsPages.shortcuts) {
+            val target = intent.getStringExtra(EXTRA_FOCUS)
+            val spec = specs.firstOrNull { it.id == target } ?: return
+            val row = rowMap.getValue(spec.id)
+            row.root.post {
+                if (!isFinishing && !isDestroyed) {
+                    val view = if (spec.kind == Kind.SLIDER) row.slider else row.root
+                    view.requestFocusFromTouch()
+                    if (spec.kind == Kind.LIST) onRowClick(spec)
+                }
+            }
+        }
     }
 
     override fun onResume() {
@@ -102,6 +116,7 @@ class LocalSettingsActivity : BaseActivity() {
 
     private fun build() {
         specs = when (page) {
+            in SettingsPages.shortcuts -> SettingsPages.shortcut(page)
             PAGE_ADVANCED -> SettingsPages.advanced()
             PAGE_LAB -> SettingsPages.lab()
             else -> SettingsPages.general()
@@ -115,7 +130,7 @@ class LocalSettingsActivity : BaseActivity() {
                     com.gujiangjiang.jmgocontrol.settings.spec.Opt(getString(R.string.off), 0),
                     com.gujiangjiang.jmgocontrol.settings.spec.Opt(getString(R.string.on), 1)))
                 HolatekApi.isM6 && spec.id == "auto_adjust" -> spec.copy(title = getString(R.string.auto_geometry))
-                HolatekApi.supportsM6Modes && spec.id == "boot_source" -> spec.copy(
+                HolatekApi.isM6 && spec.id in listOf("input_source", "boot_source") -> spec.copy(
                     options = spec.options.filter { it.value in listOf(0, 4, 5) }.map {
                         if (it.value == 0) it.copy(label = getString(R.string.manager_local)) else it
                     })
@@ -123,6 +138,24 @@ class LocalSettingsActivity : BaseActivity() {
                 HolatekApi.isM6 -> spec.copy(kind = Kind.INFO, options = emptyList(), subtitle = null)
                 else -> spec.copy(kind = Kind.SLIDER, options = emptyList(), subtitle = null, risky = false)
             }
+        }
+        if (page in SettingsPages.shortcuts) {
+            specs.forEach { spec ->
+                if (spec.id == "contrast") b.container.section(R.string.group_picture)
+                if (spec.id == "aspect") b.container.section(R.string.group_geometry)
+                addSetting(spec.copy(title = when (spec.id) {
+                    "aspect" -> getString(R.string.panel_aspect)
+                    "trap_auto" -> getString(R.string.panel_auto)
+                    "trap_hand" -> getString(R.string.panel_manual)
+                    "input_source" -> getString(R.string.panel_current)
+                    "boot_source" -> getString(R.string.m6_source)
+                    "luminance" -> getString(R.string.tb_brightness)
+                    "digital_zoom" -> getString(R.string.panel_zoom)
+                    "proj_mode" -> getString(R.string.panel_projection)
+                    else -> spec.title
+                }))
+            }
+            return
         }
         val groups = specs.groupBy { spec ->
             when (spec.id) {
@@ -194,6 +227,12 @@ class LocalSettingsActivity : BaseActivity() {
             val floor = prefs.brightnessFloor.coerceIn(0, max)
             return floor to max.coerceAtLeast(floor + 1)
         }
+        if (spec.id == "digital_zoom" || spec.id == "trap_hand") {
+            val low = api?.min(spec.cmd)
+            val high = api?.max(spec.cmd)
+            if (low == null || high == null || high.toLong() - low !in 1L..Int.MAX_VALUE.toLong()) return 0 to 0
+            return low to high
+        }
         val mn = api?.min(spec.cmd) ?: spec.min
         var mx = api?.max(spec.cmd) ?: spec.max
         if (mx <= mn) mx = mn + 1
@@ -220,7 +259,7 @@ class LocalSettingsActivity : BaseActivity() {
         if (spec.kind == Kind.SLIDER) {
             val (mn, mx) = sliderRange(spec)
             val actual = readInt(spec)
-            row.slider.isEnabled = actual != null && (!spec.isAudioVolume || !audio.isVolumeFixed)
+            row.slider.isEnabled = actual != null && mx > mn && actual in mn..mx && (!spec.isAudioVolume || !audio.isVolumeFixed)
             val v = actual ?: mn
             row.slider.max = (mx - mn).coerceAtLeast(1)
             val listener = sliderListeners[spec.id]
@@ -494,6 +533,7 @@ class LocalSettingsActivity : BaseActivity() {
     companion object {
         const val EXTRA_PAGE = "page"
         const val PAGE_GENERAL = "general"
+        const val EXTRA_FOCUS = "focusSetting"
         const val PAGE_ADVANCED = "advanced"
         private const val PAGE_LAB = "lab"
 

@@ -84,6 +84,7 @@
     <string name="lang_system">System default</string>
     <string name="lang_zh">简体中文</string>
     <string name="m6_failed">Unsupported, denied or unconfirmed. Refresh to check the result.</string>
+    <string name="m6_source">Startup input</string>
     <string name="manager_about">About the app</string>
     <string name="manager_about_sub">Version, author and project</string>
     <string name="manager_audio">Media audio</string>
@@ -104,6 +105,14 @@
     <string name="no_browser">No browser available</string>
     <string name="off">Off</string>
     <string name="on">On</string>
+    <string name="panel_aspect">Aspect ratio</string>
+    <string name="panel_auto">Auto keystone</string>
+    <string name="panel_current">Current input</string>
+    <string name="panel_image">Image settings</string>
+    <string name="panel_manual">Manual keystone</string>
+    <string name="panel_projection">Projection · Ceiling and rear</string>
+    <string name="panel_signal">Input source</string>
+    <string name="panel_zoom">Digital zoom</string>
     <string name="platform_settings">Open system settings</string>
     <string name="push_address">%1$s\nCode  %2$s</string>
     <string name="push_choose">Choose an APK</string>
@@ -153,6 +162,7 @@
     <string name="sys_wifi_sub">Scan and connect</string>
     <string name="system_only">JMGO services are unavailable. Use Android settings on this device.</string>
     <string name="system_storage">Manage storage</string>
+    <string name="tb_brightness">Lamp brightness</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="up_check">Check for updates</string>

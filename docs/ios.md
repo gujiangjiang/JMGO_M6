@@ -11,7 +11,7 @@
 | 工具箱 | 同一套 ADB 客户端，支持文件传输（`RemoteFilesView` 在更名、删除、复制成功后刷新，复制前检查同名目标）、日志、应用管理、安装 APK、重置安装限制及[部分投影仪设置](settings-inventory.md)；应用管理按包名或已加载的名称筛选，显示名称与图标（投影仪助手 `/apps`，需 server 0.15.0+，助手不可用时仅显示包名） | `ADBTools.swift`、`ToolboxView.swift`、`ProjectorSettingsView.swift`、`AdbAppsView.swift` |
 | 高级设置 | 投影仪安装管家并开启远程助手；HTTP 9399，使用 PIN 鉴权 | `Sources/JmgoRemoteCore/Agent/AgentClient.swift`、`ToolboxView.swift` 中的 `AdvancedSettingsView` |
 
-高级设置读取 `/info` 的 `settingsPages` 标志，受支持时通过 `POST /settings/open` 打开管家页面，返回遥控面板继续操作。亮度和风扇在工具箱内直接调节。可操作范围及真机验证进度见[应用说明](app.md)。仅在可信局域网内使用。
+高级设置读取 `/info` 的 `settingsPages` 标志，受支持时通过 `POST /settings/open` 打开管家页面。iOS 0.5.0 起若管家 0.18.0+ 返回 `displayPages=true`，可定位亮度、宽高比、数字变焦、梯形、投影模式和当前／开机信号源，再返回遥控面板操作。工具箱仍能经授权 ADB 直接调节亮度、风扇和开机信号源。见[应用说明](app.md)。仅在可信局域网内使用。
 
 ## 界面与状态
 
