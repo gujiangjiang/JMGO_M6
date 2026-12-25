@@ -1,0 +1,9 @@
+<resources>
+    <color name="bg">#EEF4F8</color>
+    <color name="accent">#006C72</color>
+    <color name="accent_container">#D2F4F0</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="text_primary">#163047</color>
+    <color name="text_secondary">#486173</color>
+    <color name="divider">#BFDBE3</color>
+</resources>

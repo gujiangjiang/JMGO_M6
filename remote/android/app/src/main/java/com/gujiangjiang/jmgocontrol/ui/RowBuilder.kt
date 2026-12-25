@@ -43,7 +43,7 @@ class RowBuilder(
                 foreground = context.getDrawable(tv.resourceId)
                 setOnClickListener { onClick() }
             }
-            if (!enabled) alpha = 0.45f
+            if (!enabled && onClick != null) alpha = 0.55f
         }
         val texts = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -73,7 +73,7 @@ class RowBuilder(
             texts.addView(TextView(context).apply {
                 text = subtitle
                 setTextColor(context.getColor(R.color.text_secondary))
-                textSize = 13f
+                textSize = 14f
                 setPadding(0, (3 * context.resources.displayMetrics.density).toInt(), 0, 0)
             })
         }
@@ -84,6 +84,12 @@ class RowBuilder(
                 setTextColor(context.getColor(R.color.accent))
                 textSize = 15f
             })
+        }
+        if (enabled && onClick != null && value.isNullOrEmpty()) {
+            row.addView(ImageView(context).apply {
+                setImageResource(R.drawable.ic_chevron)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, pad * 3 / 2, pad * 3 / 2)
         }
         container.addView(row, LinearLayout.LayoutParams(-1, -2).apply {
             if (container.childCount > 0) topMargin = (8 * context.resources.displayMetrics.density).toInt()

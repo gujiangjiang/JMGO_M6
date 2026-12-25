@@ -36,7 +36,6 @@
     <application>
         <activity
             android:name=".home.MainActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="true"
             android:launchMode="singleTop"
             android:theme="@style/Theme.JmgoControl.Splash">

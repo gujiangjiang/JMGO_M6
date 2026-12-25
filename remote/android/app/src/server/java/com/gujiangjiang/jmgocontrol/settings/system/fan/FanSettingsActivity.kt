@@ -24,7 +24,6 @@ class FanSettingsActivity : BaseActivity() {
         setContentView(b.root)
         b.title.text = getString(R.string.sys_fan)
         api = HolatekApi.create(this)
-        render()
     }
 
     override fun onResume() {
@@ -37,6 +36,11 @@ class FanSettingsActivity : BaseActivity() {
         val rows = RowBuilder(this, b.container)
         val current = api?.get(HolatekCmd.SVC_DLP, HolatekCmd.FAN_SPEED)
 
+        if (current == null || current !in 0..3 || (HolatekApi.isM6 && !HolatekApi.supportsM6Modes)) {
+            rows.addRow(R.drawable.ic_fan, getString(R.string.sys_fan), getString(R.string.m6_failed), current?.toString())
+            return
+        }
+        rows.addRow(R.drawable.ic_info_settings, getString(R.string.manager_fan_note), null)
         val levels = listOf(
             0 to getString(R.string.fan_auto),
             1 to getString(R.string.fan_level, 1),
@@ -50,6 +54,7 @@ class FanSettingsActivity : BaseActivity() {
                     api?.get(HolatekCmd.SVC_DLP, HolatekCmd.FAN_SPEED) == v
                 Toast.makeText(this, if (ok) label else getString(R.string.m6_failed), Toast.LENGTH_SHORT).show()
                 render()
+                b.container.getChildAt(v + 1)?.requestFocus()
                 Unit
             })
         }

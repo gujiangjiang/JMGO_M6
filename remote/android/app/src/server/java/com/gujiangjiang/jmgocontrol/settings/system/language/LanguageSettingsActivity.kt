@@ -6,7 +6,7 @@ import com.gujiangjiang.jmgocontrol.settings.system.*
 import android.view.inputmethod.InputMethodInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivitySettingsSimpleBinding
@@ -54,7 +54,7 @@ class LanguageSettingsActivity : BaseActivity() {
             "en" to "US"
         )
         val labels = arrayOf("简体中文", "繁體中文", "English")
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.lang_set)
             .setItems(labels) { _, which ->
                 val (l, c) = pairs[which]
@@ -75,7 +75,7 @@ class LanguageSettingsActivity : BaseActivity() {
             return
         }
         val labels = imes.map { it.loadLabel(packageManager).toString() }.toTypedArray()
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.ime_set)
             .setItems(labels) { _, which ->
                 val pkg = imes[which].packageName

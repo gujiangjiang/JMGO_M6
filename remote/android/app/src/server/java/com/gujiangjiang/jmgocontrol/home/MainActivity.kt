@@ -1,6 +1,10 @@
 package com.gujiangjiang.jmgocontrol.home
 
 import android.content.Intent
+import android.graphics.Color
+import android.os.Build
+import com.gujiangjiang.jmgocontrol.holatek.HolatekApi
+import com.gujiangjiang.jmgocontrol.settings.system.bluetooth.BluetoothSettingsActivity
 import android.os.Bundle
 import android.os.Environment
 import android.view.KeyEvent
@@ -28,6 +32,8 @@ class MainActivity : BaseActivity() {
     private val prefs by lazy { AppPrefs(this) }
     private val tracker = LabUnlockTracker()
     private val grid by lazy { RecyclerView(this) }
+    private val projector by lazy { HolatekApi.create(this) != null }
+    private val agent by lazy { TextView(this) }
     private val summary by lazy { TextView(this) }
     private val meter by lazy { ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal) }
     private var labVisible: Boolean? = null
@@ -35,28 +41,42 @@ class MainActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        val gap = (resources.displayMetrics.density * 10).toInt()
+        val gap = (resources.displayMetrics.density * 8).toInt()
         val dashboard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.bg))
-            setPadding(3 * gap, 2 * gap, 3 * gap, gap)
+            setPadding(2 * gap, gap, 2 * gap, 0)
         }
-        dashboard.addView(TextView(this).apply {
-            text = getString(R.string.app_name) + "   /   " + android.os.Build.MODEL
-            textSize = 24f
-            setTextColor(getColor(R.color.text_primary))
-        })
-        summary.textSize = 16f
-        summary.setTextColor(getColor(R.color.teal))
-        summary.setPadding(0, gap, 0, gap)
-        dashboard.addView(summary)
-        dashboard.addView(meter, -1, gap)
-        grid.setPadding(0, gap * 2, 0, gap)
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_manager_header)
+            setPadding(2 * gap, gap, 2 * gap, gap)
+        }
+        val top = LinearLayout(this).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
+        top.addView(TextView(this).apply {
+            text = getString(R.string.app_name)
+            textSize = 22f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        agent.textSize = 14f
+        agent.maxWidth = resources.displayMetrics.widthPixels / 3
+        top.addView(agent)
+        header.addView(top)
+        summary.textSize = 14f
+        summary.setTextColor(Color.WHITE)
+        summary.setPadding(0, gap / 2, 0, gap / 2)
+        header.addView(summary)
+        meter.progressTintList = android.content.res.ColorStateList.valueOf(0xff70ecdc.toInt())
+        meter.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x40ffffff)
+        header.addView(meter, -1, gap)
+        dashboard.addView(header, LinearLayout.LayoutParams(-1, -2).apply { setMargins(gap / 2, gap, gap / 2, 0) })
+        grid.setPadding(0, gap, 0, 2 * gap)
         grid.clipToPadding = false
         dashboard.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(dashboard)
         if (prefs.agentEnabled) AgentService.start(this)
-        if (checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+        if (Build.VERSION.SDK_INT < 30 && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE,
                 android.Manifest.permission.WRITE_EXTERNAL_STORAGE), 1001)
         }
@@ -67,24 +87,25 @@ class MainActivity : BaseActivity() {
         val disk = Environment.getDataDirectory()
         val total = disk.totalSpace.coerceAtLeast(1L)
         val free = disk.usableSpace
-        meter.progress = ((total - free) * 100 / total).toInt()
-        summary.text = getString(R.string.about_storage) + "  ${Formatters.size(free)} / ${Formatters.size(total)}     ·     " +
-            getString(R.string.as_agent) + "  " + getString(if (prefs.agentEnabled) R.string.on else R.string.off)
+        meter.progress = (free * 100 / total).toInt()
+        summary.text = Build.MODEL + "   ·   " + getString(R.string.manager_avail, Formatters.size(free), Formatters.size(total))
+        agent.text = getString(R.string.as_agent) + "  " + getString(if (prefs.agentEnabled) R.string.on else R.string.off)
+        agent.setTextColor(if (prefs.agentEnabled) 0xff83fbe0.toInt() else Color.WHITE)
         render()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (!prefs.labUnlocked && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && tracker.onKey(event.keyCode)) {
+        if (projector && !prefs.labUnlocked && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && tracker.onKey(event.keyCode)) {
             prefs.labUnlocked = true
             render()
-            grid.scrollToPosition(8)
+            grid.scrollToPosition((grid.adapter?.itemCount ?: 1) - 1)
             return true
         }
         return super.dispatchKeyEvent(event)
     }
 
     private fun render() {
-        val columns = (resources.configuration.screenWidthDp / 290).coerceIn(1, 4)
+        val columns = (resources.configuration.screenWidthDp / if (resources.configuration.fontScale > 1.2f) 230 else 175).coerceIn(1, 4)
         if (labVisible == prefs.labUnlocked && (grid.layoutManager as? GridLayoutManager)?.spanCount == columns) return
         labVisible = prefs.labUnlocked
         grid.layoutManager = GridLayoutManager(this, columns)
@@ -97,15 +118,20 @@ class MainActivity : BaseActivity() {
                 if (page != null) putExtra(LocalSettingsActivity.EXTRA_PAGE, page)
             }
         }
-        tile(R.string.entry_general, R.string.entry_general_sub, R.drawable.ic_general, LocalSettingsActivity::class.java, LocalSettingsActivity.PAGE_GENERAL)
-        tile(R.string.entry_advanced, R.string.entry_advanced_sub, R.drawable.ic_wrench, LocalSettingsActivity::class.java, LocalSettingsActivity.PAGE_ADVANCED)
-        tile(R.string.sys_clean, R.string.sys_clean_sub, R.drawable.ic_clean, CleanSettingsActivity::class.java)
+        if (projector) {
+            tile(R.string.entry_general, R.string.entry_general_sub, R.drawable.ic_general, LocalSettingsActivity::class.java, LocalSettingsActivity.PAGE_GENERAL)
+            tile(R.string.entry_advanced, R.string.entry_advanced_sub, R.drawable.ic_wrench, LocalSettingsActivity::class.java, LocalSettingsActivity.PAGE_ADVANCED)
+        } else {
+            tile(R.string.manager_audio, R.string.manager_audio_sub, R.drawable.ic_speaker, LocalSettingsActivity::class.java)
+            tile(R.string.sys_bluetooth, R.string.sys_bluetooth_sub, R.drawable.ic_bluetooth, BluetoothSettingsActivity::class.java)
+        }
         tile(R.string.sys_wifi, R.string.sys_wifi_sub, R.drawable.ic_wifi, WifiSettingsActivity::class.java)
-        tile(R.string.sys_fan, R.string.sys_fan_sub, R.drawable.ic_fan, FanSettingsActivity::class.java)
-        tile(R.string.entry_system, R.string.entry_system_sub, R.drawable.ic_settings, SystemSettingsActivity::class.java)
+        tile(R.string.sys_clean, R.string.sys_clean_sub, R.drawable.ic_clean, CleanSettingsActivity::class.java)
+        if (projector) tile(R.string.sys_fan, R.string.sys_fan_sub, R.drawable.ic_fan, FanSettingsActivity::class.java)
+        tile(R.string.entry_system, R.string.manager_system_sub, R.drawable.ic_settings, SystemSettingsActivity::class.java)
         tile(R.string.sys_about, R.string.sys_about_sub, R.drawable.ic_info, AboutDeviceActivity::class.java)
-        tile(R.string.entry_app_settings, R.string.as_agent, R.drawable.ic_agent, AppSettingsActivity::class.java)
-        if (prefs.labUnlocked) tile(R.string.entry_lab, R.string.entry_lab_sub_unlocked, R.drawable.ic_lab, LocalSettingsActivity::class.java, LocalSettingsActivity.PAGE_LAB)
+        tile(R.string.entry_app_settings, R.string.manager_settings_sub, R.drawable.ic_agent, AppSettingsActivity::class.java)
+        if (projector && prefs.labUnlocked) tile(R.string.entry_lab, R.string.entry_lab_sub_unlocked, R.drawable.ic_lab, LocalSettingsActivity::class.java, LocalSettingsActivity.PAGE_LAB)
         grid.adapter = EntryAdapter(items) { startActivity(targets.getValue(it.id)) }
         grid.post { grid.getChildAt(0)?.requestFocus() }
     }

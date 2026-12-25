@@ -6,7 +6,7 @@ import android.os.Bundle
 import android.provider.Settings
 import com.gujiangjiang.jmgocontrol.settings.system.*
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivitySettingsSimpleBinding
@@ -85,7 +85,7 @@ class UpdateSettingsActivity : BaseActivity() {
     }
 
     private fun confirmRestore() {
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.up_restore)
             .setMessage(R.string.up_restore_msg)
             .setPositiveButton(R.string.dialog_ok) { _, _ -> doRestore() }

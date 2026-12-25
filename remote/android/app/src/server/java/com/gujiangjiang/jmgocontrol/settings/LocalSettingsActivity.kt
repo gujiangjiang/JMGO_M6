@@ -14,7 +14,7 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
@@ -61,7 +61,8 @@ class LocalSettingsActivity : BaseActivity() {
             PAGE_LAB -> getString(R.string.entry_lab)
             else -> getString(R.string.entry_general)
         }
-        if (api == null) {
+        if (api == null && page == PAGE_GENERAL) b.title.setText(R.string.manager_audio)
+        if (api == null && page != PAGE_GENERAL) {
             b.banner.visibility = View.VISIBLE
             b.banner.text = getString(R.string.holatek_unavailable)
         } else {
@@ -80,6 +81,9 @@ class LocalSettingsActivity : BaseActivity() {
             PAGE_ADVANCED -> SettingsPages.advanced()
             PAGE_LAB -> SettingsPages.lab()
             else -> SettingsPages.general()
+        }.filter { spec ->
+            (api != null || spec.isAudioVolume || spec.isAudioMute) &&
+                !(HolatekApi.isM6 && spec.id == "focus_auto")
         }.map { spec ->
             when {
                 spec.id != "luminance" || HolatekApi.supportsM6Modes -> spec
@@ -241,7 +245,7 @@ class LocalSettingsActivity : BaseActivity() {
         var confirmed = false
         var remain = REVERT_SECONDS
 
-        val dialog = AlertDialog.Builder(this)
+        val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.cd_title, spec.title))
             .setMessage(getString(R.string.cd_msg, remain))
             .setCancelable(false)
@@ -297,7 +301,7 @@ class LocalSettingsActivity : BaseActivity() {
             block()
             return
         }
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.lab_warn_title)
             .setMessage(getString(R.string.lab_warn_msg, spec.title))
             .setPositiveButton(R.string.dialog_ok) { _, _ -> block() }
@@ -309,7 +313,7 @@ class LocalSettingsActivity : BaseActivity() {
         val labels = spec.options.map { it.label }.toTypedArray()
         val cur = readInt(spec)
         val checked = spec.options.indexOfFirst { it.value == cur }
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(spec.title)
             .setSingleChoiceItems(labels, checked) { d, which ->
                 d.dismiss()
@@ -353,7 +357,7 @@ class LocalSettingsActivity : BaseActivity() {
         val etG = rgbField(box, "G (0-$maxG)", cur.getOrElse(1) { 0 })
         val etB = rgbField(box, "B (0-$maxB)", cur.getOrElse(2) { 0 })
 
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(spec.title)
             .setView(box)
             .setPositiveButton(R.string.dialog_ok) { _, _ ->

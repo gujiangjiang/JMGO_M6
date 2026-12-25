@@ -6,7 +6,7 @@ import android.view.KeyEvent
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.gujiangjiang.jmgocontrol.BuildConfig
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.agent.AgentService
@@ -22,6 +22,7 @@ class AppSettingsActivity : BaseActivity() {
 
     private lateinit var b: ActivityAppSettingsBinding
     private lateinit var prefs: AppPrefs
+    private val projector by lazy { com.gujiangjiang.jmgocontrol.holatek.HolatekApi.create(this) != null }
     private val labTracker = LabUnlockTracker()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,7 +31,8 @@ class AppSettingsActivity : BaseActivity() {
         setContentView(b.root)
         prefs = AppPrefs(this)
 
-        if (com.gujiangjiang.jmgocontrol.holatek.HolatekApi.isM6) b.rowBriFloor.visibility = android.view.View.GONE
+        if (!projector) b.rowLab.visibility = android.view.View.GONE
+        if (!projector || com.gujiangjiang.jmgocontrol.holatek.HolatekApi.isM6) b.rowBriFloor.visibility = android.view.View.GONE
         else b.rowBriFloor.setOnClickListener { editBrightnessFloor() }
         b.rowLab.setOnClickListener { onLabRowClick() }
         b.rowAgent.setOnClickListener {
@@ -54,7 +56,7 @@ class AppSettingsActivity : BaseActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && !prefs.labUnlocked) {
+        if (projector && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && !prefs.labUnlocked) {
             if (labTracker.onKey(event.keyCode)) {
                 unlockLab()
                 return true
@@ -92,7 +94,7 @@ class AppSettingsActivity : BaseActivity() {
             setPadding(pad, pad / 2, pad, 0)
             addView(et)
         }
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.bri_floor_title)
             .setView(wrap)
             .setPositiveButton(R.string.dialog_ok) { _, _ ->
@@ -106,7 +108,7 @@ class AppSettingsActivity : BaseActivity() {
 
     private fun onLabRowClick() {
         if (prefs.labUnlocked) {
-            AlertDialog.Builder(this)
+            MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.as_relock_title)
                 .setMessage(R.string.as_relock_msg)
                 .setPositiveButton(R.string.dialog_ok) { _, _ ->
@@ -127,7 +129,7 @@ class AppSettingsActivity : BaseActivity() {
     }
 
     private fun showPinDialog() {
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.agent_pin_title)
             .setMessage(getString(R.string.agent_pin_msg, prefs.agentPin))
             .setPositiveButton(R.string.agent_regen) { _, _ ->

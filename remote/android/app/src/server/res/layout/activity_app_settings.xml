@@ -14,6 +14,8 @@
         android:paddingEnd="12dp"
         android:paddingBottom="28dp">
 
+        <TextView style="@style/PageTitle" android:text="@string/entry_app_settings" />
+
         <TextView
             style="@style/SectionLabel"
             android:text="@string/as_general_section" />
@@ -30,6 +32,7 @@
 
         <LinearLayout
             android:id="@+id/rowLang"
+            android:layout_marginTop="8dp"
             style="@style/SettingRow">
 
             <ImageView

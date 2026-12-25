@@ -1,6 +1,8 @@
 package com.gujiangjiang.jmgocontrol.settings.system
 
 import android.content.Intent
+import com.gujiangjiang.jmgocontrol.holatek.HolatekApi
+import com.gujiangjiang.jmgocontrol.settings.section
 import android.os.Bundle
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
@@ -34,13 +36,17 @@ class SystemSettingsActivity : BaseActivity() {
 
         rows = RowBuilder(this, b.container)
 
+        val vendor = hasSettingService()
+        b.container.section(R.string.manager_connect)
         addEntry("wifi", R.drawable.ic_wifi_settings, R.string.sys_wifi, R.string.sys_wifi_sub)
         addEntry("bluetooth", R.drawable.ic_bluetooth, R.string.sys_bluetooth, R.string.sys_bluetooth_sub)
-        addEntry("update", R.drawable.ic_sync, R.string.sys_update, R.string.sys_update_sub)
+        b.container.section(R.string.manager_device)
+        addEntry("lang", R.drawable.ic_keyboard, R.string.sys_lang, R.string.sys_lang_sub)
+        addEntry("power", R.drawable.ic_power_settings, R.string.sys_power, if (vendor) R.string.sys_power_sub else R.string.manager_power)
+        if (HolatekApi.create(this) != null) addEntry("fan", R.drawable.ic_fan, R.string.sys_fan, R.string.sys_fan_sub)
+        b.container.section(R.string.manager_care)
         addEntry("clean", R.drawable.ic_clean, R.string.sys_clean, R.string.sys_clean_sub)
-        addEntry("fan", R.drawable.ic_fan, R.string.sys_fan, R.string.sys_fan_sub)
-        addEntry("lang", R.drawable.ic_speaker, R.string.sys_lang, R.string.sys_lang_sub)
-        addEntry("power", R.drawable.ic_power_settings, R.string.sys_power, R.string.sys_power_sub)
+        addEntry("update", R.drawable.ic_sync, R.string.sys_update, if (vendor) R.string.sys_update_sub else R.string.manager_upgrade)
         addEntry("about", R.drawable.ic_info_settings, R.string.sys_about, R.string.sys_about_sub)
     }
 

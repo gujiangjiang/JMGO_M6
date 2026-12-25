@@ -26,7 +26,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/text_primary"
-            android:textSize="15sp" />
+            android:textSize="17sp" />
 
         <TextView
             android:id="@+id/subtitle"
@@ -34,7 +34,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:textColor="@color/text_secondary"
-            android:textSize="11sp" />
+            android:textSize="14sp" />
 
         <SeekBar
             android:id="@+id/slider"
@@ -43,6 +43,7 @@
             android:layout_marginTop="6dp"
             android:maxHeight="4dp"
             android:minHeight="4dp"
+            android:paddingTop="10dp" android:paddingBottom="10dp"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -52,7 +53,8 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="10dp"
         android:minWidth="40dp"
+        android:maxWidth="128dp"
         android:gravity="end"
         android:textColor="@color/accent"
-        android:textSize="15sp" />
+        android:textSize="17sp" />
 </LinearLayout>

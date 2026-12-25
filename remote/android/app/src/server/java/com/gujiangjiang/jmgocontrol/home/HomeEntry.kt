@@ -18,6 +18,8 @@ class EntryAdapter(
     private val onClick: (Entry) -> Unit
 ) : RecyclerView.Adapter<EntryAdapter.VH>() {
 
+    private val palette = intArrayOf(0xff087c7d.toInt(), 0xff475bb4.toInt(), 0xffa64c30.toInt(), 0xff2568a0.toInt())
+
     class VH(val b: ItemEntryBinding) : RecyclerView.ViewHolder(b.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -29,7 +31,13 @@ class EntryAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val e = items[position]
-        holder.b.icon.setImageResource(e.iconRes)
+        val icon = holder.b.icon
+        icon.setImageResource(e.iconRes)
+        icon.setColorFilter(android.graphics.Color.WHITE)
+        icon.background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = 13 * icon.resources.displayMetrics.density
+            setColor(palette[position % palette.size])
+        }
         holder.b.title.text = e.title
         if (e.subtitle.isNullOrEmpty()) {
             holder.b.subtitle.visibility = View.GONE
