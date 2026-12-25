@@ -1,4 +1,5 @@
 {
+  "lab_remaining": {"zh":"再点击 %1$d 次进入高级设置","en":"Taps left to open advanced settings: %1$d"},
   "push_choose": {"zh":"选择 APK 安装包","en":"Choose an APK"},
   "push_replace": {"zh":"更换文件","en":"Change file"},
   "wifi_nearby": {"zh":"附近网络","en":"Nearby networks"},

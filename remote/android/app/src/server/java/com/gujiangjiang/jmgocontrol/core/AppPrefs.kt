@@ -8,12 +8,6 @@ class AppPrefs(context: Context) {
     private val sp: SharedPreferences =
         context.getSharedPreferences("jmgo_control", Context.MODE_PRIVATE)
 
-    var labUnlocked: Boolean
-        get() = sp.getBoolean(KEY_LAB, false)
-        set(v) {
-            sp.edit().putBoolean(KEY_LAB, v).apply()
-        }
-
     var brightnessFloor: Int
         get() = sp.getInt(KEY_BRI_FLOOR, DEFAULT_BRI_FLOOR)
         set(v) {
@@ -56,7 +50,6 @@ class AppPrefs(context: Context) {
         const val LANG_ZH = "zh"
         const val LANG_EN = "en"
 
-        private const val KEY_LAB = "lab_unlocked"
         private const val KEY_BRI_FLOOR = "brightness_floor"
         private const val KEY_AGENT = "agent_enabled"
         private const val KEY_AGENT_PIN = "agent_pin"

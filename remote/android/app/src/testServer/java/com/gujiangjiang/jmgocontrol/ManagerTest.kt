@@ -29,10 +29,38 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [24, 34])
 class ManagerTest {
+    @Test fun aboutOpensLabOnlyAfterEightConsecutiveClicks() {
+        val controller = Robolectric.buildActivity(AboutManagerActivity::class.java).setup()
+        val page = controller.get()
+        val button = page.findViewById<View>(R.id.detail)
+        assertTrue(button.isFocusable && button.isClickable)
+        repeat(3) { button.performClick() }
+        shadowOf(Looper.getMainLooper()).idleFor(2100, java.util.concurrent.TimeUnit.MILLISECONDS)
+        repeat(3) { button.performClick() }
+        controller.pause().resume()
+        repeat(3) { button.performClick() }
+        assertEquals(0, ShadowToast.shownToastCount())
+        for (remaining in 4 downTo 1) {
+            button.performClick()
+            assertEquals(page.getString(R.string.lab_remaining, remaining), ShadowToast.getTextOfLatestToast())
+        }
+        assertNull(shadowOf(page).nextStartedActivity)
+        button.performClick()
+        val intent = requireNotNull(shadowOf(page).nextStartedActivity)
+        assertEquals(LocalSettingsActivity::class.java.name, intent.component?.className)
+        assertEquals("lab", intent.getStringExtra(LocalSettingsActivity.EXTRA_PAGE))
+        val lab = Robolectric.buildActivity(LocalSettingsActivity::class.java, intent).setup()
+        val labels = lab.get().window.decorView.labels()
+        assertTrue(page.getString(R.string.holatek_unavailable) in labels)
+        lab.pause().stop().destroy()
+        controller.pause().stop().destroy()
+    }
+
     @Test fun mediaVolumeFollowsSystemWhileResumed() {
         val controller = Robolectric.buildActivity(LocalSettingsActivity::class.java).setup()
         val page = controller.get()
@@ -110,7 +138,7 @@ class ManagerTest {
         checkPage(WifiSettingsActivity::class.java, R.string.wifi_scan)
         checkPage(LocalSettingsActivity::class.java, R.string.manager_audio)
         checkPage(SystemSettingsActivity::class.java, R.string.sys_update, R.string.sys_fan)
-        checkPage(AppSettingsActivity::class.java, R.string.as_agent, R.string.as_lab)
+        checkPage(AppSettingsActivity::class.java, R.string.as_agent, R.string.entry_lab)
         checkPage(MainActivity::class.java, R.string.app_name, R.string.sys_fan)
     }
 }

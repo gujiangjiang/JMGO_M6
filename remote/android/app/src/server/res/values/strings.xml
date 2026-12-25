@@ -29,15 +29,9 @@
     <string name="as_bri_floor_sub">Prevents setting brightness to 0 (lamp off). Range 0–50</string>
     <string name="as_footnote">This app is signed with the AOSP test key (same as the official ROM platform certificate) for self-built device extensions.</string>
     <string name="as_general_section">General</string>
-    <string name="as_lab">Lab unlock status</string>
-    <string name="as_lab_locked">Locked</string>
-    <string name="as_lab_sub">Unlock sequence: Up Up Down Down Left Right Left Right OK; or tap this row 7 times quickly</string>
-    <string name="as_lab_unlocked">Unlocked</string>
     <string name="as_lang">Language</string>
     <string name="as_lang_sub">Interface language, follows the system by default</string>
     <string name="as_local_section">Projector management</string>
-    <string name="as_relock_msg">The Lab settings entry will be hidden until the unlock sequence is entered again.</string>
-    <string name="as_relock_title">Re-lock lab settings</string>
     <string name="as_repo">Project homepage</string>
     <string name="auto_geometry">Auto correction</string>
     <string name="bri_floor_title">Minimum brightness floor</string>
@@ -67,7 +61,6 @@
     <string name="entry_general">Picture and sound</string>
     <string name="entry_general_sub">Picture, audio and input</string>
     <string name="entry_lab">Lab settings</string>
-    <string name="entry_lab_sub_unlocked">Caution: factory-level parameters, each action needs double confirmation</string>
     <string name="entry_system">System settings</string>
     <string name="fan_auto">Auto</string>
     <string name="fan_level">Level %1$d</string>
@@ -82,8 +75,7 @@
     <string name="group_status">Device status · Read only</string>
     <string name="holatek_unavailable">JMGO services unavailable. Install the server app on a compatible projector.</string>
     <string name="ime_set">Default input method</string>
-    <string name="lab_locked_toast">Lab settings are locked</string>
-    <string name="lab_unlocked_toast">Lab settings unlocked</string>
+    <string name="lab_remaining">Taps left to open advanced settings: %1$d</string>
     <string name="lab_warn_msg">\"%1$s\" is a lab/factory-level setting and may affect device stability. Continue?</string>
     <string name="lab_warn_title">High-risk action</string>
     <string name="lang_en">English</string>

@@ -7,7 +7,6 @@ import com.gujiangjiang.jmgocontrol.holatek.HolatekApi
 import com.gujiangjiang.jmgocontrol.settings.system.bluetooth.BluetoothSettingsActivity
 import android.os.Bundle
 import android.os.Environment
-import android.view.KeyEvent
 import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.ProgressBar
@@ -19,7 +18,6 @@ import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.agent.AgentService
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
-import com.gujiangjiang.jmgocontrol.core.LabUnlockTracker
 import com.gujiangjiang.jmgocontrol.settings.LocalSettingsActivity
 import com.gujiangjiang.jmgocontrol.settings.appsettings.AppSettingsActivity
 import com.gujiangjiang.jmgocontrol.settings.system.SystemSettingsActivity
@@ -31,13 +29,11 @@ import com.gujiangjiang.jmgocontrol.ui.Formatters
 
 class MainActivity : BaseActivity() {
     private val prefs by lazy { AppPrefs(this) }
-    private val tracker = LabUnlockTracker()
     private val grid by lazy { RecyclerView(this) }
     private val projector by lazy { HolatekApi.create(this) != null }
     private val agent by lazy { TextView(this) }
     private val summary by lazy { TextView(this) }
     private val meter by lazy { ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal) }
-    private var labVisible: Boolean? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -110,22 +106,11 @@ class MainActivity : BaseActivity() {
         render()
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (projector && !prefs.labUnlocked && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && tracker.onKey(event.keyCode)) {
-            prefs.labUnlocked = true
-            render()
-            grid.scrollToPosition((grid.adapter?.itemCount ?: 1) - 1)
-            return true
-        }
-        return super.dispatchKeyEvent(event)
-    }
-
     private fun render() {
         val config = resources.configuration
         val tileWidth = (164 * config.fontScale.coerceAtLeast(1f)).toInt()
         val columns = ((config.screenWidthDp - 32) / tileWidth).coerceIn(1, 5)
-        if (labVisible == prefs.labUnlocked && (grid.layoutManager as? GridLayoutManager)?.spanCount == columns) return
-        labVisible = prefs.labUnlocked
+        if ((grid.layoutManager as? GridLayoutManager)?.spanCount == columns) return
         grid.layoutManager = GridLayoutManager(this, columns)
         val items = mutableListOf<Entry>()
         val targets = mutableMapOf<String, Intent>()
@@ -153,7 +138,6 @@ class MainActivity : BaseActivity() {
         tile(R.string.sys_about, R.string.sys_about_sub, R.drawable.ic_info, AboutDeviceActivity::class.java)
         tile(R.string.entry_app_settings, R.string.manager_settings_sub, R.drawable.ic_agent, AppSettingsActivity::class.java)
         tile(R.string.manager_about, R.string.manager_about_sub, R.drawable.ic_projector_mark, AboutManagerActivity::class.java)
-        if (projector && prefs.labUnlocked) tile(R.string.entry_lab, R.string.entry_lab_sub_unlocked, R.drawable.ic_lab, LocalSettingsActivity::class.java, LocalSettingsActivity.PAGE_LAB)
         grid.adapter = EntryAdapter(items) { startActivity(targets.getValue(it.id)) }
         grid.post { grid.getChildAt(0)?.requestFocus() }
     }

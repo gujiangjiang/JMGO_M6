@@ -72,12 +72,6 @@ class LocalSettingsActivity : BaseActivity() {
         api = HolatekApi.create(this)
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
-        if (page == PAGE_LAB && !prefs.labUnlocked) {
-            Toast.makeText(this, R.string.lab_locked_toast, Toast.LENGTH_SHORT).show()
-            finish()
-            return
-        }
-
         b.title.text = when (page) {
             PAGE_ADVANCED -> getString(R.string.entry_advanced)
             PAGE_LAB -> getString(R.string.entry_lab)
@@ -503,7 +497,10 @@ class LocalSettingsActivity : BaseActivity() {
         const val EXTRA_PAGE = "page"
         const val PAGE_GENERAL = "general"
         const val PAGE_ADVANCED = "advanced"
-        const val PAGE_LAB = "lab"
+        private const val PAGE_LAB = "lab"
+
+        internal fun labIntent(context: Context) = Intent(context, LocalSettingsActivity::class.java)
+            .putExtra(EXTRA_PAGE, PAGE_LAB)
         private const val REVERT_SECONDS = 15
     }
 }

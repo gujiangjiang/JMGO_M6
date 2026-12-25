@@ -3,7 +3,6 @@ package com.gujiangjiang.jmgocontrol.settings.appsettings
 import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
-import android.view.KeyEvent
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -13,7 +12,6 @@ import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.agent.AgentService
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
-import com.gujiangjiang.jmgocontrol.core.LabUnlockTracker
 import com.gujiangjiang.jmgocontrol.databinding.ActivityAppSettingsBinding
 import com.gujiangjiang.jmgocontrol.home.AboutManagerActivity
 import com.gujiangjiang.jmgocontrol.ui.About
@@ -25,7 +23,6 @@ class AppSettingsActivity : BaseActivity() {
     private lateinit var b: ActivityAppSettingsBinding
     private lateinit var prefs: AppPrefs
     private val projector by lazy { com.gujiangjiang.jmgocontrol.holatek.HolatekApi.create(this) != null }
-    private val labTracker = LabUnlockTracker()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,10 +30,8 @@ class AppSettingsActivity : BaseActivity() {
         setContentView(b.root)
         prefs = AppPrefs(this)
 
-        if (!projector) b.rowLab.visibility = android.view.View.GONE
         if (!projector || com.gujiangjiang.jmgocontrol.holatek.HolatekApi.isM6) b.rowBriFloor.visibility = android.view.View.GONE
         else b.rowBriFloor.setOnClickListener { editBrightnessFloor() }
-        b.rowLab.setOnClickListener { onLabRowClick() }
         b.rowAgent.setOnClickListener {
             prefs.agentEnabled = !prefs.agentEnabled
             if (prefs.agentEnabled) {
@@ -57,20 +52,8 @@ class AppSettingsActivity : BaseActivity() {
         render()
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (projector && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && !prefs.labUnlocked) {
-            if (labTracker.onKey(event.keyCode)) {
-                unlockLab()
-                return true
-            }
-        }
-        return super.dispatchKeyEvent(event)
-    }
-
     private fun render() {
         b.briFloorValue.text = prefs.brightnessFloor.toString()
-        b.labValue.text =
-            getString(if (prefs.labUnlocked) R.string.as_lab_unlocked else R.string.as_lab_locked)
         b.agentValue.text = getString(if (prefs.agentEnabled) R.string.on else R.string.off)
         b.agentSub.text = if (prefs.agentEnabled) {
             getString(R.string.agent_sub_on, prefs.agentPin)
@@ -106,28 +89,6 @@ class AppSettingsActivity : BaseActivity() {
             }
             .setNegativeButton(R.string.dialog_cancel, null)
             .show()
-    }
-
-    private fun onLabRowClick() {
-        if (prefs.labUnlocked) {
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.as_relock_title)
-                .setMessage(R.string.as_relock_msg)
-                .setPositiveButton(R.string.dialog_ok) { _, _ ->
-                    prefs.labUnlocked = false
-                    render()
-                }
-                .setNegativeButton(R.string.dialog_cancel, null)
-                .show()
-            return
-        }
-        if (labTracker.onTap()) unlockLab()
-    }
-
-    private fun unlockLab() {
-        prefs.labUnlocked = true
-        render()
-        Toast.makeText(this, R.string.lab_unlocked_toast, Toast.LENGTH_SHORT).show()
     }
 
     private fun showPinDialog() {

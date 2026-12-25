@@ -94,36 +94,6 @@
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/rowLab"
-            style="@style/SettingRow"
-            android:layout_marginTop="8dp">
-
-            <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_lab" />
-
-            <LinearLayout style="@style/SettingRowTexts">
-
-                <TextView
-                    style="@style/SettingRowTitle"
-                    android:text="@string/as_lab" />
-
-                <TextView
-                    style="@style/SettingRowSub"
-                    android:text="@string/as_lab_sub" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/labValue"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="@color/teal"
-                android:textSize="15sp" />
-        </LinearLayout>
-
-        <LinearLayout
             android:id="@+id/rowAgent"
             style="@style/SettingRow"
             android:layout_marginTop="8dp">

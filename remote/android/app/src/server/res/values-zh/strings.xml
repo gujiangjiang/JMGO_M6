@@ -29,15 +29,9 @@
     <string name="as_bri_floor_sub">防止把亮度调到 0 导致光机熄灭（范围 0–50）</string>
     <string name="as_footnote">本应用使用与官方 ROM 相同的 AOSP 测试密钥签名（平台签名），仅用于自建设备的功能扩展。</string>
     <string name="as_general_section">通用</string>
-    <string name="as_lab">实验室解锁状态</string>
-    <string name="as_lab_locked">未解锁</string>
-    <string name="as_lab_sub">解锁序列：上上下下左右左右 OK；或快速连点本行 7 次</string>
-    <string name="as_lab_unlocked">已解锁</string>
     <string name="as_lang">语言</string>
     <string name="as_lang_sub">界面语言，默认跟随系统</string>
     <string name="as_local_section">投影仪管理</string>
-    <string name="as_relock_msg">上锁后「实验室设置」入口将隐藏，直到再次输入解锁序列。</string>
-    <string name="as_relock_title">重新上锁实验室</string>
     <string name="as_repo">项目主页</string>
     <string name="auto_geometry">一键自动校正</string>
     <string name="bri_floor_title">最低亮度阈值</string>
@@ -67,7 +61,6 @@
     <string name="entry_general">画面与声音</string>
     <string name="entry_general_sub">亮度、投影、声音与信号源</string>
     <string name="entry_lab">实验室设置</string>
-    <string name="entry_lab_sub_unlocked">谨慎操作：工厂级参数，每项操作均有二次确认</string>
     <string name="entry_system">系统设置</string>
     <string name="fan_auto">自动档</string>
     <string name="fan_level">%1$d 档</string>
@@ -82,8 +75,7 @@
     <string name="group_status">设备状态 · 只读</string>
     <string name="holatek_unavailable">未检测到 JMGO 系统服务，请在兼容的投影仪上安装 server 版。</string>
     <string name="ime_set">修改默认输入法</string>
-    <string name="lab_locked_toast">实验室尚未解锁</string>
-    <string name="lab_unlocked_toast">实验室设置已解锁</string>
+    <string name="lab_remaining">再点击 %1$d 次进入高级设置</string>
     <string name="lab_warn_msg">「%1$s」属于实验室/工厂级设置，可能影响设备正常工作与稳定性。确定继续吗？</string>
     <string name="lab_warn_title">高风险操作确认</string>
     <string name="lang_en">English</string>
