@@ -73,7 +73,7 @@
     <string name="group_picture">图像与亮度</string>
     <string name="group_source">信号源与电源</string>
     <string name="group_status">设备状态 · 只读</string>
-    <string name="holatek_unavailable">未检测到 JMGO 系统服务，请在兼容的投影仪上安装 server 版。</string>
+    <string name="holatek_required">未检测到 Holatek 系统服务，无法识别为坚果投影仪。高级设置仅适用于兼容的坚果投影仪。</string>
     <string name="ime_set">修改默认输入法</string>
     <string name="lab_remaining">再点击 %1$d 次进入高级设置</string>
     <string name="lab_warn_msg">「%1$s」属于实验室/工厂级设置，可能影响设备正常工作与稳定性。确定继续吗？</string>

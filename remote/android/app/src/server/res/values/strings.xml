@@ -73,7 +73,7 @@
     <string name="group_picture">Image and brightness</string>
     <string name="group_source">Input and power</string>
     <string name="group_status">Device status · Read only</string>
-    <string name="holatek_unavailable">JMGO services unavailable. Install the server app on a compatible projector.</string>
+    <string name="holatek_required">Holatek system services were not detected. This device could not be identified as a JMGO projector. Advanced settings require a compatible JMGO projector.</string>
     <string name="ime_set">Default input method</string>
     <string name="lab_remaining">Taps left to open advanced settings: %1$d</string>
     <string name="lab_warn_msg">\"%1$s\" is a lab/factory-level setting and may affect device stability. Continue?</string>

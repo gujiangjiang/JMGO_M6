@@ -29,12 +29,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [24, 34])
 class ManagerTest {
-    @Test fun aboutOpensLabOnlyAfterEightConsecutiveClicks() {
+    @Test fun aboutChecksDeviceOnlyAfterEightConsecutiveClicks() {
         val controller = Robolectric.buildActivity(AboutManagerActivity::class.java).setup()
         val page = controller.get()
         val button = page.findViewById<View>(R.id.detail)
@@ -50,14 +51,28 @@ class ManagerTest {
             assertEquals(page.getString(R.string.lab_remaining, remaining), ShadowToast.getTextOfLatestToast())
         }
         assertNull(shadowOf(page).nextStartedActivity)
+        assertNull(ShadowDialog.getLatestDialog())
         button.performClick()
-        val intent = requireNotNull(shadowOf(page).nextStartedActivity)
-        assertEquals(LocalSettingsActivity::class.java.name, intent.component?.className)
-        assertEquals("lab", intent.getStringExtra(LocalSettingsActivity.EXTRA_PAGE))
-        val lab = Robolectric.buildActivity(LocalSettingsActivity::class.java, intent).setup()
-        val labels = lab.get().window.decorView.labels()
-        assertTrue(page.getString(R.string.holatek_unavailable) in labels)
-        lab.pause().stop().destroy()
+        assertNull(shadowOf(page).nextStartedActivity)
+        val dialog = requireNotNull(ShadowDialog.getLatestDialog())
+        assertTrue(page.getString(R.string.holatek_required) in dialog.window!!.decorView.labels())
+        dialog.dismiss()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(page.isFinishing)
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun advancedSettingsRejectDirectLaunchWithoutHolatek() {
+        val intent = Intent(RuntimeEnvironment.getApplication(), LocalSettingsActivity::class.java)
+            .putExtra(LocalSettingsActivity.EXTRA_PAGE, LocalSettingsActivity.PAGE_ADVANCED)
+        val controller = Robolectric.buildActivity(LocalSettingsActivity::class.java, intent).setup()
+        val page = controller.get()
+        assertEquals(0, page.findViewById<LinearLayout>(R.id.container).childCount)
+        val dialog = requireNotNull(ShadowDialog.getLatestDialog())
+        assertTrue(page.getString(R.string.holatek_required) in dialog.window!!.decorView.labels())
+        dialog.cancel()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(page.isFinishing)
         controller.pause().stop().destroy()
     }
 

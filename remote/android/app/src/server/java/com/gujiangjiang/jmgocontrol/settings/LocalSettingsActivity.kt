@@ -72,18 +72,16 @@ class LocalSettingsActivity : BaseActivity() {
         api = HolatekApi.create(this)
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
+        if (api == null && (page == PAGE_ADVANCED || page == PAGE_LAB)) {
+            showUnsupportedDevice(this) { finish() }
+            return
+        }
         b.title.text = when (page) {
             PAGE_ADVANCED -> getString(R.string.entry_advanced)
             PAGE_LAB -> getString(R.string.entry_lab)
             else -> getString(R.string.entry_general)
         }
         if (api == null && page == PAGE_GENERAL) b.title.setText(R.string.manager_audio)
-        if (api == null && page != PAGE_GENERAL) {
-            b.banner.visibility = View.VISIBLE
-            b.banner.text = getString(R.string.holatek_unavailable)
-        } else {
-            b.banner.visibility = View.GONE
-        }
         build()
     }
 
@@ -501,6 +499,15 @@ class LocalSettingsActivity : BaseActivity() {
 
         internal fun labIntent(context: Context) = Intent(context, LocalSettingsActivity::class.java)
             .putExtra(EXTRA_PAGE, PAGE_LAB)
+
+        internal fun showUnsupportedDevice(context: Context, onDismiss: () -> Unit = {}) {
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.entry_advanced)
+                .setMessage(R.string.holatek_required)
+                .setPositiveButton(R.string.dialog_ok, null)
+                .setOnDismissListener { onDismiss() }
+                .show()
+        }
         private const val REVERT_SECONDS = 15
     }
 }

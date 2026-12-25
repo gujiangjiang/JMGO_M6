@@ -1,4 +1,5 @@
 {
+  "holatek_required": {"zh":"未检测到 Holatek 系统服务，无法识别为坚果投影仪。高级设置仅适用于兼容的坚果投影仪。","en":"Holatek system services were not detected. This device could not be identified as a JMGO projector. Advanced settings require a compatible JMGO projector."},
   "lab_remaining": {"zh":"再点击 %1$d 次进入高级设置","en":"Taps left to open advanced settings: %1$d"},
   "push_choose": {"zh":"选择 APK 安装包","en":"Choose an APK"},
   "push_replace": {"zh":"更换文件","en":"Change file"},

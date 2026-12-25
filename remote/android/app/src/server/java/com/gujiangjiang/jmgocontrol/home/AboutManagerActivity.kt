@@ -7,6 +7,7 @@ import com.gujiangjiang.jmgocontrol.BuildConfig
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivityManagerDetailBinding
+import com.gujiangjiang.jmgocontrol.holatek.HolatekApi
 import com.gujiangjiang.jmgocontrol.settings.LocalSettingsActivity
 import com.gujiangjiang.jmgocontrol.ui.About
 
@@ -38,7 +39,11 @@ class AboutManagerActivity : BaseActivity() {
         if (taps < 4) return
         if (taps == 8) {
             resetTaps()
-            startActivity(LocalSettingsActivity.labIntent(this))
+            if (HolatekApi.create(this) == null) {
+                LocalSettingsActivity.showUnsupportedDevice(this)
+            } else {
+                startActivity(LocalSettingsActivity.labIntent(this))
+            }
             return
         }
         hint?.cancel()
