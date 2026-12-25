@@ -46,5 +46,18 @@ class EntryAdapter(
             holder.b.subtitle.text = e.subtitle
         }
         holder.b.root.setOnClickListener { onClick(e) }
+        holder.b.root.setOnFocusChangeListener { view, focused ->
+            val scale = if (focused) 1.035f else 1f
+            view.animate().scaleX(scale).scaleY(scale).setDuration(120).start()
+        }
+    }
+
+    override fun onViewRecycled(holder: VH) {
+        holder.itemView.apply {
+            animate().cancel()
+            scaleX = 1f
+            scaleY = 1f
+        }
+        super.onViewRecycled(holder)
     }
 }

@@ -1,6 +1,6 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:layout_margin="5dp" android:padding="14dp" android:minHeight="134dp"
+    android:layout_margin="4dp" android:padding="12dp" android:minHeight="132dp"
     android:background="@drawable/bg_entry" android:focusable="true" android:clickable="true"
     android:orientation="vertical">
     <FrameLayout android:layout_width="match_parent" android:layout_height="42dp">
@@ -11,8 +11,10 @@
             android:importantForAccessibility="no" />
     </FrameLayout>
     <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="9dp" android:textSize="18sp" android:textStyle="bold"
+        android:layout_marginTop="8dp" android:textSize="18sp" android:textStyle="bold"
+        android:includeFontPadding="false"
         android:textColor="@color/text_primary" />
     <TextView android:id="@+id/subtitle" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="3dp" android:textSize="14sp" android:textColor="@color/text_secondary" />
+        android:layout_marginTop="5dp" android:textSize="14sp" android:textColor="@color/text_secondary"
+        android:lineSpacingExtra="2dp" android:includeFontPadding="false" />
 </LinearLayout>

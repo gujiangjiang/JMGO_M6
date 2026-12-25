@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.view.KeyEvent
 import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -53,17 +54,29 @@ class MainActivity : BaseActivity() {
             setPadding(2 * gap, gap, 2 * gap, gap)
         }
         val top = LinearLayout(this).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
+        val wide = resources.configuration.screenWidthDp >= 600
+        if (wide) top.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_projector_mark)
+            setColorFilter(Color.WHITE)
+            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(5 * gap, 5 * gap).apply { marginEnd = gap })
         top.addView(TextView(this).apply {
             text = getString(R.string.app_name)
-            textSize = 22f
+            textSize = if (wide) 24f else 20f
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        agent.textSize = 14f
+        agent.textSize = if (wide) 15f else 13f
+        agent.gravity = android.view.Gravity.CENTER
+        agent.background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = 2f * gap
+            setColor(0x22ffffff)
+        }
+        agent.setPadding(gap, gap / 2, gap, gap / 2)
         agent.maxWidth = resources.displayMetrics.widthPixels / 3
         top.addView(agent)
         header.addView(top)
-        summary.textSize = 14f
+        summary.textSize = if (wide) 16f else 14f
         summary.setTextColor(Color.WHITE)
         summary.setPadding(0, gap / 2, 0, gap / 2)
         header.addView(summary)
@@ -108,7 +121,9 @@ class MainActivity : BaseActivity() {
     }
 
     private fun render() {
-        val columns = (resources.configuration.screenWidthDp / if (resources.configuration.fontScale > 1.2f) 230 else 175).coerceIn(1, 4)
+        val config = resources.configuration
+        val tileWidth = (164 * config.fontScale.coerceAtLeast(1f)).toInt()
+        val columns = ((config.screenWidthDp - 32) / tileWidth).coerceIn(1, 5)
         if (labVisible == prefs.labUnlocked && (grid.layoutManager as? GridLayoutManager)?.spanCount == columns) return
         labVisible = prefs.labUnlocked
         grid.layoutManager = GridLayoutManager(this, columns)
