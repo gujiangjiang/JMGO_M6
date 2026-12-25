@@ -99,6 +99,7 @@
   `countNeedClearAppBili`(35)/`queryToatalCache`(34)（事务码见 §4）。
 
 ### 2.12 开机启动（`setting_mainpage/auto_boot`）
+- 管家 0.18.0 `AppsActivity` 通过 `queryBroadcastReceivers(BOOT_COMPLETED, GET_DISABLED_COMPONENTS)` 列出第三方组件，使用 `setComponentEnabledSetting` 切换。需系统授权，未真机写入。`SystemSettingsActivity` 用 `ACTION_DREAM_SETTINGS` 打开系统屏保；`dumpsys package com.jmgo.launcher` 确认 `android.settings.SETTINGS`，未确认主题子页独立 Intent。
 - 自启动应用列表（`%d 个程序允许自启动`），逐个开/关。
 - 底层：`setComponentEnable(pkg,component,enabled)`（事务码 29）。
 

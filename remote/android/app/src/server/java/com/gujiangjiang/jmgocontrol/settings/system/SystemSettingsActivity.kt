@@ -41,13 +41,35 @@ class SystemSettingsActivity : BaseActivity() {
         addEntry("wifi", R.drawable.ic_wifi_settings, R.string.sys_wifi, R.string.sys_wifi_sub)
         addEntry("bluetooth", R.drawable.ic_bluetooth, R.string.sys_bluetooth, R.string.sys_bluetooth_sub)
         b.container.section(R.string.manager_device)
+        val projector = HolatekApi.create(this) != null
+        if (projector) {
+            rows.addRow(R.drawable.ic_projector, getString(R.string.tb_brightness), getString(R.string.panel_image), onClick = {
+                startActivity(Intent(this, com.gujiangjiang.jmgocontrol.settings.LocalSettingsActivity::class.java)
+                    .putExtra("page", "image").putExtra("focusSetting", "luminance"))
+            })
+            addEntry("fan", R.drawable.ic_fan, R.string.sys_fan, R.string.sys_fan_sub)
+        }
+        rows.addRow(R.drawable.ic_appearance, getString(R.string.m6_dream), getString(R.string.platform_settings), onClick = {
+            runCatching { startActivity(Intent(android.provider.Settings.ACTION_DREAM_SETTINGS)) }
+                .onFailure { openThemes(projector) }
+        })
+        rows.addRow(R.drawable.ic_general, getString(R.string.manage_theme), getString(if (projector) R.string.manage_launcher else R.string.platform_settings), onClick = { openThemes(projector) })
+        rows.addRow(R.drawable.ic_sync, getString(R.string.m6_boot), getString(R.string.m6_boot_note), onClick = {
+            startActivity(Intent(this, AppsActivity::class.java).putExtra("boot", true))
+        })
         addEntry("lang", R.drawable.ic_keyboard, R.string.sys_lang, R.string.sys_lang_sub)
         addEntry("power", R.drawable.ic_power_settings, R.string.sys_power, if (vendor) R.string.sys_power_sub else R.string.manager_power)
-        if (HolatekApi.create(this) != null) addEntry("fan", R.drawable.ic_fan, R.string.sys_fan, R.string.sys_fan_sub)
         b.container.section(R.string.manager_care)
         addEntry("clean", R.drawable.ic_clean, R.string.sys_clean, R.string.sys_clean_sub)
         addEntry("update", R.drawable.ic_sync, R.string.sys_update, if (vendor) R.string.sys_update_sub else R.string.manager_upgrade)
         addEntry("about", R.drawable.ic_info_settings, R.string.sys_about, R.string.sys_about_sub)
+    }
+
+    private fun openThemes(projector: Boolean) {
+        if (projector && runCatching {
+            startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).setPackage("com.jmgo.launcher"))
+        }.isSuccess) return
+        openSettings(if (projector) android.provider.Settings.ACTION_SETTINGS else Intent.ACTION_SET_WALLPAPER)
     }
 
     private fun addEntry(id: String, icon: Int, title: Int, sub: Int) {

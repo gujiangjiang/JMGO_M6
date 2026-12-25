@@ -9,6 +9,9 @@
         android:required="false" />
 
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.CHANGE_COMPONENT_ENABLED_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.BLUETOOTH" />
@@ -35,6 +38,7 @@
     </queries>
 
     <application android:banner="@drawable/manager_banner">
+        <activity android:name=".settings.system.AppsActivity" android:exported="false" />
         <activity android:name=".home.AboutManagerActivity" android:exported="false" />
         <activity android:name=".push.PushActivity" android:exported="false" />
         <provider android:name="androidx.core.content.FileProvider"
