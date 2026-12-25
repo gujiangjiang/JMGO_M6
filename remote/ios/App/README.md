@@ -11,7 +11,7 @@
 | 设备状态 | ✅ | ADB 直连，刷新失败时保留上次读数 |
 | 自动发现 + 手动连接（UDP 9101） | ✅ | 已保存列表、SN 更新地址、左滑删除 |
 | 工具箱（ADB） | ✅ | 截屏、文件传输、日志、应用管理（含 APK 安装）、重置安装限制、[投影仪设置](../../../docs/settings-inventory.md) |
-| 高级设置（Agent HTTP 9399） | ✅ | 需要管家 0.13.0+ 和 PIN。0.18.0+ 兼容投影仪增加图像及当前／开机信号源定位，返回遥控面板调整（`AdvancedSettingsView`） |
+| 高级设置（Agent HTTP 9399） | ✅ | 需要管家 0.13.0+ 和 PIN。0.18.0+ 增加图像及当前／开机信号源定位，M6 1.0.53 还可在手机选择新值、投影仪确认后刷新（`AdvancedSettingsView`） |
 | 在本机运行投影管家 | ❌ | 管家是 Android 应用，需在投影仪运行 |
 
 iOS 版是 Android **client**的移植。`ToolboxView` 使用 ADB，`AdvancedSettingsView` 按需连接投影仪端远程助手。

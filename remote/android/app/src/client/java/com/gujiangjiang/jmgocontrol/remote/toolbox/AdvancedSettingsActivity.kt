@@ -2,6 +2,8 @@ package com.gujiangjiang.jmgocontrol.remote.toolbox
 
 import android.os.Bundle
 import android.view.View
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.json.JSONObject
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
@@ -33,7 +35,7 @@ class AdvancedSettingsActivity : BaseActivity() {
         b.connectAssistant.setOnClickListener { refreshInfo() }
     }
 
-    private fun showPages(display: Boolean) {
+    private fun showPages(display: Boolean, controls: JSONObject?) {
         b.pages.removeAllViews()
         val rows = com.gujiangjiang.jmgocontrol.ui.RowBuilder(this, b.pages)
         fun group(title: Int, icon: Int, entries: Map<String, Int>) {
@@ -41,7 +43,30 @@ class AdvancedSettingsActivity : BaseActivity() {
                 setText(title); textSize = 17f; setTextColor(getColor(R.color.accent))
                 setPadding(0, (16 * resources.displayMetrics.density).toInt(), 0, 0)
             })
-            for ((key, label) in entries) rows.addRow(icon, getString(label), null, onClick = { openPage(key) })
+            for ((key, label) in entries) {
+                val id = key.substringAfter("&focus=")
+                val control = controls?.optJSONObject(id)
+                val options = control?.optJSONArray("values")
+                val values = if (options == null) emptyList() else (0 until options.length()).map { options.optInt(it) }
+                val current = values.indexOf(control?.optInt("current") ?: Int.MIN_VALUE)
+                val labels = when (id) {
+                    "input_source", "boot_source" -> getString(R.string.m6_sources).split('|')
+                    "luminance" -> getString(R.string.m6_lamp_modes).split('|')
+                    "proj_mode" -> getString(R.string.panel_modes).split('|')
+                    "trap_auto" -> listOf(getString(R.string.off), getString(R.string.on))
+                    "aspect" -> listOf("16:10", "16:9", "4:3")
+                    else -> values.map { it.toString() }
+                }
+                if (current < 0 || labels.size != values.size) {
+                    rows.addRow(icon, getString(label), null, onClick = { openPage(key) })
+                } else rows.addRow(icon, getString(label), null, labels[current], onClick = {
+                    MaterialAlertDialogBuilder(this).setTitle(label)
+                        .setSingleChoiceItems(labels.toTypedArray(), current) { dialog, i ->
+                            dialog.dismiss()
+                            if (current != i) openPage("$key&value=${values[i]}")
+                        }.setNegativeButton(R.string.dialog_cancel, null).show()
+                })
+            }
         }
         if (display) {
             group(R.string.panel_image, R.drawable.ic_projector, mapOf(
@@ -97,9 +122,10 @@ class AdvancedSettingsActivity : BaseActivity() {
                 status(getString(R.string.m6_agent_note)); return@Thread
             }
             onUi(this) {
-                b.tbState.setText(R.string.m6_agent_note)
-                showPages(info.json()?.optBoolean("displayPages") == true)
-                b.connectAssistant.visibility = View.GONE
+                val controls = info.json()?.optJSONObject("displayControls")
+                b.tbState.setText(if (controls == null) R.string.m6_agent_note else R.string.panel_confirm)
+                showPages(info.json()?.optBoolean("displayPages") == true, controls)
+                b.connectAssistant.setText(R.string.fs_refresh)
                 b.pages.visibility = View.VISIBLE
                 status("")
             }
@@ -129,7 +155,11 @@ class AdvancedSettingsActivity : BaseActivity() {
                 }
                 return@Thread
             }
-            status(getString(if (result.ok && result.json()?.optBoolean("ok") == true) R.string.adb_done else R.string.m6_failed))
+            status(getString(when {
+                !result.ok || result.json()?.optBoolean("ok") != true -> R.string.m6_failed
+                "&value=" in key -> R.string.panel_confirm
+                else -> R.string.adb_done
+            }))
         }.apply { isDaemon = true }.start()
     }
 

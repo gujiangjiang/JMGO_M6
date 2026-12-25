@@ -187,9 +187,11 @@
     <string name="pad_volume">Connected · volume %1$s</string>
     <string name="panel_aspect">Aspect ratio</string>
     <string name="panel_auto">Auto keystone</string>
+    <string name="panel_confirm">Confirm on the projector, then refresh the values.</string>
     <string name="panel_current">Current input</string>
     <string name="panel_image">Image settings</string>
     <string name="panel_manual">Manual keystone</string>
+    <string name="panel_modes">Front|Ceiling front|Rear|Ceiling rear</string>
     <string name="panel_projection">Projection · Ceiling and rear</string>
     <string name="panel_signal">Input source</string>
     <string name="panel_zoom">Digital zoom</string>

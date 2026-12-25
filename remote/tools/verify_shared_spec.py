@@ -38,6 +38,23 @@ def read_kotlin_constants(path: Path) -> dict:
 
 def main() -> int:
     errors = []
+    settings = json.loads((SPEC / 'settings.json').read_text(encoding='utf-8'))
+    kotlin = (SERVER / 'settings/spec/SettingsPages.kt').read_text(encoding='utf-8')
+    choices = {}
+    choices_block = kotlin.split('val displayChoices = mapOf(', 1)[1].split('\n    )', 1)[0]
+    for key, low, high, values in re.findall(r'"(\w+)" to (?:\((-?\d+)\.\.(-?\d+)\)\.toList\(\)|listOf\(([\d, ]+)\))', choices_block):
+        choices[key] = {'min': int(low), 'max': int(high)} if low else list(map(int, values.split(',')))
+    if choices != settings['m6DisplayChoices']:
+        errors.append(f'SettingsPages.displayChoices 与 M6 规格不一致：{choices}')
+    phones = [CLIENT / 'remote/toolbox/AdvancedSettingsActivity.kt', ROOT / 'ios/App/JMGOControl/Views/ToolboxView.swift']
+    for page, ids in settings['shortcuts'].items():
+        if f'"{page}" to listOf({json.dumps(ids)[1:-1]})' not in kotlin:
+            errors.append(f'SettingsPages 缺少 {page} 或顺序不一致')
+        for phone in phones:
+            source = phone.read_text(encoding='utf-8')
+            for key in set(ids) & choices.keys():
+                if f'"{page}&focus={key}"' not in source:
+                    errors.append(f'{phone.name} 缺少 {page}/{key}')
     preview = json.loads((SPEC / 'preview.json').read_text(encoding='utf-8'))
     for transport, view in [
         (CLIENT / 'remote/adb/DirectAdb.kt', CLIENT / 'remote/pad/ScreenPreview.kt'),

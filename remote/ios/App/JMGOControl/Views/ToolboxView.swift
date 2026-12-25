@@ -76,6 +76,28 @@ struct AdvancedSettingsView: View {
     @State private var statusText = ""
     @State private var assistantReady = false
     @State private var displayPages = false
+    @State private var controls: [String: DisplayControl] = [:]
+
+    private struct DisplayControl {
+        let current: Int
+        let values: [Int]
+        let labels: [String]
+
+        init?(_ id: String, _ data: [String: Any]) {
+            guard let current = data["current"] as? Int, let values = data["values"] as? [Int], values.contains(current) else { return nil }
+            self.current = current
+            self.values = values
+            switch id {
+            case "input_source", "boot_source": labels = L("m6_sources").components(separatedBy: "|")
+            case "luminance": labels = L("m6_lamp_modes").components(separatedBy: "|")
+            case "proj_mode": labels = L("panel_modes").components(separatedBy: "|")
+            case "trap_auto": labels = [L("off"), L("on")]
+            case "aspect": labels = ["16:10", "16:9", "4:3"]
+            default: labels = values.map { String($0) }
+            }
+            guard labels.count == values.count else { return nil }
+        }
+    }
     @State private var connecting = false
     @State private var showPinInput = false
 
@@ -88,7 +110,8 @@ struct AdvancedSettingsView: View {
             VStack(spacing: Design.pad) {
                 statusHeader
                 if assistantReady {
-                    Text(L("m6_agent_note")).font(.footnote).foregroundStyle(.secondary)
+                    Text(controls.isEmpty ? L("m6_agent_note") : L("panel_confirm")).font(.footnote).foregroundStyle(.secondary)
+                    Button(L("fs_refresh"), systemImage: "arrow.clockwise", action: refreshInfo).disabled(connecting)
                     if displayPages {
                         VStack(spacing: 8) {
                             Label(L("panel_image"), systemImage: "rectangle.inset.filled").font(.headline)
@@ -139,23 +162,37 @@ struct AdvancedSettingsView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func page(_ key: String, _ title: String) -> some View {
-        Button {
+    private func sendPage(_ key: String) {
             connecting = true; statusText = L("tb_working")
             client.post("/settings/open?page=\(key)", body: Data(), timeout: 10) { result in
                 Task { @MainActor in
                     connecting = false
-                    statusText = result.ok && result.json()?["ok"] as? Bool == true ? L("adb_done") : L("m6_failed")
+                    let success = key.contains("&value=") ? L("panel_confirm") : L("adb_done")
+                    statusText = result.ok && result.json()?["ok"] as? Bool == true ? success : L("m6_failed")
                     if result.code == 403 { assistantReady = false; showPinInput = true }
                 }
             }
-        } label: {
-            HStack {
-                Text(title).multilineTextAlignment(.leading)
-                Spacer()
-                Image(systemName: "arrow.up.right").accessibilityHidden(true)
-            }.padding(.horizontal, 8).frame(minHeight: 44)
-        }.buttonStyle(.glass).disabled(connecting)
+    }
+
+    @ViewBuilder private func page(_ key: String, _ title: String) -> some View {
+        if let id = key.components(separatedBy: "&focus=").last, let control = controls[id],
+           let index = control.values.firstIndex(of: control.current) {
+            Menu {
+                ForEach(control.values.indices, id: \.self) { i in
+                    Button(control.labels[i]) { sendPage("\(key)&value=\(control.values[i])") }.disabled(i == index)
+                }
+            } label: {
+                LabeledContent(title, value: control.labels[index]).frame(minHeight: 44)
+            }.disabled(connecting)
+        } else {
+            Button { sendPage(key) } label: {
+                HStack {
+                    Text(title).multilineTextAlignment(.leading)
+                    Spacer()
+                    Image(systemName: "arrow.up.right").accessibilityHidden(true)
+                }.padding(.horizontal, 8).frame(minHeight: 44)
+            }.buttonStyle(.glass).disabled(connecting)
+        }
     }
 
     // MARK: 网络
@@ -175,6 +212,10 @@ struct AdvancedSettingsView: View {
                 guard info.ok, let j = info.json() else { statusText = L("read_error"); return }
                 guard j["settingsPages"] as? Bool == true else { statusText = L("m6_agent_note"); return }
                 displayPages = j["displayPages"] as? Bool == true
+                controls = [:]
+                if let data = j["displayControls"] as? [String: [String: Any]] {
+                    for (id, item) in data { controls[id] = DisplayControl(id, item) }
+                }
                 assistantReady = true
                 statusText = L("tb_ready")
             }

@@ -93,10 +93,30 @@ class LocalSettingsActivity : BaseActivity() {
                 if (!isFinishing && !isDestroyed) {
                     val view = if (spec.kind == Kind.SLIDER) row.slider else row.root
                     view.requestFocusFromTouch()
-                    if (spec.kind == Kind.LIST) onRowClick(spec)
+                    if (intent.hasExtra(EXTRA_PROPOSED)) {
+                        confirmProposal(spec, intent.getIntExtra(EXTRA_PROPOSED, Int.MIN_VALUE))
+                    } else if (spec.kind == Kind.LIST) onRowClick(spec)
                 }
             }
         }
+    }
+
+    private fun confirmProposal(spec: SettingSpec, value: Int) {
+        val allowed = SettingsPages.displayChoices[spec.id] ?: return
+        val old = readInt(spec) ?: return failed()
+        if (!HolatekApi.supportsM6Modes || old !in allowed || value !in allowed) return failed()
+        if (spec.kind == Kind.SLIDER) {
+            val (min, max) = sliderRange(spec)
+            if (min >= max || value !in min..max || old !in min..max) return failed()
+        }
+        fun label(v: Int) = spec.options.firstOrNull { it.value == v }?.label ?: v.toString()
+        MaterialAlertDialogBuilder(this).setTitle(rowMap.getValue(spec.id).title.text)
+            .setMessage("${label(old)} → ${label(value)}")
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .setPositiveButton(R.string.dialog_ok) { _, _ ->
+                if (readInt(spec) != old) failed()
+                else if (spec.kind == Kind.SLIDER) applySliderValue(spec, value) else applyValue(spec, value)
+            }.show()
     }
 
     override fun onResume() {
@@ -534,6 +554,7 @@ class LocalSettingsActivity : BaseActivity() {
         const val EXTRA_PAGE = "page"
         const val PAGE_GENERAL = "general"
         const val EXTRA_FOCUS = "focusSetting"
+        const val EXTRA_PROPOSED = "proposedValue"
         const val PAGE_ADVANCED = "advanced"
         private const val PAGE_LAB = "lab"
 

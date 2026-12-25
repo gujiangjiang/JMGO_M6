@@ -1,4 +1,6 @@
 {
+  "panel_modes":{"zh":"正投|吊装正投|背投|吊装背投","en":"Front|Ceiling front|Rear|Ceiling rear"},
+  "panel_confirm":{"zh":"在投影仪上确认更改。调整后请刷新当前值。","en":"Confirm on the projector, then refresh the values."},
   "panel_image":{"zh":"图像设置","en":"Image settings"},
   "panel_signal":{"zh":"信号源","en":"Input source"},
   "panel_aspect":{"zh":"宽高比","en":"Aspect ratio"},

@@ -33,6 +33,12 @@ data class SettingSpec(
  * - 标注"枚举序"的选项值为 HolatekOSConfig$* 值类声明序，真机读回可校验。
  */
 object SettingsPages {
+    // M6 1.0.53 only. Keep the assistant's value proposals separate from lab actions.
+    val displayChoices = mapOf(
+        "luminance" to listOf(0, 1, 2, 3), "aspect" to listOf(0, 1, 2), "digital_zoom" to (50..100).toList(),
+        "trap_auto" to listOf(0, 1), "trap_hand" to (-35..35).toList(), "proj_mode" to listOf(0, 1, 2, 3),
+        "input_source" to listOf(0, 4, 5), "boot_source" to listOf(0, 4, 5)
+    )
     val shortcuts = mapOf(
         "image" to listOf("luminance", "aspect", "digital_zoom", "trap_auto", "trap_hand", "proj_mode", "auto_adjust", "contrast", "video_mode"),
         "signal" to listOf("input_source", "boot_source")

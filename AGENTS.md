@@ -55,7 +55,7 @@
 - **跨端规格在 `remote/shared/spec/*.json`**：改命令码/事务码/设置项时**先改 JSON，再同步 Android `HolatekCmd`/`SettingApi`/`SettingsPages`**。`remote/tools/verify_shared_spec.py` 核对 JSON 中声明的命令、事务常量及部分画面和鼠标规格；`settings.json` 与 `SettingsPages` 仍需人工对照。ADB 命令和文案分别用 `remote/tools/render_adb_tools.py`、`remote/tools/render_languages.py` 生成，提交前分别加 `--check` 校验。
 - 改动 `remote/ios/**`、`remote/shared/**` 或 `remote/tools/**` 且推送到 `main` 会自动触发 iOS workflow；也可
   `gh workflow run "iOS Core" --ref main` 手动触发。
-- iOS 对应 Android `client`。两端工具箱直连授权 ADB；高级设置经助手打开投影仪端页面。Android `server` 的本机服务和页面只在投影仪运行。
+- iOS 对应 Android `client`。两端工具箱直连授权 ADB；高级设置经助手打开投影仪端页面，M6 1.0.53 可发送候选值，由管家确认。`verify_shared_spec.py` 另核对 `settings.json` 的 `shortcuts`、`m6DisplayChoices` 与两端入口；其他设置仍需人工核对。Android `server` 的本机服务和页面只在投影仪运行。
 
 ## 2.3 版本同步（每次提交前必查）
 

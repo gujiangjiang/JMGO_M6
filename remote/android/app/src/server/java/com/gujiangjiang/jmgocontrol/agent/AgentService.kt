@@ -20,6 +20,7 @@ import com.gujiangjiang.jmgocontrol.agent.http.HttpRequest
 import com.gujiangjiang.jmgocontrol.agent.http.HttpResponse
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.holatek.HolatekApi
+import com.gujiangjiang.jmgocontrol.settings.spec.SettingsPages
 import com.gujiangjiang.jmgocontrol.holatek.HolatekCmd
 import com.gujiangjiang.jmgocontrol.home.MainActivity
 import com.gujiangjiang.jmgocontrol.settings.LocalSettingsActivity
@@ -222,6 +223,15 @@ class AgentService : Service() {
             put("appVersion", BuildConfig.VERSION_NAME)
             put("settingsPages", true)
             put("displayPages", api != null)
+            if (HolatekApi.supportsM6Modes && api != null) {
+                val display = JSONObject()
+                for (page in SettingsPages.shortcuts.keys) for (spec in SettingsPages.shortcut(page)) {
+                    val choices = SettingsPages.displayChoices[spec.id] ?: continue
+                    val current = api?.get(spec.service, spec.cmd) ?: continue
+                    if (current in choices) display.put(spec.id, JSONObject().put("current", current).put("values", JSONArray(choices)))
+                }
+                put("displayControls", display)
+            }
             put("model", Build.MODEL)
             put("android", Build.VERSION.RELEASE)
             put("port", PORT)
@@ -435,12 +445,19 @@ class AgentService : Service() {
             "power" -> PowerSettingsActivity::class.java
             else -> return HttpResponse().apply { code = 400 }
         }
+        val focus = req.query["focus"]
+        val proposed = req.query["value"]?.toIntOrNull()
+        if ("value" in req.query && (!HolatekApi.supportsM6Modes || api == null || focus == null ||
+                focus !in SettingsPages.shortcuts[page].orEmpty() || proposed == null || proposed !in SettingsPages.displayChoices[focus].orEmpty())) {
+            return HttpResponse().apply { code = 400 }
+        }
         val launched = runCatching {
             startActivity(Intent(this, target).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 if (target == LocalSettingsActivity::class.java) {
                     putExtra(LocalSettingsActivity.EXTRA_PAGE, page)
-                    putExtra(LocalSettingsActivity.EXTRA_FOCUS, req.query["focus"])
+                    putExtra(LocalSettingsActivity.EXTRA_FOCUS, focus)
+                    if (proposed != null) putExtra(LocalSettingsActivity.EXTRA_PROPOSED, proposed)
                 }
             })
         }.isSuccess

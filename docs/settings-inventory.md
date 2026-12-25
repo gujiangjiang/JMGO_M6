@@ -52,7 +52,7 @@
   系统 `Bluetooth Service not connected`（仅反映采样时状态，原因未确认）。
 
 ### 2.3 信号源（`assets/res/setting/signal`）
-- 管家 0.18.0 `SettingsPages.shortcut` 的 `signal` 汇总当前和开机源；`image` 汇总亮度、比例、变焦、梯形、投影和画质。两端手机可经管家 PIN 定位对应行。旧 `general` 和 `advanced` 保留。
+- 管家 0.18.0 `SettingsPages.shortcut` 的 `signal` 汇总当前和开机源；`image` 汇总亮度、比例、变焦、梯形、投影和画质。两端手机可经管家 PIN 定位对应行。M6 1.0.53 可提交 `m6DisplayChoices` 内的候选值，由管家提示确认。旧 `general` 和 `advanced` 保留。
 - 当前信号源：本地 / HDMI1 / HDMI2（AV 依据 `setjson_av`，M6 不在列表 → 不显示）
 - 开机默认项（`setjson_showdefaultsingal` 含 M6）
 - 底层：`setInputSource(1,403)`、`setInputSourceDefaultSystemStartup(1,424)`（`HolatekOSManagerHelper`）。

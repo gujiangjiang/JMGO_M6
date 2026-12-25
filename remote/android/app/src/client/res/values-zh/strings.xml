@@ -187,9 +187,11 @@
     <string name="pad_volume">已连接 · 音量 %1$s</string>
     <string name="panel_aspect">宽高比</string>
     <string name="panel_auto">自动梯形校正</string>
+    <string name="panel_confirm">在投影仪上确认更改。调整后请刷新当前值。</string>
     <string name="panel_current">当前信号源</string>
     <string name="panel_image">图像设置</string>
     <string name="panel_manual">手动梯形校正</string>
+    <string name="panel_modes">正投|吊装正投|背投|吊装背投</string>
     <string name="panel_projection">投影模式 · 吊装与背投</string>
     <string name="panel_signal">信号源</string>
     <string name="panel_zoom">数字变焦</string>
