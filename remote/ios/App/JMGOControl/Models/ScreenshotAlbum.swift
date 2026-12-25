@@ -35,10 +35,9 @@ enum ScreenshotAlbum {
             renderable = renderable.transformed(by: CGAffineTransform(scaleX: CGFloat(w) / extent.size.width, y: CGFloat(h) / extent.size.height))
         }
         let context = CIContext()
-        var data = Data()
-        try context.writePNGRepresentation(of: renderable, to: &data, format: .RGBA8,
-                                           colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                           options: [:])
+        guard let data = context.pngRepresentation(of: renderable, format: .RGBA8,
+                                                   colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                                   options: [:]) else { return nil }
         return data
     }
 

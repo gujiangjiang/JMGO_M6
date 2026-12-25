@@ -47,7 +47,7 @@ struct ToolboxView: View {
             // 优先用全局预览帧（遥控页播放时共享）；无帧时回退 ADB screencap。
             if let frame = LivePicture.latestSharedFrame,
                Date.now.timeIntervalSince(LivePicture.sharedFrameAt) <= LivePicture.frameFreshness,
-               let png = try? ScreenshotAlbum.png(frame) {
+               let png = ScreenshotAlbum.png(frame) {
                 statusText = await ScreenshotAlbum.save(png)
                 return
             }

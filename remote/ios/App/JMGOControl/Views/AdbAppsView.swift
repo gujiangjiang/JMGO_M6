@@ -76,7 +76,7 @@ struct AdbAppsView: View {
             do { apps = try await adb.packages(); if message == L("adb_error") { message = "" } }
             catch { if !Task.isCancelled { message = L("adb_error") } }
             if !Task.isCancelled {
-                meta = await adb.appMeta(ip: ip, pin: settings.agentClientPin)
+                meta = await AgentClient(ip: ip, pin: settings.agentClientPin).appMeta()
             }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in

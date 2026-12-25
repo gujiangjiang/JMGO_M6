@@ -80,8 +80,8 @@ public final class AgentClient {
         public let iconBase64: String?
     }
 
-    public func appMeta(ip: String, pin: String) async -> [String: AppMeta] {
-        let result = await AgentClient(ip: ip, pin: pin).read("/apps", timeout: 15)
+    public func appMeta() async -> [String: AppMeta] {
+        let result = await read("/apps", timeout: 15)
         guard result.ok, let json = result.json(), let arr = json["apps"] as? [[String: Any]] else { return [:] }
         var out = [String: AppMeta]()
         for item in arr {
