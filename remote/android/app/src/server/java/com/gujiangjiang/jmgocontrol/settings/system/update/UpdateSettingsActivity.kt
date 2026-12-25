@@ -3,6 +3,8 @@ package com.gujiangjiang.jmgocontrol.settings.system.update
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
+import com.gujiangjiang.jmgocontrol.settings.system.*
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import com.gujiangjiang.jmgocontrol.R
@@ -29,10 +31,16 @@ class UpdateSettingsActivity : BaseActivity() {
         b.title.text = getString(R.string.sys_update)
 
         val rows = RowBuilder(this, b.container)
+        rows.addRow(R.drawable.ic_info_settings, getString(R.string.about_fw), android.os.Build.DISPLAY)
+        if (!hasSettingService()) {
+            rows.addRow(R.drawable.ic_settings, getString(R.string.platform_settings), getString(R.string.system_only), onClick = {
+                openSettings("android.settings.SYSTEM_UPDATE_SETTINGS")
+            })
+            return
+        }
         rows.addRow(R.drawable.ic_sync, getString(R.string.up_check), null, null, onClick = {
             checkUpdate()
         })
-        rows.addRow(R.drawable.ic_info_settings, getString(R.string.up_current), null, null, null, false)
         rows.addRow(R.drawable.ic_sync, getString(R.string.up_open_official), getString(R.string.up_open_official_sub), null, onClick = {
             openOfficialUpdate()
         })
@@ -51,7 +59,10 @@ class UpdateSettingsActivity : BaseActivity() {
             Thread {
                 val info = api.hasUpdate()
                 runOnUiThread {
-                    if (info.isNullOrBlank()) {
+                    if (isDestroyed || isFinishing) return@runOnUiThread
+                    if (info == null) {
+                        Toast.makeText(this, R.string.up_check_fail, Toast.LENGTH_LONG).show()
+                    } else if (info.isBlank()) {
                         Toast.makeText(this, R.string.up_current, Toast.LENGTH_LONG).show()
                     } else {
                         Toast.makeText(this, getString(R.string.up_new, info), Toast.LENGTH_LONG).show()
@@ -83,7 +94,7 @@ class UpdateSettingsActivity : BaseActivity() {
     }
 
     private fun doRestore() {
-        binder.use { api -> api?.restoreFactory() }
+        binder.use { api -> if (api?.restoreFactory() != true) failed() }
     }
 
     override fun onDestroy() {

@@ -1,6 +1,8 @@
 package com.gujiangjiang.jmgocontrol.settings.system.power
 
 import android.os.Bundle
+import android.provider.Settings
+import com.gujiangjiang.jmgocontrol.settings.system.*
 import android.widget.Toast
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
@@ -30,23 +32,28 @@ class PowerSettingsActivity : BaseActivity() {
         api = HolatekApi.create(this)
 
         val rows = RowBuilder(this, b.container)
-        rows.addRow(R.drawable.ic_power_settings, getString(R.string.pwr_off_light), null, null, onClick = {
+        if (!hasSettingService()) {
+            rows.addRow(R.drawable.ic_settings, getString(R.string.platform_settings), getString(R.string.system_only), onClick = {
+                openSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS)
+            })
+            return
+        }
+        if (api != null) rows.addRow(R.drawable.ic_power_settings, getString(R.string.pwr_off_light), null, null, onClick = {
             Dialogs.confirm(this, getString(R.string.pwr_off_light), R.string.pwr_off_light_msg) {
-                api?.set(HolatekCmd.SVC_DLP, HolatekCmd.POWER_CTRL_DLP, 0)
-                api?.set(HolatekCmd.SVC_DLP, HolatekCmd.POWER_ON_DLP, 0)
-                Toast.makeText(this, R.string.action_done, Toast.LENGTH_SHORT).show()
+                if (api?.set(HolatekCmd.SVC_DLP, HolatekCmd.POWER_CTRL_DLP, 0) == null ||
+                    api?.set(HolatekCmd.SVC_DLP, HolatekCmd.POWER_ON_DLP, 0) == null) failed()
             }
             Unit
         })
         rows.addRow(R.drawable.ic_sync, getString(R.string.pwr_restart), null, null, onClick = {
             Dialogs.confirm(this, getString(R.string.pwr_restart), R.string.pwr_restart_msg) {
-                binder.use { api2 -> api2?.reStart() }
+                binder.use { api2 -> if (api2?.reStart() != true) failed() }
             }
             Unit
         })
         rows.addRow(R.drawable.ic_power, getString(R.string.pwr_shutdown), null, null, onClick = {
             Dialogs.confirm(this, getString(R.string.pwr_shutdown), R.string.pwr_shutdown_msg) {
-                binder.use { api2 -> api2?.shutdonw() }
+                binder.use { api2 -> if (api2?.shutdonw() != true) failed() }
             }
             Unit
         })

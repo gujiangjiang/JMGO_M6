@@ -1,7 +1,8 @@
 package com.gujiangjiang.jmgocontrol.settings.system.clean
 
 import android.os.Bundle
-import android.widget.Toast
+import android.provider.Settings
+import com.gujiangjiang.jmgocontrol.settings.system.*
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivitySettingsSimpleBinding
@@ -10,8 +11,7 @@ import com.gujiangjiang.jmgocontrol.ui.RowBuilder
 
 /**
  * 一键清理（对应官方桌面「一键优化」）。
- * SettingApi：clearAllAppCache(33) / cleanAllTask(42) / queryToatalCache(34) /
- * countNeedClearAppBili(35)。
+ * SettingApi：clearAllAppCache(33) / cleanAllTask(42)。
  */
 class CleanSettingsActivity : BaseActivity() {
 
@@ -24,37 +24,53 @@ class CleanSettingsActivity : BaseActivity() {
         setContentView(b.root)
         b.title.text = getString(R.string.sys_clean)
 
+    }
+
+    private var working = false
+    private var status: String? = null
+
+    override fun onResume() {
+        super.onResume()
+        render()
+    }
+
+    private fun render() {
+        b.container.removeAllViews()
         val rows = RowBuilder(this, b.container)
-        rows.addRow(R.drawable.ic_clean, getString(R.string.clean_run), null, null, onClick = {
-            runClean()
-        })
-        rows.addRow(R.drawable.ic_info_settings, getString(R.string.clean_mem), null, null, null, false)
-        rows.addRow(R.drawable.ic_info_settings, getString(R.string.clean_cache), null, null, null, false)
-        rows.addRow(R.drawable.ic_info_settings, getString(R.string.clean_pkg), null, null, null, false)
+        val disk = android.os.Environment.getDataDirectory()
+        val size = com.gujiangjiang.jmgocontrol.ui.Formatters
+        val available = hasSettingService()
+        rows.addRow(R.drawable.ic_clean, getString(R.string.about_storage),
+            "${size.size(disk.usableSpace)} / ${size.size(disk.totalSpace)}")
+        if (available) {
+            rows.addRow(R.drawable.ic_clean, getString(R.string.clean_run), status, enabled = !working, onClick = {
+                com.gujiangjiang.jmgocontrol.ui.Dialogs.confirm(this, getString(R.string.clean_run), R.string.clean_confirm) {
+                    runClean()
+                }
+            })
+        }
+        rows.addRow(R.drawable.ic_settings, getString(R.string.system_storage),
+            if (available) null else getString(R.string.system_only), onClick = {
+                openSettings(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
+            })
     }
 
     private fun runClean() {
+        if (working) return
+        working = true
+        status = getString(R.string.clean_working, getString(R.string.sys_clean))
+        render()
         binder.use { api ->
-            if (api == null) {
+            kotlin.concurrent.thread(isDaemon = true) {
+                val tasks = api?.cleanAllTask() == true
+                val cleared = api?.clearAllAppCache() == true
                 runOnUiThread {
-                    Toast.makeText(this, getString(R.string.clean_working, "—"), Toast.LENGTH_SHORT).show()
+                    if (isDestroyed || isFinishing) return@runOnUiThread
+                    working = false
+                    status = if (tasks && cleared) getString(R.string.clean_sent) else getString(R.string.m6_failed)
+                    render()
                 }
-                return@use
             }
-            Thread {
-                val cache = api.queryToatalCache() ?: ""
-                val count = api.countNeedClearAppBili().toInt()
-                runOnUiThread {
-                    Toast.makeText(
-                        this,
-                        getString(R.string.clean_need, count) + " · " + cache,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-                api.cleanAllTask()
-                api.clearAllAppCache()
-                runOnUiThread { Toast.makeText(this, R.string.clean_done, Toast.LENGTH_LONG).show() }
-            }.apply { isDaemon = true }.start()
         }
     }
 

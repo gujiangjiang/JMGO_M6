@@ -1,6 +1,8 @@
 package com.gujiangjiang.jmgocontrol.settings.system.language
 
 import android.os.Bundle
+import android.provider.Settings
+import com.gujiangjiang.jmgocontrol.settings.system.*
 import android.view.inputmethod.InputMethodInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
@@ -28,6 +30,15 @@ class LanguageSettingsActivity : BaseActivity() {
         b.title.text = getString(R.string.sys_lang)
 
         val rows = RowBuilder(this, b.container)
+        if (!hasSettingService()) {
+            rows.addRow(R.drawable.ic_settings, getString(R.string.lang_set), getString(R.string.system_only), onClick = {
+                openSettings(Settings.ACTION_LOCALE_SETTINGS)
+            })
+            rows.addRow(R.drawable.ic_keyboard, getString(R.string.ime_set), null, onClick = {
+                openSettings(Settings.ACTION_INPUT_METHOD_SETTINGS)
+            })
+            return
+        }
         rows.addRow(R.drawable.ic_speaker, getString(R.string.lang_set), null, null, onClick = {
             showLangDialog()
         })
@@ -47,8 +58,10 @@ class LanguageSettingsActivity : BaseActivity() {
             .setTitle(R.string.lang_set)
             .setItems(labels) { _, which ->
                 val (l, c) = pairs[which]
-                binder.use { api -> api?.setLanguage(l, c) }
-                Toast.makeText(this, R.string.lang_set_done, Toast.LENGTH_SHORT).show()
+                binder.use { api ->
+                    if (api?.setLanguage(l, c) == true) Toast.makeText(this, R.string.lang_set_done, Toast.LENGTH_SHORT).show()
+                    else openSettings(Settings.ACTION_LOCALE_SETTINGS)
+                }
             }
             .setNegativeButton(R.string.dialog_cancel, null)
             .show()
@@ -66,8 +79,10 @@ class LanguageSettingsActivity : BaseActivity() {
             .setTitle(R.string.ime_set)
             .setItems(labels) { _, which ->
                 val pkg = imes[which].packageName
-                binder.use { api -> api?.setInputMethod(pkg) }
-                Toast.makeText(this, labels[which], Toast.LENGTH_SHORT).show()
+                binder.use { api ->
+                    if (api?.setInputMethod(pkg) == true) Toast.makeText(this, labels[which], Toast.LENGTH_SHORT).show()
+                    else openSettings(Settings.ACTION_INPUT_METHOD_SETTINGS)
+                }
             }
             .setNegativeButton(R.string.dialog_cancel, null)
             .show()

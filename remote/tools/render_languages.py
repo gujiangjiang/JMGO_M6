@@ -38,6 +38,13 @@ for language, folder in [('zh', 'zh-Hans'), ('en', 'en')]:
     emit(ios / (folder + '.lproj/InfoPlist.strings'), '\n'.join(lines) + '\n')
 
 for flavor in ['client', 'server']:
+    if flavor == 'server':
+        # 管家本机页面独有的文案不打入 iOS 共享语言包。
+        local = json.loads((src / flavor / 'messages.json').read_text())
+        for key, pair in local.items():
+            assert set(pair) == {'zh', 'en'} and all(pair.values()), key
+            assert sorted(re.findall(r'%\d+\$[ds]', pair['zh'])) == sorted(re.findall(r'%\d+\$[ds]', pair['en'])), key
+            catalog['server_' + key] = pair
     keys = set()
     for base in [src / 'main', src / flavor]:
         for path in base.rglob('*'):

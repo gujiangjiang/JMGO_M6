@@ -24,7 +24,7 @@ class SettingApi private constructor(private val binder: IBinder) {
         return try {
             data.writeInterfaceToken(IFACE)
             writer(data)
-            binder.transact(code, data, reply, 0)
+            if (!binder.transact(code, data, reply, 0)) return false
             reply.readException()
             reader(reply)
             true
@@ -146,6 +146,9 @@ class SettingApi private constructor(private val binder: IBinder) {
                 override fun onServiceDisconnected(name: ComponentName?) {
                     onReady(null)
                 }
+
+                override fun onNullBinding(name: ComponentName) = onReady(null)
+                override fun onBindingDied(name: ComponentName) = onReady(null)
             }
             try {
                 val ok = context.bindService(

@@ -22,16 +22,29 @@ import android.content.ServiceConnection
 class SettingBinder(context: Context) {
 
     private var conn: ServiceConnection? = null
-    private val ctx = context.applicationContext
+    private val ctx by lazy { context.applicationContext }
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var generation = 0
 
     /** 绑定并在回调里拿到 [SettingApi]（失败/断开时为 null）。 */
     fun use(onReady: (SettingApi?) -> Unit) {
-        val c = SettingApi.bind(ctx) { api -> onReady(api) }
-        conn = c
+        close()
+        val request = generation
+        // 每次绑定只交付一次，服务重连不能重复执行清理、重启或恢复出厂。
+        fun complete(api: SettingApi?) {
+            if (generation != request) return
+            generation++
+            handler.removeCallbacksAndMessages(null)
+            onReady(api)
+        }
+        handler.postDelayed({ complete(null) }, 6000)
+        conn = SettingApi.bind(ctx) { api -> handler.post { complete(api) } }
     }
 
     /** 幂等解绑。 */
     fun close() {
+        generation++
+        handler.removeCallbacksAndMessages(null)
         val c = conn
         conn = null
         if (c != null) {
