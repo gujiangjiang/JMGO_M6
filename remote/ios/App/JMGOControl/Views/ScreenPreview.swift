@@ -64,7 +64,7 @@ struct ScreenPreview: View {
             guard shooting else { return }
             // 播放中优先取本地帧（毫秒级）；无本地帧时回退 ADB screencap。
             if let frame = picture.latestFrame {
-                let data = ScreenshotAlbum.png(frame)
+                let data = try? ScreenshotAlbum.png(frame)
                 guard !Task.isCancelled else { return }
                 if let data {
                     let result = await ScreenshotAlbum.save(data)
