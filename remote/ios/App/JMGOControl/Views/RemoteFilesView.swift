@@ -35,49 +35,14 @@ struct RemoteFilesView: View {
     private var path: String { (["/sdcard"] + folders).joined(separator: "/") }
 
     var body: some View {
-        List {
-            Section {
-                if !folders.isEmpty {
-                    Button(L("fs_up"), systemImage: "arrow.up") { folders.removeLast() }
-                }
-                Text(L("adb_files_note")).font(.footnote).foregroundStyle(.secondary)
-                Button(L("fs_upload"), systemImage: "square.and.arrow.up") { importing = true }
-                if busy { ProgressView() }
-                if !message.isEmpty { Text(message).foregroundStyle(.secondary) }
-            } header: { Text(verbatim: path).textCase(nil) }
-            ForEach(items, id: \.name) { item in
-                Button {
-                    if item.dir { folders.append(item.name) }
-                    else { Task { await download(item) } }
-                } label: {
-                    Label {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(verbatim: item.name)
-                            if !item.dir {
-                                let date = Date(timeIntervalSince1970: Double(item.mtime) / 1000)
-                                let size = ByteCountFormatter.string(fromByteCount: item.size, countStyle: .binary)
-                                let stamp = date.formatted()
-                                let caption = size + " · " + stamp
-                                Text(caption)
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                    } icon: { Image(systemName: item.dir ? "folder" : "doc") }
-                }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    Button(L("fs_delete"), systemImage: "trash", role: .destructive) { deleting = item }
-                    Button(L("fs_rename"), systemImage: "pencil") { rename(item) }
-                    Button(L("fs_copy"), systemImage: "doc.on.doc") { copy(item) }
-                }
-            }
-        }
+        fileList
         .navigationTitle(L("tb_files"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(L("fs_refresh"), systemImage: "arrow.clockwise") { Task { await load() } }
             }
             ToolbarItem(placement: .topBarLeading) {
-                Button(copied.map { L("fs_paste") } ?? L("fs_paste"), systemImage: "doc.on.clipboard") {
+                Button(L("fs_paste"), systemImage: "doc.on.clipboard") {
                     if copied != nil { Task { await paste() } }
                 }.disabled(copied == nil)
             }
@@ -119,6 +84,50 @@ struct RemoteFilesView: View {
         } message: { item in Text(L("fs_rename_title", item.name)) }
     }
 
+    private var fileList: some View {
+        List {
+            Section {
+                if !folders.isEmpty {
+                    Button(L("fs_up"), systemImage: "arrow.up") { folders.removeLast() }
+                }
+                Text(L("adb_files_note")).font(.footnote).foregroundStyle(.secondary)
+                Button(L("fs_upload"), systemImage: "square.and.arrow.up") { importing = true }
+                if busy { ProgressView() }
+                if !message.isEmpty { Text(message).foregroundStyle(.secondary) }
+            } header: { Text(verbatim: path).textCase(nil) }
+            ForEach(items, id: \.name) { item in
+                fileRow(item)
+            }
+        }
+    }
+
+    private func metadata(_ item: ProjectorFile) -> String {
+        let date = Date(timeIntervalSince1970: Double(item.mtime) / 1000)
+        let size = ByteCountFormatter.string(fromByteCount: item.size, countStyle: .binary)
+        return "\(size) · \(date.formatted())"
+    }
+
+    private func fileRow(_ item: ProjectorFile) -> some View {
+        Button {
+            if item.dir { folders.append(item.name) }
+            else { Task { await download(item) } }
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: item.name)
+                    if !item.dir {
+                        Text(metadata(item)).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            } icon: { Image(systemName: item.dir ? "folder" : "doc") }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(L("fs_delete"), systemImage: "trash", role: .destructive) { deleting = item }
+            Button(L("fs_rename"), systemImage: "pencil") { rename(item) }
+            Button(L("fs_copy"), systemImage: "doc.on.doc") { copy(item) }
+        }
+    }
+
     private func rename(_ item: ProjectorFile) {
         newName = item.name
         renaming = item
@@ -131,14 +140,14 @@ struct RemoteFilesView: View {
 
     private func renameTo(_ item: ProjectorFile, name: String) async {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !trimmed.contains("/"), trimmed != item.name else { return }
+        guard !trimmed.isEmpty, trimmed != ".", trimmed != "..", !trimmed.contains("/"), trimmed != item.name else { return }
         guard !busy else { return }
         busy = true; message = ""
         let adb = DirectADB(ip: ip)
         defer { busy = false; adb.cancel() }
         do {
             try await adb.rename(path + "/" + item.name, to: path + "/" + trimmed)
-            await load()
+            await refresh()
         } catch { message = L("adb_error") }
     }
 
@@ -149,7 +158,7 @@ struct RemoteFilesView: View {
         defer { busy = false; adb.cancel() }
         do {
             try await adb.delete(path + "/" + item.name)
-            await load()
+            await refresh()
         } catch { message = L("adb_error") }
     }
 
@@ -168,7 +177,8 @@ struct RemoteFilesView: View {
                 let ext = dot.map { String(name.suffix(from: name.index(name.startIndex, offsetBy: $0))) } ?? ""
                 var candidate = base + " (copy)" + ext
                 var n = 2
-                while try await adb.files(path).contains(where: { $0.name == candidate }) {
+                let existing = Set(try await adb.files(path).map(\.name))
+                while existing.contains(candidate) {
                     candidate = base + " (copy \(n))" + ext; n += 1
                 }
                 try await adb.copy(src, to: path + "/" + candidate)
@@ -176,20 +186,24 @@ struct RemoteFilesView: View {
                 try await adb.copy(src, to: path + "/" + name)
             }
             copied = nil
-            message = L("fs_paste_done")
-            await load()
+            await refresh(success: L("fs_paste_done"))
         } catch { message = L("adb_error") }
     }
 
     private func load() async {
         guard !busy else { return }
-        busy = true; message = ""; items = []
+        busy = true
         defer { busy = false }
+        await refresh()
+    }
+
+    private func refresh(success: String = "") async {
+        message = ""; items = []
         let adb = DirectADB(ip: ip)
         defer { adb.cancel() }
         do {
             items = try await adb.files(path)
-            if items.isEmpty { message = L("fs_empty") }
+            message = items.isEmpty ? L("fs_empty") : success
         } catch { message = L("adb_error") }
     }
 
@@ -216,8 +230,8 @@ struct RemoteFilesView: View {
         do {
             let data = try await transferBytes(url)
             try await adb.upload(data, directory: path, name: url.lastPathComponent)
+            await refresh()
             busy = false
-            await load()
         } catch {
             busy = false; message = error is CocoaError ? error.localizedDescription : L("adb_error")
         }

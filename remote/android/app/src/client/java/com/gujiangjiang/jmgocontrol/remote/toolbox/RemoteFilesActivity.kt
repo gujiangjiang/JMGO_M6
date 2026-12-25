@@ -75,7 +75,8 @@ class RemoteFilesActivity : BaseActivity() {
             prefs
         )
 
-        adapter = FileAdapter(items) { item -> onItemTap(item) }
+        adapter = FileAdapter(items, ::onItemTap, ::showItemMenu)
+        updatePasteState()
         b.fsList.layoutManager = GridLayoutManager(this, Ui.span(this))
         b.fsList.adapter = adapter
 
@@ -101,10 +102,10 @@ class RemoteFilesActivity : BaseActivity() {
     }
 
     /** 长按菜单：删除 / 重命名 / 复制 */
-    private fun showItemMenu(item: AdbTool.Item) {
+    private fun showItemMenu(item: AdbTool.Item, anchor: android.view.View) {
         if (loading) return
         val path = "$currentPath/${item.name}"
-        android.widget.PopupMenu(this, b.fsList).apply {
+        android.widget.PopupMenu(this, anchor).apply {
             menu.add(R.string.fs_rename).setOnMenuItemClickListener {
                 promptRename(path, item.name); true
             }
@@ -136,7 +137,7 @@ class RemoteFilesActivity : BaseActivity() {
             .setPositiveButton(R.string.dialog_ok) { _, _ ->
                 val name = et.text.toString().trim()
                 if (name.isEmpty() || '/' in name || name == "." || name == "..") return@setPositiveButton
-                transfer { adb, folder -> AdbTool.upload(adb, folder, "$name/.keep", ByteArray(0)) }
+                transfer { adb, folder -> AdbTool.createFolder(adb, "$folder/$name") }
             }.show()
     }
 
@@ -172,7 +173,7 @@ class RemoteFilesActivity : BaseActivity() {
         if (loading) return
         val name = src.substringAfterLast('/')
         val srcDir = src.substringBeforeLast('/')
-        transfer { adb, folder ->
+        transfer(pasting = true) { adb, folder ->
             if (folder == srcDir) {
                 // 同目录复制：生成唯一名称（name (copy).ext / name (copy 2).ext）
                 val dot = name.lastIndexOf('.')
@@ -180,7 +181,8 @@ class RemoteFilesActivity : BaseActivity() {
                 val ext = if (dot > 0) name.substring(dot) else ""
                 var candidate = "$base (copy)$ext"
                 var n = 2
-                while (AdbTool.files(adb, folder).any { it.name == candidate }) {
+                val existing = AdbTool.files(adb, folder).map { it.name }.toSet()
+                while (candidate in existing) {
                     candidate = "$base (copy ${n++})$ext"
                 }
                 AdbTool.copy(adb, src, "$folder/$candidate")
@@ -188,9 +190,6 @@ class RemoteFilesActivity : BaseActivity() {
                 AdbTool.copy(adb, src, "$folder/$name")
             }
         }
-        Toast.makeText(this, R.string.fs_paste_done, Toast.LENGTH_SHORT).show()
-        copied = null
-        updatePasteState()
     }
 
     private fun error(t: Throwable) {
@@ -198,7 +197,7 @@ class RemoteFilesActivity : BaseActivity() {
             Toast.LENGTH_LONG).show()
     }
 
-    private fun transfer(work: (DirectAdb, String) -> Unit) {
+    private fun transfer(pasting: Boolean = false, work: (DirectAdb, String) -> Unit) {
         if (loading) return
         loading = true
         val folder = currentPath
@@ -209,7 +208,11 @@ class RemoteFilesActivity : BaseActivity() {
                 loading = false
                 b.fsPath.text = folder
                 result.onFailure { error(it) }.onSuccess {
-                    Toast.makeText(this, R.string.adb_done, Toast.LENGTH_SHORT).show()
+                    if (pasting) {
+                        copied = null
+                        updatePasteState()
+                    }
+                    Toast.makeText(this, if (pasting) R.string.fs_paste_done else R.string.adb_done, Toast.LENGTH_SHORT).show()
                     load(folder)
                 }
             }
@@ -238,7 +241,8 @@ class RemoteFilesActivity : BaseActivity() {
 
     private class FileAdapter(
         private val items: List<AdbTool.Item>,
-        private val onClick: (AdbTool.Item) -> Unit
+        private val onClick: (AdbTool.Item) -> Unit,
+        private val onLongClick: (AdbTool.Item, android.view.View) -> Unit
     ) : RecyclerView.Adapter<FileAdapter.VH>() {
 
         class VH(val b: ItemFileBinding) : RecyclerView.ViewHolder(b.root)
@@ -263,7 +267,7 @@ class RemoteFilesActivity : BaseActivity() {
             }
             holder.b.root.setOnClickListener { onClick(f) }
             holder.b.root.setOnLongClickListener {
-                (holder.b.root.context as? RemoteFilesActivity)?.showItemMenu(f)
+                onLongClick(f, it)
                 true
             }
         }

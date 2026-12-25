@@ -113,7 +113,7 @@ extension DirectADB {
     /// 复制文件或目录。
     public func copy(_ source: String, to target: String) async throws {
         let src = try Self.quoted(source); let dst = try Self.quoted(target)
-        guard src != dst else { throw ADBError.response }
+        guard src != dst, !target.hasPrefix(source + "/") else { throw ADBError.response }
         let command = ADBCommands.copy.replacingOccurrences(of: "@src@", with: src)
             .replacingOccurrences(of: "@dst@", with: dst)
         guard try await text(command) == "OK" else { throw ADBError.response }

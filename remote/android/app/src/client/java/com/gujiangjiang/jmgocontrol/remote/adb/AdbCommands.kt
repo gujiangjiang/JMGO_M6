@@ -3,10 +3,11 @@ package com.gujiangjiang.jmgocontrol.remote.adb
 
 internal object AdbCommands {
     const val listFiles = "exec:cd @path@ || exit 1\nfor f in ./* ./.[!.]* ./..?*; do\n  [ -e \"\$f\" ] && [ ! -L \"\$f\" ] || continue\n  stat -c '%s %Y' \"\$f\" 2>/dev/null || continue\n  if [ -d \"\$f\" ]; then printf d; else printf f; fi\n  printf '%s\\000' \"\${f#./}\"\ndone\nprintf OK"
+    const val createFolder = "exec:mkdir @path@ && printf OK"
     const val download = "exec:cat @path@ 2>/dev/null && printf OK"
     const val delete = "exec:[ -e @path@ ] && rm -rf @path@ && printf OK"
     const val rename = "exec:[ -e @src@ ] && [ ! -e @dst@ ] && mv -n @src@ @dst@ && printf OK"
-    const val copy = "exec:[ -e @src@ ] && cp -r @src@ @dst@ && printf OK"
+    const val copy = "exec:[ -e @src@ ] && [ ! -e @dst@ ] && [ ! -L @dst@ ] && cp -r @src@ @dst@ && printf OK"
     const val upload = "exec:set -C\ntmp=@temp@\ntrap 'rm -f \"\$tmp\"' EXIT\nif [ -x /system/bin/busybox ]; then /system/bin/busybox head -c @size@; else head -c @size@; fi > \"\$tmp\" && [ \"\$(stat -c %s \"\$tmp\")\" = @size@ ] && mv -n \"\$tmp\" @path@ && [ ! -e \"\$tmp\" ] && printf OK"
     const val install = "exec:set -C\ntmp=@temp@\ntrap 'rm -f \"\$tmp\"' EXIT\nif [ -x /system/bin/busybox ]; then /system/bin/busybox head -c @size@; else head -c @size@; fi > \"\$tmp\" && [ \"\$(stat -c %s \"\$tmp\")\" = @size@ ] && pm install -r \"\$tmp\""
     const val resetInstaller = "exec:pm clear com.android.packageinstaller"

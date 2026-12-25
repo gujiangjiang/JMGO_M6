@@ -83,6 +83,10 @@ internal class AdbTool private constructor(val service: String, val timeout: Lon
             check(remaining == 0L && suffix.toString("UTF-8") == "OK")
         }
 
+        fun createFolder(adb: DirectAdb, path: String) {
+            check(adb.text(AdbCommands.createFolder.replace("@path@", quote(path))) == "OK")
+        }
+
         /** 删除文件或目录（路径须在 /sdcard 下，经 quote() 校验）。 */
         fun delete(adb: DirectAdb, path: String) {
             check(adb.text(AdbCommands.delete.replace("@path@", quote(path))) == "OK")
@@ -97,6 +101,7 @@ internal class AdbTool private constructor(val service: String, val timeout: Lon
         /** 复制文件或目录。 */
         fun copy(adb: DirectAdb, source: String, target: String) {
             val src = quote(source); val dst = quote(target)
+            require(!target.startsWith("$source/"))
             check(src != dst && adb.text(AdbCommands.copy.replace("@src@", src).replace("@dst@", dst)) == "OK")
         }
 
