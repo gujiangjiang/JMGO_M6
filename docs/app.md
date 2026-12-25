@@ -81,6 +81,14 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 5. 如需高级设置，投影仪端进入 应用设置 → 开启「远程助手服务」，记下 PIN；
 6. 手机端点「更多 → 高级设置 → 连接远程助手」，用数字键盘输入 6 位 PIN。切换到其他投影仪或删除当前设备后需重新输入。
 
+#### Android 13 手机停在「正在安装」
+
+先确认下载的是 `*-client.apk`，将文件的 SHA-256 与同一次构建的 `SHA256SUMS.txt` 对照。若不一致，请重新下载。若一致，打开 Google Play 商店 → 头像 → Play 保护机制，查看扫描状态与警告，检查网络连接。建议保持扫描开启；如有风险警告，请暂停安装并核实来源。
+
+本次用户在同一台 Android 13 手机上实测：0.13 可全新安装和升级，0.15、0.16 仅升级成功，0.17 两种方式都停在「正在安装」。关闭 Play Protect 应用扫描后各版本均能安装。这个对照提示安装等待与扫描流程有关；具体阻塞点仍需安装日志确认。再次遇到时，请记录手机型号、系统版本、安装入口、全新或升级安装、扫描提示和发生时间。
+
+曾将卡顿归因于重复执行 `zipalign` 导致签名块损坏。复核 `59a1f33` [修改前](https://github.com/gujiangjiang/JMGO_M6/actions/runs/51757942998)和[修改后](https://github.com/gujiangjiang/JMGO_M6/actions/runs/51759070367)的 0.15.0 客户端，两个 APK 的 SHA-256 均为 `bc9c492325bd179cf3b2cec9d452014639003dc3369ec5fc3d8417839aeaa54f`，签名块首尾长度字段均为 4088，v2、v3 签名均验证通过。这两份产物不支持原先的判断。
+
 ### 2.3 权限说明
 
 - Android 10 及以下首次打开管家会请求存储权限。手机工具箱的文件传输、安装和重置单独使用 ADB 授权；
@@ -96,6 +104,7 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 - **发布演练**：在 Actions → Build APK → Run workflow 勾选 `preview_release`，或执行 `gh workflow run android.yml --ref main -f preview_release=true`。成功后可下载 `release-preview` 核对四个附件，不会创建标签或发布版本；
 - 工作流会拉取 AOSP 公开 testkey 并与仓库内 `artifacts/certs/testkey.x509.pem`
   做公钥比对，确保与官方 ROM 平台证书一致后才签名；
+- `Build APK` 对签名后的 `client` 和 `server` 分别执行 `zipalign -c -v 4` 只读检查 4 字节对齐，并用 `apksigner verify --verbose --print-certs` 输出签名方案和证书信息。任一检查失败都会中止构建，不上传 APK；
 - 手动本地构建：`cd remote/android && gradle assembleClientRelease assembleServerRelease`
   （需 JDK 17 + Android SDK 34；APK 为未签名产物，用 `apksigner` + testkey 签名）。
 - 管家页面回归：在 `remote/android` 运行 `gradle :app:testServerDebugUnitTest`。`ManagerTest` 使用 Robolectric 模拟无坚果服务的 Android 7 和 14，检查页面创建、显示和关闭，以及 Wi-Fi 定位提示、同名网络去重与缓存标记。首次运行需下载测试依赖，无法替代投影仪实测。

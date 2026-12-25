@@ -92,19 +92,15 @@ jobs:
           V=$(grep -oE "versionName \"[^\"]+\"" remote/android/app/build.gradle | head -1 | cut -d'"' -f2)
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
-      - name: Align and sign APKs
+      - name: Sign APKs and verify alignment and signatures
         run: |
           set -euo pipefail
           BT="$ANDROID_HOME/build-tools/34.0.0"
           mkdir -p /tmp/out
-          declare -A NAMES=( [client]="JMGOControl-${{ steps.ver.outputs.version }}-client.apk" [server]="JMGOControl-${{ steps.ver.outputs.version }}-server.apk" )
           for flavor in client server; do
             UNSIGNED="remote/android/app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk"
-            OUT="/tmp/out/${NAMES[$flavor]}"
-            # AGP assembleRelease 默认已 zipalign(4)；此处直接签名。
-            # 若先对已对齐的 unsigned APK 再跑 zipalign -p 4，会破坏 apksigner
-            # 插入的 APK Signing Block 的 size-before 字段（=0），Android 13
-            # 安装器严格解析时卡在安装（转圈无提示）。apksigner 签名后保持对齐。
+            OUT="/tmp/out/JMGOControl-${{ steps.ver.outputs.version }}-$flavor.apk"
+            # AGP 已对齐 release APK。直接签名，随后只读检查最终产物。
             "$BT/apksigner" sign \
               --key /tmp/testkey.pk8 \
               --cert artifacts/certs/testkey.x509.pem \
@@ -112,7 +108,9 @@ jobs:
               --v2-signing-enabled true \
               --min-sdk-version 23 \
               --out "$OUT" "$UNSIGNED"
-            "$BT/apksigner" verify --print-certs "$OUT" | head -5
+            echo "Verifying $flavor: $OUT"
+            "$BT/zipalign" -c -v 4 "$OUT"
+            "$BT/apksigner" verify --verbose --print-certs "$OUT"
           done
           ls -la /tmp/out
           (cd /tmp/out && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
