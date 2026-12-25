@@ -107,7 +107,7 @@ jobs:
               --cert artifacts/certs/testkey.x509.pem \
               --v1-signing-enabled true \
               --v2-signing-enabled true \
-              --min-sdk-version 24 \
+              --min-sdk-version 23 \
               --out "$OUT" /tmp/aligned.apk
             "$BT/apksigner" verify --print-certs "$OUT" | head -5
           done
