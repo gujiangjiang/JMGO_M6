@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APK</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4f8;color:#163047;font:16px/1.6 system-ui,sans-serif}
+main{max-width:460px;margin:8vh auto;padding:28px;background:white;border-radius:24px;box-shadow:0 12px 40px #16304712}
+strong,output{color:#006c72}h1{margin:6px 0}p{color:#486173}input,button,output,progress{display:block;width:100%;margin-top:16px;accent-color:#006c72}
+input,button{font:inherit;border:1px solid #bfdae2;padding:12px;border-radius:12px}button{background:#006c72;color:white;cursor:pointer}button:disabled{opacity:.55}progress[hidden]{display:none}
+</style>
+<main>
+  <strong></strong><h1></h1><p></p>
+  <form>
+    <input type="text" autocomplete="off" inputmode="numeric" required maxlength="6" pattern="[0-9]{6}">
+    <input type="file" accept=".apk,application/vnd.android.package-archive" required aria-label="APK">
+    <button></button>
+  </form>
+  <progress hidden max="100"></progress><output aria-live="polite"></output>
+</main>
+<script>
+const [app,title,hint,send,checking,done,invalid,locked,space,wrong,lost,code]=@labels@;
+const $=selector=>document.querySelector(selector);
+document.title=title+' · '+app;
+$('strong').textContent=app; $('h1').textContent=title; $('p').textContent=hint;
+$('input').placeholder=code; $('input').setAttribute('aria-label',code); $('button').textContent=send;
+const bar=$('progress'), result=$('output');
+$('form').onsubmit=event=>{
+  event.preventDefault();
+  const file=$('input[type=file]').files[0], pin=$('input').value;
+  if(!file.size || file.size>256*1024*1024 || !/\.apk$/i.test(file.name)){result.textContent=invalid;return}
+  $('button').disabled=true; result.textContent=''; bar.hidden=false; bar.value=0;
+  function post(upload){
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST',upload?'/apk':'/check'); xhr.setRequestHeader('X-Code',pin);
+    if(upload) xhr.upload.onprogress=e=>{
+      bar.value=100*e.loaded/file.size;
+      result.textContent=e.loaded===file.size?checking:Math.floor(bar.value)+'%';
+    };
+    xhr.onloadend=()=>{
+      if(xhr.status===200&&!upload){post(true);return}
+      bar.hidden=true;
+      result.textContent=({200:done,403:wrong,413:invalid,422:invalid,429:locked,507:space})[xhr.status]||lost;
+      $('button').disabled=xhr.status===200||xhr.status===429;
+    };
+    xhr.send(upload?file:null);
+  }
+  post(false);
+};
+</script>

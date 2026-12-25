@@ -5,6 +5,10 @@ Android 手机安装 `client`，投影仪安装 `server`。两份 APK 分别编�
 ## 1. 功能总览
 
 ### server（投影仪端）
+**远程推送（0.17.0 起）**：在首页打开「远程推送」，手机或电脑连接同一可信局域网，在浏览器输入完整的 `http://内网IPv4:端口`，填写屏幕上的 6 位验证码，选择单个已签名 APK（最大 256 MiB），点「上传并安装」。请保持推送页在前台。无需 ADB 或远程助手 PIN。验证码输错 5 次后需刷新；刷新、退出或成功接收后，原地址失效。HTTP 未加密，请勿在公共网络使用。
+
+`push/PushActivity.kt` 和 `PushServer.kt` 使用当前 Wi-Fi 或以太网私有 IPv4 的临时端口。`ApkTransfer.kt` 检查接收长度、清单、ZIP 条目长度与 CRC（展开总量最多 1 GiB），再由 `PackageManager` 解析包和签名信息。校验通过后通过只读 `FileProvider` 调起系统安装器。请核对来源并按系统提示确认；Android 8+ 可能需允许管家安装未知应用。校验无法保证应用安全，安装结果仍受系统签名、兼容性及固件安装限制影响。安装器返回后删除临时包。
+
 普通 Android 手机也可打开管家。`settings/system/Platform.kt` 检查坚果 `SettingService`，缺失时清理、升级、语言、输入法和电源页提供 Android 设置入口，具体页面取决于厂商，缺少对应入口时尝试系统设置首页。普通应用不能代替系统清除其他应用缓存、重启或恢复出厂。
 
 界面预览（Robolectric Android 14 原生渲染，无坚果服务）：[横屏深色首页](images/manager-wide.png) · [手机浅色首页](images/manager-phone.png) · [系统设置](images/manager-settings.png)。以下功能清单包含 M6 专用入口。
