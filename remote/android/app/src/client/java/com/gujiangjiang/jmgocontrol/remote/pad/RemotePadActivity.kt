@@ -1,5 +1,7 @@
 package com.gujiangjiang.jmgocontrol.remote.pad
 
+import androidx.core.widget.doAfterTextChanged
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import android.content.Intent
 import android.app.PictureInPictureParams
@@ -442,16 +444,18 @@ class RemotePadActivity : BaseActivity() {
     }
 
     private fun showTextDialog() {
-        val pad = (16 * resources.displayMetrics.density).toInt()
+        val pad = (24 * resources.displayMetrics.density).toInt()
         val wrapper = FrameLayout(this).apply {
             setPadding(pad, pad / 2, pad, 0)
         }
         val et = EditText(this).apply {
             hint = getString(R.string.pad_text_hint)
-            maxLines = 3
+            minLines = 2
+            maxLines = 4
+            gravity = android.view.Gravity.TOP or android.view.Gravity.START
         }
         wrapper.addView(et)
-        val dialog = AlertDialog.Builder(this)
+        val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.pad_text_title)
             .setMessage(R.string.pad_focus_hint)
             .setView(wrapper)
@@ -460,7 +464,10 @@ class RemotePadActivity : BaseActivity() {
             .show()
         et.requestFocus()
         dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+        val send = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        send.isEnabled = false
+        et.doAfterTextChanged { send.isEnabled = !it.isNullOrEmpty() }
+        send.setOnClickListener {
             val text = et.text.toString()
             if (text.isEmpty()) return@setOnClickListener
             if (client?.sendText(text) == true) {

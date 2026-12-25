@@ -37,6 +37,7 @@ abstract class ToolPage : BaseActivity() {
         // 筛选输入框：圆角卡片样式
         page.addView(EditText(this).apply {
             setHint(R.string.adb_filter); setSingleLine()
+            minimumHeight = (48 * resources.displayMetrics.density).toInt()
             setPadding((14 * resources.displayMetrics.density).toInt(), 0,
                 (14 * resources.displayMetrics.density).toInt(), 0)
             setTextColor(getColor(R.color.text_primary))
@@ -56,15 +57,12 @@ abstract class ToolPage : BaseActivity() {
         addView(it, LinearLayout.LayoutParams(0, -1, 1f))
     }
 
-    /** 胶囊按钮：统一工具箱页按钮外观（bg_chip 圆角 + 主色文字）。 */
-    protected fun pill(label: Int, click: () -> Unit) = Button(this@ToolPage).apply {
+    protected fun pill(label: Int, click: () -> Unit) = com.google.android.material.button.MaterialButton(this@ToolPage).apply {
         setText(label)
         isAllCaps = false
-        setTextColor(getColor(R.color.on_accent))
-        background = getDrawable(R.drawable.bg_chip)
         setPadding((14 * resources.displayMetrics.density).toInt(), 0,
             (14 * resources.displayMetrics.density).toInt(), 0)
-        minHeight = 0
+        minHeight = (48 * resources.displayMetrics.density).toInt()
         setOnClickListener { click() }
     }
 }

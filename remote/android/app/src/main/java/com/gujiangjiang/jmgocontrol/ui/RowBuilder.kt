@@ -47,7 +47,9 @@ class RowBuilder(
         }
         val texts = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = pad
+            }
         }
         row.addView(texts)
 
@@ -64,14 +66,14 @@ class RowBuilder(
         texts.addView(TextView(context).apply {
             text = title
             setTextColor(context.getColor(R.color.text_primary))
-            textSize = 15f
+            textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
         })
         if (!subtitle.isNullOrEmpty()) {
             texts.addView(TextView(context).apply {
                 text = subtitle
                 setTextColor(context.getColor(R.color.text_secondary))
-                textSize = 11f
+                textSize = 13f
                 setPadding(0, (3 * context.resources.displayMetrics.density).toInt(), 0, 0)
             })
         }
@@ -83,6 +85,8 @@ class RowBuilder(
                 textSize = 15f
             })
         }
-        container.addView(row, container.childCount)
+        container.addView(row, LinearLayout.LayoutParams(-1, -2).apply {
+            if (container.childCount > 0) topMargin = (8 * context.resources.displayMetrics.density).toInt()
+        })
     }
 }

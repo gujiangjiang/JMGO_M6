@@ -1,5 +1,6 @@
 package com.gujiangjiang.jmgocontrol.remote.toolbox
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.ProgressDialog
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -8,7 +9,6 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
@@ -48,7 +48,7 @@ class RemoteToolboxActivity : BaseActivity() {
         b.rowLogs.setOnClickListener { open(AdbLogsActivity::class.java) }
         b.rowApps.setOnClickListener { open(AdbAppsActivity::class.java) }
         b.rowPkgReset.setOnClickListener {
-            AlertDialog.Builder(this).setTitle(R.string.tb_pkgreset)
+            MaterialAlertDialogBuilder(this).setTitle(R.string.tb_pkgreset)
                 .setMessage("${session.ip}\n${getString(R.string.tb_pkgreset_msg)}")
                 .setNegativeButton(R.string.dialog_cancel, null)
                 .setPositiveButton(R.string.dialog_ok) { _, _ ->
@@ -142,7 +142,7 @@ class RemoteToolboxActivity : BaseActivity() {
             gravity = android.view.Gravity.CENTER
             setPadding(0, (8 * density).toInt(), 0, 0)
         })
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setView(box)
             .setPositiveButton(R.string.about_done, null)
             .show()

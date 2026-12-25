@@ -19,7 +19,8 @@ struct AdbAppsView: View {
 
     private var rows: [ProjectorPackage] {
         apps.filter { app in
-            guard filter.isEmpty || app.id.localizedCaseInsensitiveContains(filter) else { return false }
+            guard filter.isEmpty || app.id.localizedCaseInsensitiveContains(filter) ||
+                    meta[app.id]?.label.localizedCaseInsensitiveContains(filter) == true else { return false }
             switch category {
             case 0: return !app.system
             case 1: return app.system

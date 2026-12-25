@@ -1,5 +1,6 @@
 package com.gujiangjiang.jmgocontrol.remote.toolbox
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.LayoutInflater
@@ -53,7 +54,7 @@ class RemoteFilesActivity : BaseActivity() {
                 if (it.moveToFirst()) it.getString(0) else null
             }
         }.getOrNull() ?: "upload.bin"
-        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.fs_upload)
+        MaterialAlertDialogBuilder(this).setTitle(R.string.fs_upload)
             .setMessage(getString(R.string.adb_upload_confirm, session.ip, "$folder/$name"))
             .setNegativeButton(R.string.dialog_cancel, null)
             .setPositiveButton(R.string.fs_upload) { _, _ ->
@@ -128,11 +129,21 @@ class RemoteFilesActivity : BaseActivity() {
         b.fsPaste.isEnabled = copied != null
     }
 
+    private fun inputBox(field: android.widget.EditText): android.view.View {
+        val pad = (24 * resources.displayMetrics.density).toInt()
+        field.setSingleLine()
+        field.minimumHeight = pad * 2
+        return android.widget.FrameLayout(this).apply {
+            setPadding(pad, pad / 2, pad, 0)
+            addView(field, -1, -2)
+        }
+    }
+
     private fun promptNewFolder() {
         val et = android.widget.EditText(this).apply { hint = getString(R.string.fs_new_folder_hint) }
-        androidx.appcompat.app.AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.fs_new_folder)
-            .setView(et)
+            .setView(inputBox(et))
             .setNegativeButton(R.string.dialog_cancel, null)
             .setPositiveButton(R.string.dialog_ok) { _, _ ->
                 val name = et.text.toString().trim()
@@ -147,9 +158,9 @@ class RemoteFilesActivity : BaseActivity() {
             selectAll()
             hint = getString(R.string.fs_rename_hint)
         }
-        androidx.appcompat.app.AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.fs_rename_title, oldName))
-            .setView(et)
+            .setView(inputBox(et))
             .setNegativeButton(R.string.dialog_cancel, null)
             .setPositiveButton(R.string.dialog_ok) { _, _ ->
                 val name = et.text.toString().trim()
@@ -159,7 +170,7 @@ class RemoteFilesActivity : BaseActivity() {
     }
 
     private fun confirmDelete(path: String, name: String) {
-        androidx.appcompat.app.AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.fs_delete)
             .setMessage(getString(R.string.fs_confirm_delete, name))
             .setNegativeButton(R.string.dialog_cancel, null)

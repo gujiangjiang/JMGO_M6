@@ -1,5 +1,6 @@
 package com.gujiangjiang.jmgocontrol.remote.toolbox
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
@@ -10,7 +11,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.remote.adb.AdbTool
@@ -67,7 +67,8 @@ class AdbAppsActivity : ToolPage() {
 
     override fun render() {
         if (!::list.isInitialized) return
-        val rows = apps.filter { app -> app.id.contains(filter, true) && when (category.selectedItemPosition) {
+        val rows = apps.filter { app ->
+            (app.id.contains(filter, true) || details[app.id]?.first?.contains(filter, true) == true) && when (category.selectedItemPosition) {
             0 -> !app.system
             1 -> app.system
             2 -> app.disabled
@@ -85,10 +86,7 @@ class AdbAppsActivity : ToolPage() {
                     minimumHeight = (62 * resources.displayMetrics.density).toInt()
                     setPadding((14 * resources.displayMetrics.density).toInt(), 0,
                         (14 * resources.displayMetrics.density).toInt(), 0)
-                    isClickable = true
-                    isFocusable = true
                     setBackgroundResource(R.drawable.bg_entry)
-                    foreground = getDrawable(android.R.attr.selectableItemBackground)
                 }
                 val icon = row.getChildAt(0) as? ImageView ?: ImageView(this@AdbAppsActivity).apply {
                     layoutParams = LinearLayout.LayoutParams(
@@ -101,13 +99,14 @@ class AdbAppsActivity : ToolPage() {
                 val meta = row.getChildAt(1) as? LinearLayout ?: LinearLayout(this@AdbAppsActivity).apply {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    setPadding((12 * resources.displayMetrics.density).toInt(), 0, 0, 0)
                     row.addView(this)
                 }
                 val title = if (meta.childCount > 0) meta.getChildAt(0) as TextView else TextView(this@AdbAppsActivity).apply {
                     setTextColor(getColor(R.color.text_primary)); textSize = 15f; meta.addView(this)
                 }
                 val sub = if (meta.childCount > 1) meta.getChildAt(1) as TextView else TextView(this@AdbAppsActivity).apply {
-                    setTextColor(getColor(R.color.text_secondary)); textSize = 11f
+                    setTextColor(getColor(R.color.text_secondary)); textSize = 12f
                     setPadding(0, (2 * resources.displayMetrics.density).toInt(), 0, 0); meta.addView(this)
                 }
                 val (label, iconB64) = details[app.id] ?: (app.id to null)
@@ -115,7 +114,7 @@ class AdbAppsActivity : ToolPage() {
                 sub.text = if (app.disabled) "${app.id} · ${getString(R.string.adb_disabled)}" else app.id
                 val bmp = iconB64?.let {
                     runCatching {
-                        BitmapFactory.decodeByteArray(Base64.decode(it, Base64.NO_WRAP), 0, 0)
+                        decodeIcon(it)
                     }.getOrNull()
                 }
                 icon.setImageBitmap(bmp)
@@ -154,7 +153,13 @@ class AdbAppsActivity : ToolPage() {
         }.start()
     }
 
+    private fun decodeIcon(encoded: String): android.graphics.Bitmap? {
+        val bytes = Base64.decode(encoded, Base64.NO_WRAP)
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    }
+
     private fun load() {
+        if (busy) return
         pendingList = true
         request({ AdbTool.packages(it) }) {
             apps = it
@@ -209,7 +214,7 @@ class AdbAppsActivity : ToolPage() {
             setPadding((6 * density).toInt(), (6 * density).toInt(), (6 * density).toInt(), (6 * density).toInt())
         }
         val bmp = iconB64?.let {
-            runCatching { BitmapFactory.decodeByteArray(Base64.decode(it, Base64.NO_WRAP), 0, 0) }.getOrNull()
+            runCatching { decodeIcon(it) }.getOrNull()
         }
         headerIcon.setImageBitmap(bmp)
         if (bmp == null) headerIcon.setImageResource(R.drawable.ic_apps)
@@ -245,6 +250,8 @@ class AdbAppsActivity : ToolPage() {
             })
             row.addView(TextView(this).apply {
                 text = value; setTextColor(getColor(R.color.text_primary)); textSize = 13f
+                layoutParams = LinearLayout.LayoutParams(0, -2, 2f)
+                gravity = android.view.Gravity.END
                 setTextIsSelectable(true)
             })
             box.addView(row)
@@ -263,10 +270,11 @@ class AdbAppsActivity : ToolPage() {
             })
         }
 
-        val dialog = AlertDialog.Builder(this).setTitle(R.string.adb_apps)
+        val dialog = MaterialAlertDialogBuilder(this).setTitle(R.string.adb_apps)
             .setView(ScrollView(this).apply { addView(box) }).setNegativeButton(R.string.about_done, null).create()
         fun button(label: Int, action: AdbTool.Action) {
-            box.addView(Button(this).apply {
+            box.addView(com.google.android.material.button.MaterialButton(this).apply {
+                isAllCaps = false
                 setText(label)
                 setOnClickListener {
                     dialog.dismiss()
@@ -286,7 +294,7 @@ class AdbAppsActivity : ToolPage() {
     }
 
     private fun confirm(label: Int, message: String, operation: (DirectAdb) -> Unit) {
-        AlertDialog.Builder(this).setTitle(label).setMessage(message).setNegativeButton(R.string.dialog_cancel, null)
+        MaterialAlertDialogBuilder(this).setTitle(label).setMessage(message).setNegativeButton(R.string.dialog_cancel, null)
             .setPositiveButton(label) { _, _ ->
                 request(operation) { Toast.makeText(this, R.string.adb_done, Toast.LENGTH_SHORT).show(); load() }
             }.show()

@@ -1,5 +1,6 @@
 package com.gujiangjiang.jmgocontrol.ui
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.text.InputType
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -45,7 +46,7 @@ object Dialogs {
             }
         }
         wrap.addView(et)
-        return AlertDialog.Builder(activity)
+        return MaterialAlertDialogBuilder(activity)
             .setTitle(title)
             .setView(wrap)
             .setPositiveButton(R.string.dialog_ok) { _, _ -> onOk(et.text.toString()) }
@@ -60,7 +61,7 @@ object Dialogs {
         positive: Int = R.string.dialog_ok,
         action: () -> Unit
     ) {
-        AlertDialog.Builder(activity)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(title)
             .setMessage(message)
             .setPositiveButton(positive) { _, _ -> action() }

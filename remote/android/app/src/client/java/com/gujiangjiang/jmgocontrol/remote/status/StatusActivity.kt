@@ -70,6 +70,7 @@ class StatusActivity : BaseActivity() {
                 setTextColor(getColor(R.color.text_secondary))
             }, LinearLayout.LayoutParams(0, -2, 2f))
             val label = TextView(this).apply {
+                if (meter || key == "time") typeface = android.graphics.Typeface.MONOSPACE
                 textSize = if (key == "time") 13f else 15f
                 gravity = if (key == "time") Gravity.START else Gravity.END
                 setTextColor(getColor(if (key == "time") R.color.teal else R.color.text_primary))

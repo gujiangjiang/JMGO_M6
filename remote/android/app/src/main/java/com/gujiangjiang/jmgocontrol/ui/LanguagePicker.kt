@@ -1,6 +1,6 @@
 package com.gujiangjiang.jmgocontrol.ui
 
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AppCompatActivity
 import com.gujiangjiang.jmgocontrol.App
 import com.gujiangjiang.jmgocontrol.R
@@ -15,7 +15,7 @@ internal fun languageLabel(language: String) = when (language) {
 internal fun AppCompatActivity.chooseLanguage(prefs: AppPrefs) {
     val languages = listOf(AppPrefs.LANG_SYSTEM, AppPrefs.LANG_ZH, AppPrefs.LANG_EN)
     val labels = languages.map { getString(languageLabel(it)) }.toTypedArray()
-    AlertDialog.Builder(this)
+    MaterialAlertDialogBuilder(this)
         .setTitle(R.string.as_lang)
         .setSingleChoiceItems(labels, languages.indexOf(prefs.lang)) { dialog, index ->
             dialog.dismiss()

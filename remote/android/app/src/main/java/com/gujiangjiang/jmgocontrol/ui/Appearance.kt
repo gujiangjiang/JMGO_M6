@@ -1,9 +1,9 @@
 package com.gujiangjiang.jmgocontrol.ui
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Context
 import android.view.View
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import com.gujiangjiang.jmgocontrol.R
 
@@ -20,7 +20,7 @@ object Appearance {
         val context = row.context
         value.setText(titles[selected(context)])
         row.setOnClickListener {
-            AlertDialog.Builder(context).setTitle(R.string.appearance)
+            MaterialAlertDialogBuilder(context).setTitle(R.string.appearance)
                 .setSingleChoiceItems(titles.map { context.getString(it) }.toTypedArray(), selected(context)) { dialog, index ->
                     dialog.dismiss()
                     value.setText(titles[index])

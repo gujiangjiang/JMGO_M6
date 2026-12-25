@@ -1,5 +1,6 @@
 package com.gujiangjiang.jmgocontrol.remote.connect
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -43,6 +44,10 @@ class RemoteConnectActivity : BaseActivity() {
         b.btnScan.setOnClickListener { restartDiscovery() }
         b.btnCancel.setOnClickListener { finish() }
         b.btnReconnect.setOnClickListener { manualConnect() }
+        b.ipInput.setOnEditorActionListener { _, action, _ ->
+            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) false
+            else b.btnReconnect.performClick()
+        }
         renderSaved()
 
         b.btnScan.setText(R.string.search_start)
@@ -59,7 +64,7 @@ class RemoteConnectActivity : BaseActivity() {
                 isAllCaps = false
                 setOnClickListener { connect(item) }
                 setOnLongClickListener {
-                    if (!checking) androidx.appcompat.app.AlertDialog.Builder(this@RemoteConnectActivity)
+                    if (!checking) MaterialAlertDialogBuilder(this@RemoteConnectActivity)
                         .setTitle(title).setNegativeButton(R.string.dialog_cancel, null)
                         .setPositiveButton(R.string.forget_projector) { _, _ ->
                             prefs.forget(item.ip)

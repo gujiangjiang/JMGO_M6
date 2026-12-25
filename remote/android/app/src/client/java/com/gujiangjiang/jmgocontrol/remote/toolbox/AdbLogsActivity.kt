@@ -56,6 +56,11 @@ class AdbLogsActivity : ToolPage() {
             if (snapshot.isNotEmpty()) runCatching { export.launch("jmgo-log.txt") }
                 .onFailure { snapshot = ""; status.setText(R.string.tb_pick_fail) }
         })
+        for (index in 0 until actions.childCount) {
+            actions.getChildAt(index).layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                if (index > 0) marginStart = (8 * resources.displayMetrics.density).toInt()
+            }
+        }
         page.addView(actions)
         output = TextView(this).apply {
             setTextIsSelectable(true); textSize = 12f; typeface = android.graphics.Typeface.MONOSPACE

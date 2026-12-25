@@ -1,9 +1,9 @@
 package com.gujiangjiang.jmgocontrol.remote.toolbox
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.os.Bundle
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
@@ -85,7 +85,7 @@ class ProjectorSettingsActivity : BaseActivity() {
             setTextSize(12f); setPadding(0, (16 * resources.displayMetrics.density).toInt(), 0, (8 * resources.displayMetrics.density).toInt())
         })
         fun confirm(message: String, action: (DirectAdb) -> Unit) {
-            AlertDialog.Builder(this).setTitle(ip).setMessage(message).setNegativeButton(R.string.dialog_cancel, null)
+            MaterialAlertDialogBuilder(this).setTitle(ip).setMessage(message).setNegativeButton(R.string.dialog_cancel, null)
                 .setPositiveButton(R.string.dialog_ok) { _, _ -> request(action = action) }.show()
         }
         builder.addRow(R.drawable.ic_sync, getString(R.string.fs_refresh), null, onClick = { request() })
@@ -100,7 +100,7 @@ class ProjectorSettingsActivity : BaseActivity() {
                 return
             }
             builder.addRow(icon, name, labels[index], onClick = {
-                AlertDialog.Builder(this).setTitle(name).setSingleChoiceItems(labels.toTypedArray(), index) { d, i ->
+                MaterialAlertDialogBuilder(this).setTitle(name).setSingleChoiceItems(labels.toTypedArray(), index) { d, i ->
                     d.dismiss()
                     if (i != index) confirm("$name → ${labels[i]}") { AdbTool.adjust(it, key, options[i]) }
                 }.setNegativeButton(R.string.dialog_cancel, null).show()

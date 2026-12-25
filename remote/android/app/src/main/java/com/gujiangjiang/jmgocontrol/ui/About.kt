@@ -1,5 +1,6 @@
 package com.gujiangjiang.jmgocontrol.ui
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -9,7 +10,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import com.gujiangjiang.jmgocontrol.BuildConfig
 import com.gujiangjiang.jmgocontrol.R
 
@@ -57,7 +57,7 @@ object About {
             setPadding(0, (8 * dp).toInt(), 0, 0)
         })
 
-        AlertDialog.Builder(activity)
+        MaterialAlertDialogBuilder(activity)
             .setView(android.widget.ScrollView(activity).apply { addView(box) })
             .setPositiveButton(R.string.about_repo) { _, _ -> openRepo(activity) }
             .setNegativeButton(R.string.dialog_ok, null)

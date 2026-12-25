@@ -2,7 +2,7 @@ package com.gujiangjiang.jmgocontrol.remote.toolbox
 
 import android.os.Bundle
 import android.view.View
-import android.widget.Button
+import com.google.android.material.button.MaterialButton
 import com.gujiangjiang.jmgocontrol.R
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
@@ -35,7 +35,8 @@ class AdvancedSettingsActivity : BaseActivity() {
         val pages = mapOf("general" to R.string.m6_general, "advanced" to R.string.m6_picture,
             "bluetooth" to R.string.sys_bluetooth, "power" to R.string.sys_power,
             "clean" to R.string.sys_clean, "device" to R.string.sys_about)
-        for ((key, label) in pages) b.pages.addView(Button(this).apply {
+        for ((key, label) in pages) b.pages.addView(MaterialButton(this).apply {
+            isAllCaps = false
             setText(label)
             setOnClickListener { openPage(key) }
         })
@@ -49,10 +50,13 @@ class AdvancedSettingsActivity : BaseActivity() {
 
     private fun refreshInfo() {
         if (prefs.agentClientPin.isBlank()) { askPin(); return }
+        if (!b.connectAssistant.isEnabled) return
+        b.connectAssistant.isEnabled = false
         status(getString(R.string.tb_connecting))
         Thread {
             val ping = session.client("").get("/ping", 6000)
             if (!ping.ok) {
+                onUi(this) { b.connectAssistant.isEnabled = true }
                 onUi(this) {
                     b.tbState.setText(R.string.advanced_guide)
                     status(getString(R.string.tb_offline_hint))
@@ -60,6 +64,7 @@ class AdvancedSettingsActivity : BaseActivity() {
                 return@Thread
             }
             val info = client().get("/info")
+            onUi(this) { b.connectAssistant.isEnabled = true }
             if (info.code == 403) {
                 onUi(this) {
                     status(getString(R.string.tb_need_pin))
@@ -99,6 +104,16 @@ class AdvancedSettingsActivity : BaseActivity() {
         status(getString(R.string.tb_working))
         Thread {
             val result = client().post("/settings/open?page=$key", ByteArray(0), 10000)
+            if (result.code == 403) {
+                onUi(this) {
+                    b.pages.visibility = View.GONE
+                    b.connectAssistant.visibility = View.VISIBLE
+                    b.tbState.setText(R.string.advanced_guide)
+                    status(getString(R.string.tb_need_pin))
+                    askPin()
+                }
+                return@Thread
+            }
             status(getString(if (result.ok && result.json()?.optBoolean("ok") == true) R.string.adb_done else R.string.m6_failed))
         }.apply { isDaemon = true }.start()
     }

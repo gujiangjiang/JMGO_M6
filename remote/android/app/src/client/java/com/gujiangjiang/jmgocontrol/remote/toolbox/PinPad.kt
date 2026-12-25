@@ -1,6 +1,6 @@
 package com.gujiangjiang.jmgocontrol.remote.toolbox
 
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AppCompatActivity
 import com.gujiangjiang.jmgocontrol.R
 
@@ -22,7 +22,7 @@ internal fun AppCompatActivity.showPinPad(onDismiss: () -> Unit = {}, onPin: (St
         dots.contentDescription = getString(R.string.pin_count, pin.length)
     }
     render()
-    val dialog = AlertDialog.Builder(this).setTitle(R.string.tb_pin_title).setMessage(R.string.tb_pin_msg)
+    val dialog = MaterialAlertDialogBuilder(this).setTitle(R.string.tb_pin_title).setMessage(R.string.tb_pin_msg)
         .setView(android.widget.ScrollView(this).apply { isFillViewport = true; addView(layout, -1, -2) })
         .setOnDismissListener { onDismiss() }.create()
     for (group in listOf(1,2,3,4,5,6,7,8,9,-1,0,-2).chunked(3)) {
@@ -34,7 +34,11 @@ internal fun AppCompatActivity.showPinPad(onDismiss: () -> Unit = {}, onPin: (St
                 insetTop = 0; insetBottom = 0
                 setPadding(0, 0, 0, 0)
                 gravity = android.view.Gravity.CENTER
-                minWidth = 0; minHeight = 0
+                minWidth = 0; minHeight = (48 * dp).toInt()
+                setTextColor(getColor(if (key < 0) R.color.accent else R.color.text_primary))
+                backgroundTintList = android.content.res.ColorStateList.valueOf(
+                    getColor(if (key < 0) R.color.accent_container else R.color.surface)
+                )
                 includeFontPadding = false
                 isAllCaps = false
                 textSize = if (key < 0) 13f else 25f
@@ -63,6 +67,7 @@ internal fun AppCompatActivity.showPinPad(onDismiss: () -> Unit = {}, onPin: (St
             })
         }
     }
+    layout.setPadding(0, 0, 0, (16 * dp).toInt())
     dialog.show()
     dialog.window?.setGravity(android.view.Gravity.CENTER)
 }

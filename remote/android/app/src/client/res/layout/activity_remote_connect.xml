@@ -24,7 +24,7 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:accessibilityLiveRegion="polite" android:textColor="@color/text_secondary" />
             <ProgressBar android:id="@+id/scanProgress" style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginVertical="12dp"
+                android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="12dp" android:layout_marginBottom="12dp"
                 android:indeterminate="true" android:indeterminateTint="@color/accent" />
             <androidx.recyclerview.widget.RecyclerView android:id="@+id/deviceList"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -36,7 +36,7 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
                 <EditText android:id="@+id/ipInput" android:layout_weight="1"
                     android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp"
-                    android:hint="@string/connect_manual_hint" android:inputType="phone" android:digits="0123456789."
+                    android:hint="@string/connect_manual_hint" android:inputType="phone" android:digits="0123456789." android:imeOptions="actionDone"
                     android:maxLength="15" android:singleLine="true" android:textSize="15sp" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnReconnect"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"

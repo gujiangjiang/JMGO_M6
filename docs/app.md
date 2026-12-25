@@ -39,7 +39,7 @@ Android 手机安装 `client`，投影仪安装 `server`。两份 APK 分别编�
 - **工具箱**：通过已授权的 ADB 截图、浏览和传输 `/sdcard` 文件（单文件上限 128 MiB，上传及复制会检查同名目标，Android 新建目录使用 `mkdir`）、查看实时日志、管理应用。日志按缓冲区、最低级别和关键词筛选，保留最近 400 行，清空只影响本页，导出仅包含筛选结果。
 - **远程文件管理**：卡片式文件列表，长按可删除/重命名/复制，底部栏可新建文件夹、粘贴到当前目录（同目录复制自动生成 `(copy)` 名）、上传与刷新。路径限定在 `/sdcard` 下。
 - **截图**：点击后显示进度弹窗，取图后以自适应缩略图预览；截图为原始 PNG 存入「坚果遥控器」相册。
-- **应用管理**：显示应用名称、图标、包名、版本、大小和安装时间，安装 APK。名称与图标由投影仪助手（`/apps`，需 server 0.15.0+，见下文）提供；助手不可用或未配对时退回仅显示包名。对用户应用可启用、停用、清空数据或卸载，操作前核对包名与投影仪 IP。系统应用和本项目应用在详情页只读。实现见 `AdbTool.kt`、`ADBTools.swift`。
+- **应用管理**：可按包名或已加载的应用名筛选。显示应用名称、图标、包名、版本、大小和安装时间，安装 APK。名称与图标由投影仪助手（`/apps`，需 server 0.15.0+，见下文）提供；助手不可用或未配对时退回仅显示包名。对用户应用可启用、停用、清空数据或卸载，操作前核对包名与投影仪 IP。系统应用和本项目应用在详情页只读。实现见 `AdbTool.kt`、`ADBTools.swift`。
 - **安装管理**：APK 安装在「工具箱 → 应用管理」，[重置安装数量限制](install-limit.md)在工具箱内单独确认。两项都使用 ADB，分别见 `AdbTool.kt` 和 `ADBTools.swift`，不需要 root 或助手连接。重置将清除安装器的全部应用数据。
 - **外观**：应用设置可选择跟随系统、浅色或深色，见 `Appearance.kt` 和 `JMGOControlApp.swift`。
 
@@ -94,7 +94,7 @@ CI/Release 中产出两个 APK（均使用与官方 ROM 相同的 AOSP testkey �
 
 - `remote/android/app/src/client`：手机首页、发现与连接、遥控、画面、状态及工具箱。
 - `remote/android/app/src/server`：管理首页、系统设置、实验室、系统服务绑定与远程助手。
-- `remote/android/app/src/main`：语言选择、关于、基础组件、主题与 Holatek 命令码。两端分别声明入口、权限、偏好和应用设置。
+- `remote/android/app/src/main`：语言选择、关于、Material 3 弹窗、基础组件、主题与 Holatek 命令码。两端分别声明入口、权限、偏好和应用设置。
 - `remote/shared/artwork`：启动图标和遥控功能图标 SVG，运行 `python3 remote/tools/render_app_icon.py` 更新 Android 矢量图和 iOS 资源。桌面图标保留深色底板，首页和关于页使用透明前景（`ic_projector_mark` / `ProjectorLogo`）。
 - `remote/shared/i18n/messages.json`：中英文文案。修改后运行 `python3 remote/tools/render_languages.py`，生成两份 APK 各自使用的字符串和 iOS 权限文案；iOS 界面通过 `Models/Language.swift` 直接读取包内 JSON。提交前运行 `python3 remote/tools/render_languages.py --check`。
 
