@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 import JmgoRemoteCore
 
@@ -30,6 +31,48 @@ private final class LogBuffer: @unchecked Sendable {
     }
 }
 
+/// 在同一轮布局里完成排版和定位，避免 SwiftUI 更新正文后再异步滚动。
+private struct LogOutput: UIViewRepresentable {
+    let text: String
+    let live: Bool
+
+    final class TailView: UITextView {
+        var live = true
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard live, bounds.width > 0, bounds.height > 0 else { return }
+            layoutManager.ensureLayout(for: textContainer)
+            let bottom = max(0, contentSize.height - bounds.height)
+            if abs(contentOffset.y - bottom) > 0.5 {
+                setContentOffset(CGPoint(x: 0, y: bottom), animated: false)
+            }
+        }
+    }
+
+    func makeUIView(context: Context) -> TailView {
+        let view = TailView(frame: .zero, textContainer: nil)
+        view.backgroundColor = .clear
+        view.isEditable = false
+        view.contentInsetAdjustmentBehavior = .never
+        view.font = .monospacedSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .regular)
+        view.adjustsFontForContentSizeCategory = true
+        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return view
+    }
+
+    func updateUIView(_ view: TailView, context: Context) {
+        guard view.live != live || view.text != text || view.isSelectable == live else { return }
+        UIView.performWithoutAnimation {
+            view.live = live
+            view.panGestureRecognizer.isEnabled = !live
+            view.isSelectable = !live
+            if view.text != text { view.text = text }
+            view.setNeedsLayout()
+            view.layoutIfNeeded()
+        }
+    }
+}
+
 struct AdbLogsView: View {
     @EnvironmentObject private var device: RemoteDeviceModel
     let ip: String
@@ -54,14 +97,8 @@ struct AdbLogsView: View {
                 VStack { controls }
             }
             Text(failed ? L("adb_error") : L("adb_logs_notice")).font(.caption).foregroundStyle(.secondary)
-            ScrollView {
-                Text(verbatim: visible).font(.system(.caption, design: .monospaced))
-                    .frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
-            }
-            .defaultScrollAnchor(.bottom, for: .initialOffset)
-            .defaultScrollAnchor(running ? .bottom : nil, for: .sizeChanges)
-            .scrollDisabled(running)
-            .transaction { $0.disablesAnimations = true }
+            LogOutput(text: visible, live: running)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding(.horizontal)
         .background(BackgroundMaterial())

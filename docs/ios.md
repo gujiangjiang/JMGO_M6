@@ -11,7 +11,7 @@
 | 工具箱 | 同一套 ADB 客户端，支持文件传输（`RemoteFilesView` 在更名、删除、复制成功后刷新，复制前检查同名目标）、日志、应用管理、安装 APK、重置安装限制及[部分投影仪设置](settings-inventory.md)；应用管理按包名或已加载的名称筛选，显示名称与图标（投影仪助手 `/apps`，需 server 0.15.0+，助手不可用时仅显示包名） | `ADBTools.swift`、`ToolboxView.swift`、`ProjectorSettingsView.swift`、`AdbAppsView.swift` |
 | 高级设置 | 投影仪安装管家并开启远程助手；HTTP 9399，使用 PIN 鉴权 | `Sources/JmgoRemoteCore/Agent/AgentClient.swift`、`ToolboxView.swift` 中的 `AdvancedSettingsView` |
 
-`AdbLogsView` 打开后自动采集，实时模式使用底部滚动锚点，最新日志在下方。点停止可上下翻阅最近 400 行。
+`AdbLogsView` 打开后自动采集。`LogOutput.TailView` 排版后按实际内容高度定位底部，即使达到 400 行上限后换行数变化也重新计算。点停止可上下翻阅最近 400 行。
 
 `ProjectorSettingsView` 先显示固定列表，硬件档位先于屏保加载，自启动在该分组点刷新后查询。`DirectADB.adjust` 只检查和回读本次修改的档位。写入失败时清除该项，点顶部刷新可重新读取。
 

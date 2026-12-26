@@ -72,6 +72,13 @@ class AdbLogsActivity : ToolPage() {
             setTextColor(getColor(R.color.text_primary)); isSaveEnabled = false
         }
         logScroll = object : ScrollView(this) {
+            override fun onTouchEvent(event: android.view.MotionEvent): Boolean =
+                if (current != null) true else super.onTouchEvent(event)
+
+            override fun fling(velocityY: Int) {
+                if (current == null) super.fling(velocityY)
+            }
+
             override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
                 super.onLayout(changed, l, t, r, b)
                 // 排版完成、绘制之前定位，避免 fullScroll 触发焦点滚动和动画。
