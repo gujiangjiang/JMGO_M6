@@ -5,7 +5,6 @@ import android.app.Application
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.widget.Toast
 import com.gujiangjiang.jmgocontrol.R
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -22,6 +21,23 @@ internal object AdbLink : Application.ActivityLifecycleCallbacks {
     private var failures = 0
     private var generation = 0L
     private var enabled = false
+    private var errorMessage = 0
+    private var resumed: Activity? = null
+    private val overlay = RecoveryOverlay()
+    @Synchronized fun blocked() = failures > 0 || errorMessage != 0
+
+    private fun update() {
+        main.post {
+            val error = synchronized(this) { errorMessage }
+            overlay.render(resumed, blocked(), error)
+        }
+    }
+
+    @Synchronized fun retry() {
+        if (!foreground || target.isBlank() || errorMessage == 0) return
+        failures = 1; errorMessage = 0; enabled = true
+        update(); open(target)
+    }
     private val prefs get() = app.getSharedPreferences("adb_link", 0)
 
     @Synchronized fun select(application: Application, ip: String) {
@@ -43,30 +59,42 @@ internal object AdbLink : Application.ActivityLifecycleCallbacks {
 
     // Only warm a connection after this phone has successfully used ADB at this address.
     @Synchronized fun remoteReady(ip: String) {
-        if (ip == target && ip.isNotBlank() && prefs.getString("approved", null) == ip) {
+        if (!blocked() && ip == target && ip.isNotBlank() && prefs.getString("approved", null) == ip) {
             enabled = true
             if (foreground && wire == null && failures == 0) acquire(ip)
         }
     }
 
     @Synchronized fun acquire(ip: String): DirectAdb.Wire {
-        check(ip.isNotBlank() && ip == target && foreground)
+        check(ip.isNotBlank() && ip == target && foreground && !blocked())
         enabled = true
+        return open(ip)
+    }
+
+    private fun open(ip: String): DirectAdb.Wire {
         return wire ?: DirectAdb.Wire(ip).also { wire = it; generation++; it.start() }
     }
 
     @Synchronized fun connected(connection: DirectAdb.Wire) {
         if (wire !== connection) return
         prefs.edit().putString("approved", target).apply()
-        if (failures > 0) notifyUser(R.string.adb_restored)
         failures = 0
+        update()
         heartbeat(connection)
     }
 
     private fun heartbeat(connection: DirectAdb.Wire) {
         timer.schedule({
             if (synchronized(this) { wire !== connection }) return@schedule
-            if (System.nanoTime() - connection.lastPacket >= TimeUnit.SECONDS.toNanos(15)) {
+            if (synchronized(this) { foreground } && System.nanoTime() - connection.lastPacket >= TimeUnit.SECONDS.toNanos(15)) {
+                probe(connection)
+            }
+            heartbeat(connection)
+        }, 15, TimeUnit.SECONDS)
+    }
+
+    private fun probe(connection: DirectAdb.Wire) {
+                if (!connection.probing.compareAndSet(false, true)) return
                 // Socket 写入也可能卡住，定时器不能跟着等待写锁。
                 val watchdog = timer.schedule({
                     lost(connection, java.net.SocketTimeoutException("ADB heartbeat"))
@@ -76,11 +104,8 @@ internal object AdbLink : Application.ActivityLifecycleCallbacks {
                     try { connection.ping() } catch (error: Exception) {
                         lost(connection, error)
                         connection.close()
-                    } finally { watchdog.cancel(false) }
+                    } finally { watchdog.cancel(false); connection.probing.set(false) }
                 }, "ADB heartbeat").start()
-            }
-            heartbeat(connection)
-        }, 15, TimeUnit.SECONDS)
     }
 
     @Synchronized fun lost(connection: DirectAdb.Wire, error: Exception) {
@@ -91,26 +116,25 @@ internal object AdbLink : Application.ActivityLifecycleCallbacks {
             enabled = false
             failures = 0
             prefs.edit().remove("approved").apply()
-            notifyUser(if (error is DirectAdb.Authorization) R.string.live_denied else R.string.live_identity)
+            errorMessage = if (error is DirectAdb.Authorization) R.string.live_denied else R.string.live_identity
+            update()
             return
         }
-        if (failures++ == 0) notifyUser(R.string.adb_reconnecting)
-        val delay = (1L shl (failures - 1).coerceAtMost(5)).coerceAtMost(30)
+        failures++
+        if (failures > 3) errorMessage = R.string.live_connect_error
+        update()
+        if (!foreground || errorMessage != 0) return
+        val delay = 1L shl (failures - 1)
         timer.schedule({ synchronized(this) {
-            if (token == generation && foreground && enabled) acquire(target)
+            if (token == generation && foreground && enabled) open(target)
         } }, delay, TimeUnit.SECONDS)
-    }
-
-    private fun notifyUser(message: Int) {
-        val ip = target
-        main.post {
-            if (foreground && ip == target) Toast.makeText(visible.lastOrNull() ?: app, message, Toast.LENGTH_SHORT).show()
-        }
     }
 
     private fun reset() {
         generation++
         failures = 0
+        errorMessage = 0
+        update()
         val old = wire
         wire = null
         old?.close()
@@ -118,18 +142,22 @@ internal object AdbLink : Application.ActivityLifecycleCallbacks {
 
     @Synchronized override fun onActivityStarted(activity: Activity) {
         visible.add(activity)
+        val returning = !foreground
         foreground = true
-        if (enabled && wire == null && failures == 0) acquire(target)
+        if (returning && enabled && errorMessage == 0) {
+            val current = wire
+            if (current == null) open(target) else if (current.authorized) probe(current)
+        }
     }
     override fun onActivityStopped(activity: Activity) {
         visible.remove(activity)
-        main.postDelayed({ synchronized(this) {
-            if (visible.isEmpty()) { foreground = false; reset() }
-        } }, 1000)
+        synchronized(this) { if (visible.isEmpty()) foreground = false }
     }
     override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
-    override fun onActivityResumed(activity: Activity) = Unit
-    override fun onActivityPaused(activity: Activity) = Unit
+    override fun onActivityResumed(activity: Activity) { resumed = activity; update() }
+    override fun onActivityPaused(activity: Activity) {
+        if (resumed === activity) { resumed = null; overlay.dismiss() }
+    }
     override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
     override fun onActivityDestroyed(activity: Activity) = Unit
 }

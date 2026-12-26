@@ -1,5 +1,7 @@
 {
-  "adb_reconnecting":{"zh":"ADB 连接已断开，正在自动重连…","en":"ADB disconnected. Reconnecting…"},
+  "adb_reconnecting":{"zh":"正在重连…","en":"Reconnecting…"},
+  "adb_retry":{"zh":"重试","en":"Retry"},
+  "adb_retry_failed":{"zh":"ADB 重连失败","en":"ADB reconnection failed"},
   "adb_restored":{"zh":"ADB 已重新连接，请核对中断的操作。","en":"ADB reconnected. Check any interrupted operation."},
   "panel_modes":{"zh":"正投|吊装正投|背投|吊装背投","en":"Front|Ceiling front|Rear|Ceiling rear"},
   "panel_confirm":{"zh":"在投影仪上确认更改。调整后请刷新当前值。","en":"Confirm on the projector, then refresh the values."},

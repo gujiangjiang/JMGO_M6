@@ -68,6 +68,13 @@ class MainActivity : BaseActivity() {
             recreate()
             return
         }
+        if (!justConnected && intent.getBooleanExtra("manualConnect", false)) {
+            deviceReachable = false
+            b.connectButton.isEnabled = true
+            b.connectButton.setText(R.string.entry_connect)
+            b.connectHint.setText(R.string.entry_connect_sub)
+            return
+        }
         render()
         if (!justConnected) refreshDeviceStatus()
         justConnected = false

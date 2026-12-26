@@ -115,6 +115,12 @@ class StatusActivity : BaseActivity() {
         super.onStop()
     }
 
+    internal fun recovered() {
+        b.root.removeCallbacks(poll)
+        adb?.close(); adb = null
+        refresh()
+    }
+
     private fun refresh() {
         val current = ++revision
         val connection = adb ?: DirectAdb(prefs.lastRemoteIp).also {

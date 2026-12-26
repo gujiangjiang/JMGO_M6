@@ -158,6 +158,8 @@ class AdbAppsActivity : ToolPage() {
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
     }
 
+    internal fun recovered() { load() }
+
     private fun load() {
         if (busy) return
         pendingList = true

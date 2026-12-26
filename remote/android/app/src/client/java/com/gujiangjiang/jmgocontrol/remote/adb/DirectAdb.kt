@@ -51,6 +51,9 @@ internal class DirectAdb(private val ip: String) : Closeable {
     }
 
     internal class Wire(val ip: String) : Closeable {
+        val probing = java.util.concurrent.atomic.AtomicBoolean()
+        @Volatile var authorized = false
+            private set
         private val socket = Socket()
         private lateinit var input: DataInputStream
         private val sequence = AtomicInteger()
@@ -64,6 +67,7 @@ internal class DirectAdb(private val ip: String) : Closeable {
             try {
                 connect()
                 socket.soTimeout = 0
+                authorized = true
                 AdbLink.connected(this)
                 ready.countDown()
                 while (!socket.isClosed) {

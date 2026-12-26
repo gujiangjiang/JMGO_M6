@@ -148,6 +148,7 @@ class AdbLogsActivity : ToolPage() {
         render()
     }
 
+    internal fun recovered() { if (live) { stop(); start() } }
     override fun onStart() { super.onStart(); if (live && current == null) start() }
     override fun onStop() { stop(); super.onStop() }
 }

@@ -209,6 +209,11 @@ class RemotePadActivity : BaseActivity() {
         client = null
     }
 
+    internal fun recovered() {
+        preview.recovered()
+        if (client?.connected != true) connect()
+    }
+
     private fun connect() {
         val current = ++generation
         stopRepeat()

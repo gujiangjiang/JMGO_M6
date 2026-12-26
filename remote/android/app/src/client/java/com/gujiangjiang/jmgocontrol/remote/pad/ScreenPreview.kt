@@ -259,6 +259,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
                         host.runOnUiThread {
                             if (id != revision) return@runOnUiThread
                             disconnect()
+                            if (com.gujiangjiang.jmgocontrol.remote.adb.AdbLink.blocked()) return@runOnUiThread
                             fail(when (e) {
                                 is DirectAdb.Authorization -> R.string.live_denied
                                 is DirectAdb.Identity -> R.string.live_identity
@@ -308,6 +309,8 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         note.setText(message)
         note.visibility = VISIBLE
     }
+
+    internal fun recovered() { if (playing) restartStream() }
 
     private fun restartStream() {
         if (!direct || !active) return

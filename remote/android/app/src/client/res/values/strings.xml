@@ -34,8 +34,10 @@
     <string name="adb_package">Package name</string>
     <string name="adb_priority">Minimum priority</string>
     <string name="adb_protected">System apps and JMGO Manager are read-only.</string>
-    <string name="adb_reconnecting">ADB disconnected. Reconnecting…</string>
+    <string name="adb_reconnecting">Reconnecting…</string>
     <string name="adb_restored">ADB reconnected. Check any interrupted operation.</string>
+    <string name="adb_retry">Retry</string>
+    <string name="adb_retry_failed">ADB reconnection failed</string>
     <string name="adb_size">APK size</string>
     <string name="adb_size_error">Choose a file up to 128 MiB</string>
     <string name="adb_system">System apps</string>

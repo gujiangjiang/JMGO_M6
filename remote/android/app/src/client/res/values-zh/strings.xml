@@ -34,8 +34,10 @@
     <string name="adb_package">包名</string>
     <string name="adb_priority">最低级别</string>
     <string name="adb_protected">系统应用和投影管家仅供查看</string>
-    <string name="adb_reconnecting">ADB 连接已断开，正在自动重连…</string>
+    <string name="adb_reconnecting">正在重连…</string>
     <string name="adb_restored">ADB 已重新连接，请核对中断的操作。</string>
+    <string name="adb_retry">重试</string>
+    <string name="adb_retry_failed">ADB 重连失败</string>
     <string name="adb_size">APK 大小</string>
     <string name="adb_size_error">请选择不超过 128 MiB 的文件</string>
     <string name="adb_system">系统应用</string>

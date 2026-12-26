@@ -55,6 +55,8 @@ class ProjectorSettingsActivity : BaseActivity() {
         super.onDestroy()
     }
 
+    internal fun recovered() { request() }
+
     private fun request(change: Pair<String, Int>? = null, page: String? = null) {
         if (busy) return
         val refresh = change == null && page == null

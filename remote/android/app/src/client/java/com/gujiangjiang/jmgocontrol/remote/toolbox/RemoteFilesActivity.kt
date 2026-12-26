@@ -230,6 +230,8 @@ class RemoteFilesActivity : BaseActivity() {
         }.start()
     }
 
+    internal fun recovered() { load(currentPath) }
+
     private fun load(path: String) {
         if (loading) return
         loading = true
