@@ -47,17 +47,18 @@ hardware = {'fan': 'FAN_SPEED', 'lamp': 'LUMINANCE', 'sound': 'TV_SOUND_MODE',
             'spdif': 'TV_SPDIF', 'output': 'TV_SOUND_OUTPUT', 'source': 'TV_INPUTSOURCE_BOOT'}
 read = guard + '''get() { service call holatekos_mananger 1 i32 "$1" i32 "$2" | sed -n 's/^Result: Parcel(00000000 \\([0-9a-f]*\\) .*/\\1/p'; }
 '''
+queries = {}
 for key, name in hardware.items():
     service, code = codes[name]
-    read += f'echo "{key}=$(get {service} {code})"\n'
+    queries[key] = f'get {service} {code}'
     # DlpProvider.set(112) returns 0 after dispatch, setLuminaceValue returns 1 on success.
     result = {'fan': '0000000[01] ', 'lamp': '00000001 '}.get(key, '')
     commands['set' + key.title()] = guard + f'''service call holatekos_mananger 2 i32 {service} i32 {code} i32 @value@ | grep -q '^Result: Parcel(00000000 {result}' && printf OK'''
 dreams = {'dream': 'screensaver_enabled', 'sleep': 'screensaver_activate_on_sleep', 'dock': 'screensaver_activate_on_dock'}
 for key, field in dreams.items():
-    read += f'echo "{key}=$(settings get secure {field})"\n'
+    queries[key] = f'settings get secure {field}'
     commands['set' + key.title()] = guard + f'settings put secure {field} @value@ && printf OK'
-commands['readSettings'] = read + 'echo END'
+commands['readPrefix'] = read
 pages = {'update': 'com.jmgo.update/.HolaUpdateActivity', 'cast': 'com.hpplay.happyplay.aw/.WelcomeActivity',
          'wifi': 'com.android.tv.settings/.connectivity.NetworkActivity',
          'pair': 'com.android.tv.settings/.accessories.AddAccessoryActivity',
@@ -88,14 +89,18 @@ def render(path, header, prefix):
             text = text.replace('$', r'\$')
         lines.append(f'    {prefix} {name} = {text}')
     if path.suffix == '.kt':
-        lines.append('    val controls = mapOf(')
+        lines.append('    val queries = mapOf(')
+        lines += [f'        "{key}" to "{query}",' for key, query in queries.items()]
+        lines += ['    )', '    val controls = mapOf(']
         for key, values in controls.items():
             lines.append(f'        "{key}" to (set{key.title()} to listOf({", ".join(map(str,values))})),')
         lines += ['    )', '    val pages = mapOf(']
         lines += [f'        "{key}" to open{key.title()},' for key in [*pages, 'launcher']]
         lines += ['    )']
     else:
-        lines.append('    static let controls: [String: (String, [Int])] = [')
+        lines.append('    static let queries = [')
+        lines += [f'        "{key}": "{query}",' for key, query in queries.items()]
+        lines += ['    ]', '    static let controls: [String: (String, [Int])] = [']
         for key, values in controls.items():
             lines.append(f'        "{key}": (set{key.title()}, {values}),')
         lines += ['    ]', '    static let pages = [']

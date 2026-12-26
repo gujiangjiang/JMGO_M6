@@ -140,13 +140,19 @@ extension DirectADB {
 
     public static var choices: [String: [Int]] { ADBCommands.controls.mapValues { $0.1 } }
 
-    public func projectorSettings() async throws -> [String: Int] {
-        let lines = try await text(ADBCommands.readSettings).components(separatedBy: "\n")
+    public func projectorSettings(keys: Set<String>? = nil) async throws -> [String: Int] {
+        let selected = keys ?? Set(ADBCommands.queries.keys)
+        var command = ADBCommands.readPrefix
+        for key in selected.sorted() {
+            guard let query = ADBCommands.queries[key] else { throw ADBError.response }
+            command += "\necho \"\(key)=$(\(query))\""
+        }
+        let lines = try await text(command + "\necho END").components(separatedBy: "\n")
         guard lines.last == "END" else { throw ADBError.response }
         var result = [String: Int]()
         for line in lines {
             let parts = line.components(separatedBy: "=")
-            if parts.count == 2, ADBCommands.controls[parts[0]] != nil,
+            if parts.count == 2, selected.contains(parts[0]),
                let value = Int32(parts[1], radix: 16), value >= 0 { result[parts[0]] = Int(value) }
         }
         return result
@@ -154,9 +160,9 @@ extension DirectADB {
 
     public func adjust(_ key: String, value: Int) async throws {
         guard let (command, values) = ADBCommands.controls[key], values.contains(value),
-              let old = try await projectorSettings()[key], values.contains(old),
+              let old = try await projectorSettings(keys: [key])[key], values.contains(old),
               try await text(command.replacingOccurrences(of: "@value@", with: String(value))) == "OK",
-              try await projectorSettings()[key] == value else { throw ADBError.response }
+              try await projectorSettings(keys: [key])[key] == value else { throw ADBError.response }
     }
 
     public func openPage(_ key: String) async throws {

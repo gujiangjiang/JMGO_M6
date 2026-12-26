@@ -45,11 +45,8 @@ class ProjectorSettingsActivity : BaseActivity() {
         render(); request(refreshBoot = true)
     }
 
-    /** 单个 ADB 连接内完成「写入 + 按需回读」，避免每次修改都重开连接与全量读取：
-     * - 写设置项后只回读 settings（不再顺带读取自启动列表，后者依赖慢速 dumpsys）；
-     * - 切换自启动项后只回读自启动列表；
-     * - 打开页面不读任何状态。 */
-    private fun request(refreshSettings: Boolean = true, refreshBoot: Boolean = false, action: (DirectAdb) -> Unit = {}) {
+    private fun request(refreshSettings: Boolean = true, refreshBoot: Boolean = false,
+                        change: Pair<String, Int>? = null, action: (DirectAdb) -> Unit = {}) {
         if (busy) return
         busy = true; status.setText(R.string.tb_working)
         Thread {
@@ -67,6 +64,8 @@ class ProjectorSettingsActivity : BaseActivity() {
                 val ok = t != null && t.first == null && (t.second != null || !refreshSettings) && (t.third != null || !refreshBoot)
                 // 两组数据独立展示，某一项读取失败时移除它的旧值。
                 if (refreshSettings) values = t?.second.orEmpty()
+                // adjust 已核对目标档位；失败时清除该项，避免显示过期值。
+                if (change != null) values = if (ok) values + change else values - change.first
                 if (refreshBoot) boot = t?.third.orEmpty()
                 status.setText(if (ok) R.string.adb_done else R.string.m6_failed)
                 render()
@@ -81,9 +80,9 @@ class ProjectorSettingsActivity : BaseActivity() {
             text = getString(label); setTextColor(getColor(R.color.text_secondary))
             setTextSize(12f); setPadding(0, (16 * resources.displayMetrics.density).toInt(), 0, (8 * resources.displayMetrics.density).toInt())
         })
-        fun confirm(message: String, startup: Boolean = false, action: (DirectAdb) -> Unit) {
+        fun confirm(message: String, change: Pair<String, Int>? = null, action: (DirectAdb) -> Unit) {
             MaterialAlertDialogBuilder(this).setTitle(ip).setMessage(message).setNegativeButton(R.string.dialog_cancel, null)
-                .setPositiveButton(R.string.dialog_ok) { _, _ -> request(refreshSettings = !startup, refreshBoot = startup, action = action) }.show()
+                .setPositiveButton(R.string.dialog_ok) { _, _ -> request(false, change == null, change, action) }.show()
         }
         builder.addRow(R.drawable.ic_sync, getString(R.string.fs_refresh), null, onClick = { request(refreshBoot = true) })
         note(R.string.m6_read)
@@ -99,7 +98,7 @@ class ProjectorSettingsActivity : BaseActivity() {
             builder.addRow(icon, name, labels[index], onClick = {
                 MaterialAlertDialogBuilder(this).setTitle(name).setSingleChoiceItems(labels.toTypedArray(), index) { d, i ->
                     d.dismiss()
-                    if (i != index) confirm("$name → ${labels[i]}") { AdbTool.adjust(it, key, options[i]) }
+                    if (i != index) confirm("$name → ${labels[i]}", key to options[i]) { AdbTool.adjust(it, key, options[i]) }
                 }.setNegativeButton(R.string.dialog_cancel, null).show()
             })
         }
@@ -117,7 +116,7 @@ class ProjectorSettingsActivity : BaseActivity() {
         for ((id, enabled) in boot.toSortedMap()) {
             val label = id.substringAfterLast('/')
             builder.addRow(R.drawable.ic_sync, label, id, toggle[if (enabled) 1 else 0], onClick = {
-                confirm("${getString(R.string.m6_boot)} → ${toggle[if (enabled) 0 else 1]}\n$id\n${getString(R.string.m6_boot_note)}", startup = true) {
+                confirm("${getString(R.string.m6_boot)} → ${toggle[if (enabled) 0 else 1]}\n$id\n${getString(R.string.m6_boot_note)}") {
                     AdbTool.setStartup(it, id, !enabled)
                 }
             })

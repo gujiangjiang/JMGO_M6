@@ -172,6 +172,12 @@ class DirectTest(unittest.TestCase):
                 if stream == 4:
                     self.send('CLSE', 10, stream - 1)
                 self.send('OKAY', 10, stream)
+                if key in ('before', 'after', 'lampBefore', 'lampAfter'):
+                    target = b'fan=$(get 0 112)' if key in ('before', 'after') else b'lamp=$(get 0 100)'
+                    self.assertIn(target, service)
+                    self.assertEqual(service.count(b'$(get '), 1)
+                    self.assertNotIn(b'settings get', service)
+                    self.assertNotIn(b'dumpsys', service)
                 if key == 'lampAuto':
                     self.assertIn(b'holatekos_mananger 2 i32 0 i32 100 i32 0 ', service)
                 if key == 'adjust':

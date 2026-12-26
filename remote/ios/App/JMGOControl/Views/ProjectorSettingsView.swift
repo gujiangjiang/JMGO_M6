@@ -101,8 +101,8 @@ struct ProjectorSettingsView: View {
             }
         } catch { actionError = error }
         switch change {
-        case .setting:
-            if let v = try? await adb.projectorSettings() { values = v } else { values = [:]; readOK = false }
+        case .setting(let key, let value, _):
+            values[key] = actionError == nil ? value : nil
         case .receiver:
             if let v = try? await adb.startup() { boot = v } else { boot = [:]; readOK = false }
         default:

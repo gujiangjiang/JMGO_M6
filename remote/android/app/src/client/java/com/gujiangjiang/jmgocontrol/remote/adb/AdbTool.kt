@@ -134,22 +134,26 @@ internal class AdbTool private constructor(val service: String, val timeout: Lon
             check(adb.text(AdbCommands.resetInstaller) == "Success")
         }
 
-        fun settings(adb: DirectAdb): Map<String, Int> {
-            val lines = adb.text(AdbCommands.readSettings).lines()
+        fun settings(adb: DirectAdb, keys: Set<String> = AdbCommands.queries.keys): Map<String, Int> {
+            val command = keys.joinToString("\n", AdbCommands.readPrefix + "\n", "\necho END") { key ->
+                val query = AdbCommands.queries.getValue(key)
+                "echo \"$key=\$($query)\""
+            }
+            val lines = adb.text(command).lines()
             check(lines.last() == "END")
             return lines.mapNotNull { line ->
                 val key = line.substringBefore('=')
                 val value = line.substringAfter('=').toIntOrNull(16) ?: return@mapNotNull null
-                if (key in AdbCommands.controls) key to value else null
+                if (key in keys) key to value else null
             }.toMap()
         }
 
         fun adjust(adb: DirectAdb, key: String, value: Int) {
             val (command, allowed) = AdbCommands.controls.getValue(key)
             require(value in allowed)
-            check(settings(adb)[key] in allowed)
+            check(settings(adb, setOf(key))[key] in allowed)
             check(adb.text(command.replace("@value@", value.toString())) == "OK")
-            check(settings(adb)[key] == value)
+            check(settings(adb, setOf(key))[key] == value)
         }
 
         fun openPage(adb: DirectAdb, key: String) {

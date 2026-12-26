@@ -24,7 +24,7 @@ internal object AdbCommands {
     const val setDream = "exec:[ \"\$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"\$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nsettings put secure screensaver_enabled @value@ && printf OK"
     const val setSleep = "exec:[ \"\$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"\$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nsettings put secure screensaver_activate_on_sleep @value@ && printf OK"
     const val setDock = "exec:[ \"\$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"\$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nsettings put secure screensaver_activate_on_dock @value@ && printf OK"
-    const val readSettings = "exec:[ \"\$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"\$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nget() { service call holatekos_mananger 1 i32 \"\$1\" i32 \"\$2\" | sed -n 's/^Result: Parcel(00000000 \\([0-9a-f]*\\) .*/\\1/p'; }\necho \"fan=\$(get 0 112)\"\necho \"lamp=\$(get 0 100)\"\necho \"sound=\$(get 1 404)\"\necho \"spdif=\$(get 1 408)\"\necho \"output=\$(get 1 421)\"\necho \"source=\$(get 1 424)\"\necho \"dream=\$(settings get secure screensaver_enabled)\"\necho \"sleep=\$(settings get secure screensaver_activate_on_sleep)\"\necho \"dock=\$(settings get secure screensaver_activate_on_dock)\"\necho END"
+    const val readPrefix = "exec:[ \"\$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"\$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nget() { service call holatekos_mananger 1 i32 \"\$1\" i32 \"\$2\" | sed -n 's/^Result: Parcel(00000000 \\([0-9a-f]*\\) .*/\\1/p'; }"
     const val openUpdate = "exec:am start -W -n com.jmgo.update/.HolaUpdateActivity"
     const val openCast = "exec:am start -W -n com.hpplay.happyplay.aw/.WelcomeActivity"
     const val openWifi = "exec:am start -W -n com.android.tv.settings/.connectivity.NetworkActivity"
@@ -34,6 +34,17 @@ internal object AdbCommands {
     const val openLauncher = "exec:am start -W -a android.settings.SETTINGS -p com.jmgo.launcher"
     const val bootList = "exec:[ \"\$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"\$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nusers=\$(pm list packages -3) || exit 1\nactive=\$(cmd package query-receivers --components -a android.intent.action.BOOT_COMPLETED) || exit 1\ndumpsys package | sed -n '/^      android.intent.action.BOOT_COMPLETED:\$/,/^      [^ ]/p' | /system/bin/busybox awk 'NF==2 {print \$2}'  | while read -r component; do\n  pkg=\${component%/*}\n  echo \"\$users\" | grep -Fxq \"package:\$pkg\" || continue\n  if echo \"\$active\" | grep -Fxq \"\$component\"; then echo \"1=\$component\"; else echo \"0=\$component\"; fi\ndone\necho END"
     const val bootChange = "exec:[ \"\$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"\$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\npm list packages -3 @pkg@ | grep -Fxq 'package:@pkg@' && dumpsys package @pkg@ | sed -n '/^      android.intent.action.BOOT_COMPLETED:\$/,/^      [^ ]/p' | /system/bin/busybox awk 'NF==2 {print \$2}'  | grep -Fxq '@component@' && pm @action@ '@component@'"
+    val queries = mapOf(
+        "fan" to "get 0 112",
+        "lamp" to "get 0 100",
+        "sound" to "get 1 404",
+        "spdif" to "get 1 408",
+        "output" to "get 1 421",
+        "source" to "get 1 424",
+        "dream" to "settings get secure screensaver_enabled",
+        "sleep" to "settings get secure screensaver_activate_on_sleep",
+        "dock" to "settings get secure screensaver_activate_on_dock",
+    )
     val controls = mapOf(
         "fan" to (setFan to listOf(0, 1, 2, 3)),
         "lamp" to (setLamp to listOf(0, 1, 2, 3)),
