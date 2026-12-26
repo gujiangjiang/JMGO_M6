@@ -40,6 +40,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     private val shortcuts = LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
     private var frameAt = 0L
     private var texture: TextureView? = null
+    private var videoSurface: Surface? = null
     private val note = TextView(host).apply {
         gravity = Gravity.CENTER; setTextColor(-1); setBackgroundColor(0x99000000.toInt())
         textSize = 12f; setPadding(12, 6, 12, 6)
@@ -209,6 +210,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
             (view.parent as? FrameLayout)?.removeView(view)
         }
         texture = null
+        videoSurface = null
         frameAt = 0L
     }
 
@@ -240,6 +242,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
             override fun onSurfaceTextureAvailable(value: SurfaceTexture, width: Int, height: Int) {
                 if (id != revision || !active) return
                 val surface = Surface(value)
+                videoSurface = surface
                 val connection = DirectAdb(ip)
                 adb = connection
                 worker.execute {
@@ -319,7 +322,25 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         return runCatching { texture?.takeIf { it.isAvailable }?.bitmap }.getOrNull()
     }
 
-    fun prepareToolbox() = PreviewFrames.put(ip, currentFrame(), frameAt)
+    fun prepareToolbox() {
+        val ticket = PreviewFrames.begin()
+        val at = frameAt
+        if (!playing || at == 0L || android.os.Build.VERSION.SDK_INT < 24) return
+        val surface = videoSurface ?: return
+        val view = texture ?: return
+        val w = view.width
+        val h = view.height
+        if (w <= 0 || h <= 0) return
+        // 只在后台复制视频帧，工具箱导航不等待 GPU；取不到时由截图按钮走 ADB。
+        captures.execute {
+            runCatching {
+                val bitmap = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+                android.view.PixelCopy.request(surface, bitmap, { result ->
+                    if (result == android.view.PixelCopy.SUCCESS) PreviewFrames.put(ticket, ip, bitmap, at)
+                }, android.os.Handler(android.os.Looper.getMainLooper()))
+            }
+        }
+    }
 
     private fun screenshot() {
         if (!direct || !active || busy()) return

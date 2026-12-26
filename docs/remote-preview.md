@@ -30,7 +30,7 @@
 
 Android `remote/adb/LiveDecoder.kt` 将 Annex B 分包组帧，使用 MediaCodec 输出到 TextureView，在解码器支持时启用低延迟选项。iOS `JmgoRemoteCore/ADB/LiveVideo.swift` 使用 VideoToolbox 实时解码，待显示队列只保留最新一帧。视频模式不加固定帧间等待。两档均无音频，受保护内容可能黑屏。
 
-播放中优先将同一 IP 最近 3 秒内的预览帧编码为 PNG，尺寸随预览变化，可能略早于点击时刻。Android 在打开工具箱时交接一帧（`ScreenPreview.prepareToolbox`、`PreviewFrames.take`），iOS 从仍保留的播放器取帧（`LivePicture.freshFrame`）。暂停、过期或没有可用帧时通过 ADB 获取投影仪当前画面。保存位置取决于系统和照片权限。
+播放中优先将同一 IP 最近 3 秒内的预览帧编码为 PNG，尺寸随预览变化，可能略早于点击时刻。Android 7+ 打开工具箱时在后台用 `PixelCopy` 复制视频帧（`ScreenPreview.prepareToolbox`、`PreviewFrames.take`），列表不等待复制。Android 6 工具箱或复制尚未完成时，点击截图直接走 ADB。iOS 从仍保留的播放器取帧（`LivePicture.freshFrame`）。暂停、过期或没有可用帧时通过 ADB 获取投影仪当前画面。保存位置取决于系统和照片权限。
 
 - Android `remote/ScreenshotAlbum.kt`：保存到 `Pictures/坚果遥控器/`。Android 10 及以上使用 MediaStore；旧版需允许写入存储，保存后通知系统扫描。
 - iOS `Models/ScreenshotAlbum.swift`：允许完全访问照片后，应用可查找或创建专用相册。有限访问或仅允许添加时，截图保存到照片图库。若拒绝写入，可在系统设置中更改照片权限后重试。

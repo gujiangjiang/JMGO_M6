@@ -13,13 +13,23 @@ internal object PreviewFrames {
     private var pending: Frame? = null
     private val expire = Runnable { pending = null }
 
-    fun put(ip: String, bitmap: Bitmap?, at: Long) {
+    private var generation = 0L
+
+    fun begin(): Long {
         handler.removeCallbacks(expire)
-        pending = bitmap?.let { Frame(ip, it, at) }
-        if (pending != null) handler.postDelayed(expire, freshnessMs)
+        pending = null
+        return ++generation
+    }
+
+    fun put(ticket: Long, ip: String, bitmap: Bitmap, at: Long) {
+        val age = SystemClock.elapsedRealtime() - at
+        if (ticket != generation || age !in 0L..freshnessMs) return
+        pending = Frame(ip, bitmap, at)
+        handler.postDelayed(expire, freshnessMs - age)
     }
 
     fun take(ip: String): Bitmap? {
+        generation++
         val frame = pending ?: return null
         pending = null
         handler.removeCallbacks(expire)
