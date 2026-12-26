@@ -60,7 +60,7 @@ Android 手机安装 `client`，投影仪安装 `server`。两份 APK 分别编�
   文本输入（commitText）、坚果键/一键3D/手动对焦±/设置等键（枚举值见 [remote-control.md](remote-control.md) §4；
   对焦键在不支持电子调焦的机型（如 M6）上自动隐藏）。
 - **投影仪设置**：手机 `AdbTool.adjust` / `DirectADB.adjust` 在同一连接内只读取目标项、写入并回读确认，失败清除该项。管家本机 `LocalSettingsActivity` 和 `FanSettingsActivity` 直接调用 `HolatekApi.set`，无需 ADB；档位回读不能证明实际转速已经稳定。
-- **加载顺序**：`ProjectorSettingsActivity` / `ProjectorSettingsView` 先显示固定行（`…` 读取中、`—` 无可用值），后台先读亮度、风扇、声音和开机源，另行加载屏保。顶部刷新重新读取档位。自启动只在点该分组的刷新或修改接收器时查询，独立于调档。
+- **加载顺序**：`ProjectorSettingsActivity` / `ProjectorSettingsView` 先显示固定行（`…` 读取中、`—` 无可用值），后台先读亮度、风扇、声音和开机源，另行加载屏保。点「开机自启动」进入独立页面后自动查询接收器。投影仪设置、自启动、文件、应用和已连接助手的高级设置均从右上角刷新当前页。
 - **ADB 长连接**：`AdbLink` / `ADBLink` 为当前投影仪维护一条 ADB 连接。首次使用 ADB 功能时授权，之后遥控连接成功可对上次授权地址预连接。切换或忘记当前设备时关闭连接。调档检查、写入和回读绑定同一连接；中断的操作不会在新连接上继续，请先核对结果。
 - **Android 0.20.0 / iOS 0.7.0**：后台保留套接字，回前台主动探测。断线按 1、2、4 秒间隔自动重试，期间遥控页顶部显示进度，工具页遮罩阻止交互（Android 12+ 支持模糊，旧版降低亮度）。三次失败或授权、密钥错误时可重试或退出至连接首页，保留设备记录。见 `RecoveryOverlay`、`MainActivity.onResume` 和 iOS `ContentView`、`RemoteDeviceModel.exitDevice`。
 - **工具箱**：通过已授权的 ADB 截图、浏览和传输 `/sdcard` 文件（单文件上限 128 MiB，上传及复制会检查同名目标，Android 新建目录使用 `mkdir`）、查看实时日志、管理应用。`AdbLogsActivity` / `AdbLogsView` 进入即采集，每 350 毫秒检查更新，按接收顺序从旧到新排列，实时跟随底部；点停止后可翻阅和选择历史。日志按缓冲区、最低级别和关键词筛选，保留最近 400 行，清空只影响本页，导出仅包含筛选结果。

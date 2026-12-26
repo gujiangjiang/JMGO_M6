@@ -1,4 +1,5 @@
 package com.gujiangjiang.jmgocontrol.remote.toolbox
+import com.gujiangjiang.jmgocontrol.remote.refreshHeader
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.os.Bundle
@@ -82,7 +83,7 @@ class RemoteFilesActivity : BaseActivity() {
         b.fsList.adapter = adapter
 
         b.fsUp.setOnClickListener { if (currentPath != "/sdcard") load(currentPath.substringBeforeLast('/')) }
-        b.fsRefresh.setOnClickListener { load(currentPath) }
+        b.root.refreshHeader(b.filesNote) { load(currentPath) }
         b.fsNewFolder.setOnClickListener { promptNewFolder() }
         b.fsPaste.setOnClickListener { paste() }
         b.fsUpload.setOnClickListener { if (!loading) runCatching { upload.launch(arrayOf("*/*")) }.onFailure { error(it) } }

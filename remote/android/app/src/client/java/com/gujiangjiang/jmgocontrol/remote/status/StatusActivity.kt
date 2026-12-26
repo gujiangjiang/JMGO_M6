@@ -3,7 +3,7 @@ package com.gujiangjiang.jmgocontrol.remote.status
 import android.os.Bundle
 import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.ImageButton
+import com.gujiangjiang.jmgocontrol.remote.refreshHeader
 import android.widget.LinearLayout
 import android.view.Gravity
 import com.gujiangjiang.jmgocontrol.R
@@ -36,22 +36,13 @@ class StatusActivity : BaseActivity() {
         setContentView(b.root)
         b.title.setText(R.string.remote_status)
         val pad = (14 * resources.displayMetrics.density).toInt()
-        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        b.root.removeView(b.title)
-        header.addView(b.title, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(ImageButton(this).apply {
-            setImageResource(R.drawable.pad_refresh)
-            setBackgroundResource(R.drawable.bg_key)
-            contentDescription = getString(R.string.fs_refresh)
-            setOnClickListener {
-                adb?.close(); adb = null
-                failures = 0
-                b.root.removeCallbacks(poll)
-                render(snapshot, getString(R.string.status_checking))
-                refresh()
-            }
-        }, LinearLayout.LayoutParams(pad * 4, pad * 4).apply { marginEnd = pad })
-        b.root.addView(header, 0)
+        b.root.refreshHeader(b.title) {
+            adb?.close(); adb = null
+            failures = 0
+            b.root.removeCallbacks(poll)
+            render(snapshot, getString(R.string.status_checking))
+            refresh()
+        }
         fun card() = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_entry)

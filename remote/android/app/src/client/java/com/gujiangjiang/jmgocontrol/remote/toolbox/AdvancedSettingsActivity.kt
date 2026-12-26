@@ -34,6 +34,7 @@ class AdvancedSettingsActivity : BaseActivity() {
         b.tbDevice.text = getString(R.string.tb_device_line, session.displayName, session.ip)
         b.tbState.text = getString(R.string.advanced_guide)
         b.connectAssistant.setOnClickListener { refreshInfo() }
+        b.refreshAssistant.setOnClickListener { refreshInfo() }
     }
 
     private fun showPages(display: Boolean, controls: JSONObject?) {
@@ -92,7 +93,8 @@ class AdvancedSettingsActivity : BaseActivity() {
         if (prefs.agentClientPin.isBlank()) { askPin(); return }
         if (!b.connectAssistant.isEnabled) return
         b.pages.visibility = View.GONE
-        b.connectAssistant.setText(R.string.connect_assistant)
+        b.refreshAssistant.visibility = View.GONE
+        b.connectAssistant.visibility = View.VISIBLE
         b.connectAssistant.isEnabled = false
         status(getString(R.string.tb_connecting))
         Thread {
@@ -128,7 +130,8 @@ class AdvancedSettingsActivity : BaseActivity() {
                 val controls = info.json()?.optJSONObject("displayControls")
                 b.tbState.setText(if (controls == null) R.string.m6_agent_note else R.string.panel_confirm)
                 showPages(info.json()?.optBoolean("displayPages") == true, controls)
-                b.connectAssistant.setText(R.string.fs_refresh)
+                b.connectAssistant.visibility = View.GONE
+                b.refreshAssistant.visibility = View.VISIBLE
                 b.pages.visibility = View.VISIBLE
                 status("")
             }
@@ -158,6 +161,7 @@ class AdvancedSettingsActivity : BaseActivity() {
             if (result.code == 403) {
                 onUi(this) {
                     b.pages.visibility = View.GONE
+                    b.refreshAssistant.visibility = View.GONE
                     b.connectAssistant.visibility = View.VISIBLE
                     b.connectAssistant.setText(R.string.connect_assistant)
                     b.tbState.setText(R.string.advanced_guide)

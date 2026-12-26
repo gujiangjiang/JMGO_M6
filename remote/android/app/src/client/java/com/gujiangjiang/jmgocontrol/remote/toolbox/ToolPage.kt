@@ -16,6 +16,7 @@ abstract class ToolPage : BaseActivity() {
     protected val status by lazy { TextView(this).apply { setTextColor(getColor(R.color.teal)) } }
     protected var filter = ""
     protected abstract val heading: Int
+    protected val headingView by lazy { TextView(this) }
     protected abstract fun render()
 
     override fun onCreate(state: Bundle?) {
@@ -24,7 +25,7 @@ abstract class ToolPage : BaseActivity() {
         page.setPadding(pad, pad, pad, pad)
 
         // 标题 + 设备（对齐 AppSettings 页风格）
-        page.addView(TextView(this).apply {
+        page.addView(headingView.apply {
             setText(heading); textSize = 22f; setTextColor(getColor(R.color.text_primary))
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             setPadding(0, 0, 0, (3 * resources.displayMetrics.density).toInt())

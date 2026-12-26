@@ -45,6 +45,11 @@
                     android:textSize="12sp" />
             </LinearLayout>
 
+            <ImageButton android:id="@+id/refreshAssistant"
+                android:layout_width="56dp" android:layout_height="56dp"
+                android:background="@drawable/bg_key" android:src="@drawable/pad_refresh"
+                android:contentDescription="@string/fs_refresh" android:visibility="gone" />
+
         </LinearLayout>
         <TextView android:id="@+id/tbState" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textColor="@color/text_primary" android:textSize="16sp" android:lineSpacingExtra="4dp" android:padding="16dp" />

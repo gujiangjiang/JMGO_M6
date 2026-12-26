@@ -111,7 +111,6 @@ struct AdvancedSettingsView: View {
                 statusHeader
                 if assistantReady {
                     Text(controls.isEmpty ? L("m6_agent_note") : L("panel_confirm")).font(.footnote).foregroundStyle(.secondary)
-                    Button(L("fs_refresh"), systemImage: "arrow.clockwise", action: refreshInfo).disabled(connecting)
                     if displayPages {
                         VStack(spacing: 8) {
                             Label(L("panel_image"), systemImage: "rectangle.inset.filled").font(.headline)
@@ -145,6 +144,11 @@ struct AdvancedSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .background(BackgroundMaterial())
         .navigationTitle(L("advanced_settings"))
+        .toolbar {
+            if assistantReady {
+                Button(L("fs_refresh"), systemImage: "arrow.clockwise", action: refreshInfo).disabled(connecting)
+            }
+        }
         .toolbar(.hidden, for: .tabBar)
         .sheet(isPresented: $showPinInput) {
             PinInputSheet { pin in

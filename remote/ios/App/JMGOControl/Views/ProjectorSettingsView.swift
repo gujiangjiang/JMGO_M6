@@ -5,12 +5,9 @@ struct ProjectorSettingsView: View {
     @EnvironmentObject private var device: RemoteDeviceModel
     let ip: String
     @State private var values: [String: Int] = [:]
-    @State private var boot: [String: Bool] = [:]
     @State private var busy = false
     @State private var session: DirectADB?
     @State private var dreams: DirectADB?
-    @State private var startup: DirectADB?
-    @State private var bootStatus = ""
     private let dreamKeys: Set<String> = ["dream", "sleep", "dock"]
     @State private var status = ""
     @State private var pending: Change?
@@ -18,13 +15,10 @@ struct ProjectorSettingsView: View {
 
     private enum Change {
         case setting(String, Int, String)
-        case receiver(String, Bool)
 
         var message: String {
             switch self {
             case .setting(_, _, let message): return message
-            case .receiver(let id, let enable):
-                return L("m6_boot") + " → " + (enable ? L("on") : L("off")) + "\n" + id + "\n" + L("m6_boot_note")
             }
         }
     }
@@ -70,17 +64,8 @@ struct ProjectorSettingsView: View {
                 control("dock", L("m6_dock"), [L("off"), L("on")])
             } footer: { Text(L("m6_theme_note")) }
             Section {
-                Button { Task { await loadBoot() } } label: {
-                    LabeledContent(L("fs_refresh"), value: bootStatus)
-                }
-                ForEach(boot.keys.sorted(), id: \.self) { id in
-                    let enabled = boot[id] == true
-                    Button {
-                        pending = .receiver(id, !enabled); confirming = true
-                    } label: { LabeledContent(id, value: enabled ? L("on") : L("off")) }
-                }
-            } header: { Text(L("m6_boot")) } footer: { Text(L("m6_boot_note")) }
-            .disabled(startup != nil)
+                NavigationLink(L("m6_boot")) { StartupView(ip: ip) }
+            }
             Section {
                 page("update", L("sys_update")); page("wifi", L("sys_wifi"))
                 page("pair", L("m6_pair")); page("launcher", L("m6_launcher"))
@@ -94,7 +79,6 @@ struct ProjectorSettingsView: View {
         .onDisappear {
             session?.cancel(); session = nil; busy = false
             dreams?.cancel(); dreams = nil
-            startup?.cancel(); startup = nil; bootStatus = ""; boot = [:]
         }
         .alert(ip, isPresented: $confirming, presenting: pending) { change in
             Button(L("dialog_cancel"), role: .cancel) {}
@@ -103,9 +87,6 @@ struct ProjectorSettingsView: View {
     }
 
     private func run(change: Change? = nil, page: String? = nil) async {
-        if case .receiver(let id, let enable) = change {
-            await loadBoot(change: (id, enable)); return
-        }
         guard !busy else { return }
         busy = true; status = ""
         let adb = DirectADB(ip: ip)
@@ -142,6 +123,43 @@ struct ProjectorSettingsView: View {
             status = L("m6_failed")
         }
         session = nil; busy = false
+    }
+
+}
+
+private struct StartupView: View {
+    @EnvironmentObject private var device: RemoteDeviceModel
+    let ip: String
+    @State private var boot: [String: Bool] = [:]
+    @State private var startup: DirectADB?
+    @State private var bootStatus = ""
+    @State private var pending: (String, Bool)?
+    @State private var confirming = false
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent(ip, value: bootStatus)
+                ForEach(boot.keys.sorted(), id: \.self) { id in
+                    let enabled = boot[id] == true
+                    Button {
+                        pending = (id, !enabled); confirming = true
+                    } label: { LabeledContent(id, value: enabled ? L("on") : L("off")) }
+                }
+            } footer: { Text(L("m6_boot_note")) }
+            .disabled(startup != nil)
+        }
+        .remoteList()
+        .navigationTitle(L("m6_boot"))
+        .toolbar { Button(L("fs_refresh"), systemImage: "arrow.clockwise") { Task { await loadBoot() } }.disabled(startup != nil) }
+        .task(id: device.recovery) { await loadBoot() }
+        .onDisappear { startup?.cancel(); startup = nil }
+        .alert(ip, isPresented: $confirming, presenting: pending) { change in
+            Button(L("dialog_cancel"), role: .cancel) {}
+            Button(L("dialog_ok")) { Task { await loadBoot(change: change) } }
+        } message: { change in
+            Text(verbatim: L("m6_boot") + " → " + (change.1 ? L("on") : L("off")) + "\n" + change.0 + "\n" + L("m6_boot_note"))
+        }
     }
 
     private func loadBoot(change: (String, Bool)? = nil) async {

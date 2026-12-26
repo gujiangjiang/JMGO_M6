@@ -6,6 +6,7 @@
     android:orientation="vertical">
 
     <TextView
+        android:id="@+id/filesNote"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="12dp"
@@ -128,22 +129,5 @@
             android:textColor="@color/text_primary"
             android:textSize="13sp" />
 
-        <TextView
-            android:id="@+id/fsRefresh"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_entry"
-            android:minHeight="48dp"
-            android:foreground="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingTop="11dp"
-            android:paddingBottom="11dp"
-            android:text="@string/fs_refresh"
-            android:textColor="@color/text_primary"
-            android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>

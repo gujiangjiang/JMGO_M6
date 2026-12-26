@@ -12,6 +12,7 @@ import android.view.ViewGroup
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import com.gujiangjiang.jmgocontrol.R
+import com.gujiangjiang.jmgocontrol.remote.refreshHeader
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.remote.adb.AdbTool
 import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
@@ -47,7 +48,7 @@ class AdbAppsActivity : ToolPage() {
                     .onFailure { status.setText(R.string.tb_pick_fail) }
             }
         })
-        controls.addView(Button(this).apply { setText(R.string.fs_refresh); setOnClickListener { load() } })
+        page.refreshHeader(headingView) { load() }
         page.addView(controls)
         loading = android.widget.ProgressBar(this).apply {
             visibility = View.GONE

@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.gujiangjiang.jmgocontrol.R
+import com.gujiangjiang.jmgocontrol.remote.refreshHeader
 import com.gujiangjiang.jmgocontrol.core.AppPrefs
 import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.remote.adb.AdbCommands
@@ -26,6 +27,8 @@ class ProjectorSettingsActivity : BaseActivity() {
     private var dreams: DirectAdb? = null
     private var startup: DirectAdb? = null
     private var bootStatus = ""
+    private val bootPage by lazy { intent.getBooleanExtra("bootPage", false) }
+    private lateinit var refreshButton: android.widget.ImageButton
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -33,12 +36,12 @@ class ProjectorSettingsActivity : BaseActivity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val pad = (16 * resources.displayMetrics.density).toInt()
         root.setPadding(pad, pad, pad, pad)
-        root.addView(TextView(this).apply {
-            text = getString(R.string.m6_controls) + " · " + ip
+        refreshButton = root.refreshHeader(TextView(this).apply {
+            setText(if (bootPage) R.string.m6_boot else R.string.m6_controls)
             setTextColor(getColor(R.color.text_primary))
             textSize = 22f; typeface = android.graphics.Typeface.DEFAULT_BOLD
             setPadding(0, 0, 0, (4 * resources.displayMetrics.density).toInt())
-        })
+        }) { recovered() }
         status = TextView(this).apply {
             setTextColor(getColor(R.color.text_secondary)); textSize = 12f
             setPadding(0, 0, 0, (8 * resources.displayMetrics.density).toInt())
@@ -47,7 +50,7 @@ class ProjectorSettingsActivity : BaseActivity() {
         rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(android.widget.ScrollView(this).apply { addView(rows) })
         setContentView(root)
-        request()
+        recovered()
     }
 
     override fun onDestroy() {
@@ -55,7 +58,7 @@ class ProjectorSettingsActivity : BaseActivity() {
         super.onDestroy()
     }
 
-    internal fun recovered() { request() }
+    internal fun recovered() { if (bootPage) loadBoot() else request() }
 
     private fun request(change: Pair<String, Int>? = null, page: String? = null) {
         if (busy) return
@@ -65,7 +68,7 @@ class ProjectorSettingsActivity : BaseActivity() {
             values = emptyMap()
         }
         val adb = DirectAdb(ip).also { session = it }
-        busy = true; status.setText(R.string.tb_working)
+        busy = true; status.text = "$ip · ${getString(R.string.tb_working)}"
         render()
         Thread {
             val outcome = runCatching {
@@ -84,7 +87,7 @@ class ProjectorSettingsActivity : BaseActivity() {
                     values = values + outcome.getOrThrow()
                     if (refresh) loadDreams()
                 }
-                status.setText(if (outcome.isSuccess) R.string.adb_done else R.string.m6_failed)
+                status.text = "$ip · " + getString(if (outcome.isSuccess) R.string.adb_done else R.string.m6_failed)
                 render()
             }
         }.start()
@@ -133,9 +136,23 @@ class ProjectorSettingsActivity : BaseActivity() {
             MaterialAlertDialogBuilder(this).setTitle(ip).setMessage(message).setNegativeButton(R.string.dialog_cancel, null)
                 .setPositiveButton(R.string.dialog_ok) { _, _ -> action() }.show()
         }
-        builder.addRow(R.drawable.ic_sync, getString(R.string.fs_refresh), null, onClick = { request() }, enabled = !busy)
-        note(R.string.m6_read)
+        refreshButton.isEnabled = !busy && startup == null
+        refreshButton.alpha = if (refreshButton.isEnabled) 1f else 0.45f
         val toggle = listOf(getString(R.string.off), getString(R.string.on))
+        if (bootPage) {
+            status.text = "$ip · $bootStatus"
+            note(R.string.m6_boot_note)
+            for ((id, enabled) in boot.toSortedMap()) {
+                val label = id.substringAfterLast('/')
+                builder.addRow(R.drawable.ic_sync, label, id, toggle[if (enabled) 1 else 0], enabled = startup == null, onClick = {
+                    confirm("${getString(R.string.m6_boot)} → ${toggle[if (enabled) 0 else 1]}\n$id\n${getString(R.string.m6_boot_note)}") {
+                        loadBoot { AdbTool.setStartup(it, id, !enabled) }
+                    }
+                })
+            }
+            return
+        }
+        note(R.string.m6_read)
         fun control(key: String, name: String, labels: List<String>, icon: Int) {
             val value = values[key]
             if (value == null) {
@@ -166,17 +183,10 @@ class ProjectorSettingsActivity : BaseActivity() {
         control("sleep", getString(R.string.m6_sleep), toggle, R.drawable.ic_power)
         control("dock", getString(R.string.m6_dock), toggle, R.drawable.ic_clean)
         note(R.string.m6_theme_note)
-        builder.addRow(R.drawable.ic_sync, getString(R.string.m6_boot), bootStatus.ifEmpty { null },
-            getString(R.string.fs_refresh), enabled = startup == null, onClick = { loadBoot() })
-        note(R.string.m6_boot_note)
-        for ((id, enabled) in boot.toSortedMap()) {
-            val label = id.substringAfterLast('/')
-            builder.addRow(R.drawable.ic_sync, label, id, toggle[if (enabled) 1 else 0], enabled = startup == null, onClick = {
-                confirm("${getString(R.string.m6_boot)} → ${toggle[if (enabled) 0 else 1]}\n$id\n${getString(R.string.m6_boot_note)}") {
-                    loadBoot { AdbTool.setStartup(it, id, !enabled) }
-                }
-            })
-        }
+        builder.addRow(R.drawable.ic_sync, getString(R.string.m6_boot), null, onClick = {
+            startActivity(android.content.Intent(this, ProjectorSettingsActivity::class.java)
+                .putExtra("ip", ip).putExtra("bootPage", true))
+        })
         note(R.string.m6_pages); note(R.string.m6_pages_note)
         for ((key, label, icon) in listOf(
             Triple("update", R.string.sys_update, R.drawable.ic_sync),
