@@ -34,6 +34,8 @@ Android `remote/adb/LiveDecoder.kt` 将 Annex B 分包组帧，使用 MediaCodec
 
 播放中优先将同一 IP 最近 3 秒内的预览帧编码为 PNG，尺寸随预览变化，可能略早于点击时刻。Android 7+ 打开工具箱时在后台用 `PixelCopy` 复制视频帧（`ScreenPreview.prepareToolbox`、`PreviewFrames.take`），列表不等待复制。Android 6 工具箱或复制尚未完成时，点击截图直接走 ADB。iOS 从仍保留的播放器取帧（`LivePicture.freshFrame`）。暂停、过期或没有可用帧时通过 ADB 获取投影仪当前画面。保存位置取决于系统和照片权限。
 
+工具箱截屏出现重连时，需区分图片错误和连接断开。`DirectAdb.Wire` / `ADBWire` 原先对所有包限制 4096 字节，超限会结束共享连接。现允许已授权的 `WRTE` 最多 256 KiB，发送仍按 4096 字节分块。截屏流等待期间暂缓新心跳，避免先触发 5 秒探测超时；每包等待上限 60 秒。`screencap -p` 分离标准错误，检查 PNG 文件头、IEND 尾部和 16 MiB 上限。`test_capture_keeps_transport` 模拟截断、64 KiB 包和随后读取状态；尚无真机包长或超时记录可确定本次重连原因。
+
 - Android `remote/ScreenshotAlbum.kt`：保存到 `Pictures/坚果遥控器/`。Android 10 及以上使用 MediaStore；旧版需允许写入存储，保存后通知系统扫描。
 - iOS `Models/ScreenshotAlbum.swift`：允许完全访问照片后，应用可查找或创建专用相册。有限访问或仅允许添加时，截图保存到照片图库。若拒绝写入，可在系统设置中更改照片权限后重试。
 

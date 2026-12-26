@@ -33,13 +33,14 @@ internal class DirectAdb(private val ip: String) : Closeable {
     override fun close() { closed = true; current?.stop() }
 
     fun screenshot() = request(CAPTURE, timeout = 60).also {
-        check(it.size >= 8 && it.copyOf(8).contentEquals(byteArrayOf(-119,80,78,71,13,10,26,10)))
+        check(it.size >= 24 && it.copyOf(8).contentEquals(byteArrayOf(-119,80,78,71,13,10,26,10)))
+        check(it.copyOfRange(it.size - 12, it.size).contentEquals(byteArrayOf(0,0,0,0,73,69,78,68,-82,66,96,-126)))
     }
     fun statistics() = request(STATUS).toString(Charsets.UTF_8)
 
     private data class Packet(val name: String, val a: Int, val b: Int, val body: ByteArray)
 
-    private class Inbox {
+    private class Inbox(val capturing: Boolean) {
         // 旧版 ADB 每个 WRTE 等待单独确认，不在读线程执行解码或文件 IO。
         val packets = ArrayBlockingQueue<Packet>(4)
         fun stop() { packets.clear(); packets.offer(Packet("STOP", 0, 0, byteArrayOf())) }
@@ -58,6 +59,7 @@ internal class DirectAdb(private val ip: String) : Closeable {
         private lateinit var input: DataInputStream
         private val sequence = AtomicInteger()
         private val streams = ConcurrentHashMap<Int, Inbox>()
+        val capturing get() = streams.values.any { it.capturing }
         private val ready = CountDownLatch(1)
         @Volatile private var failure: Exception? = null
         @Volatile var lastPacket = System.nanoTime()
@@ -129,7 +131,7 @@ internal class DirectAdb(private val ip: String) : Closeable {
         while (!ready.await(100, TimeUnit.MILLISECONDS)) check(!owner.closed)
         failure?.let { throw it }
         val stream = sequence.incrementAndGet()
-        val inbox = Inbox()
+        val inbox = Inbox(service == CAPTURE)
         streams[stream] = inbox
         owner.current = inbox
         var remote = 0
@@ -189,10 +191,13 @@ internal class DirectAdb(private val ip: String) : Closeable {
         val bytes = ByteArray(24).also { input.readFully(it) }
         val header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         val length = header.getInt(12)
-        check(header.getInt(0).inv() == header.getInt(20) && length in 0..4096)
+        val name = String(bytes, 0, 4, Charsets.US_ASCII)
+        // 保持旧版发送分块；部分 adbd 的 WRTE 可达到 256 KiB。
+        val limit = if (authorized && name == "WRTE") 256 * 1024 else 4096
+        check(header.getInt(0).inv() == header.getInt(20) && length in 0..limit)
         val body = ByteArray(length).also { input.readFully(it) }
         check(body.checksum() == header.getInt(16))
-        return Packet(String(bytes, 0, 4, Charsets.US_ASCII), header.getInt(4), header.getInt(8), body)
+        return Packet(name, header.getInt(4), header.getInt(8), body)
     }
     }
 
@@ -212,7 +217,7 @@ internal class DirectAdb(private val ip: String) : Closeable {
     }
 
     companion object {
-        private const val CAPTURE = "exec:screencap -p"
+        private const val CAPTURE = "exec:screencap -p 2>/dev/null"
         private const val VIDEO = "exec:screenrecord --output-format=h264 --size 960x540 --bit-rate 2000000 --time-limit 120 -"
         private const val VIDEO_HD = "exec:screenrecord --output-format=h264 --size 1280x720 --bit-rate 4000000 --time-limit 120 -"
         private const val STATUS = "exec:getprop ro.product.model; getprop ro.build.version.release; getprop ro.build.display.id; getprop ro.serialno; head -1 /proc/stat; cat /proc/meminfo; df -k /data"

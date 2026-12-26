@@ -115,7 +115,7 @@ class RemoteToolboxActivity : BaseActivity() {
                 capture = null
                 if (bytes == null || bmp == null) {
                     b.rowShot.isEnabled = true
-                    status(getString(R.string.live_connect_error))
+                    status(getString(R.string.live_error))
                     return@onUi
                 }
                 Thread {

@@ -33,7 +33,7 @@ extension Data {
 
 /// A cancellable handle. ADBLink owns the shared transport, not the calling view.
 public final class DirectADB: @unchecked Sendable {
-    static let capture = "exec:screencap -p"
+    static let capture = "exec:screencap -p 2>/dev/null"
     static let video = "exec:screenrecord --output-format=h264 --size 960x540 --bit-rate 2000000 --time-limit 120 -"
     static let videoHD = "exec:screenrecord --output-format=h264 --size 1280x720 --bit-rate 4000000 --time-limit 120 -"
     static let status = "exec:getprop ro.product.model; getprop ro.build.version.release; getprop ro.build.display.id; getprop ro.serialno; head -1 /proc/stat; cat /proc/meminfo; df -k /data"
@@ -137,6 +137,7 @@ final class ADBWire: @unchecked Sendable {
     private var stopped = false
     private var sequence: UInt32 = 0
     private var streams: [UInt32: ADBInbox] = [:]
+    private var captures = 0
     private let ready = DispatchGroup()
     private var failure: Error?
     private var lastPacket = DispatchTime.now()
@@ -163,7 +164,7 @@ final class ADBWire: @unchecked Sendable {
                 while true {
                     // 后台暂停心跳，空闲不等于断线。shutdown 仍可唤醒 poll。
                     deadline = .distantFuture
-                    let packet = try receive()
+                    let packet = try receive(authorized: true)
                     lock.lock()
                     lastPacket = .now()
                     let inbox = streams[packet.b]
@@ -180,7 +181,8 @@ final class ADBWire: @unchecked Sendable {
     }
 
     func pingIfIdle(force: Bool = false) throws {
-        lock.lock(); let last = lastPacket; lock.unlock()
+        lock.lock(); let last = lastPacket; let capturing = captures > 0; lock.unlock()
+        if capturing { return }
         if !force && last + 15 > .now() { return }
         let result = try exchange(ADBInbox(), "exec:echo OK", consume: nil, input: nil, timeout: 5)
         guard result.starts(with: [79, 75]) else { throw ADBError.connection }
@@ -236,10 +238,14 @@ final class ADBWire: @unchecked Sendable {
         sequence &+= 1
         let stream = sequence
         streams[stream] = inbox
+        if name == DirectADB.capture { captures += 1 }
         lock.unlock()
         var remote: UInt32 = 0
         defer {
-            lock.lock(); streams.removeValue(forKey: stream); lock.unlock()
+            lock.lock()
+            streams.removeValue(forKey: stream)
+            if name == DirectADB.capture { captures -= 1 }
+            lock.unlock()
             if remote != 0 { try? sendPacket("CLSE", stream, remote) }
         }
         try inbox.check()
@@ -263,8 +269,12 @@ final class ADBWire: @unchecked Sendable {
             guard packet.a == open.a, packet.b == stream else { throw ADBError.response }
             if packet.name == "CLSE" {
                 if consume != nil { return Data() }
-                guard !bytes.isEmpty, name != DirectADB.capture || bytes.starts(with: [137,80,78,71,13,10,26,10])
-                else { throw ADBError.response }
+                guard !bytes.isEmpty else { throw ADBError.response }
+                if name == DirectADB.capture {
+                    guard bytes.count >= 24, bytes.starts(with: [137,80,78,71,13,10,26,10]),
+                          bytes.suffix(12).elementsEqual([0,0,0,0,73,69,78,68,174,66,96,130])
+                    else { throw ADBError.response }
+                }
                 return bytes
             }
             guard packet.name == "WRTE", bytes.count + packet.body.count <= limit
@@ -307,11 +317,13 @@ final class ADBWire: @unchecked Sendable {
         return bytes
     }
 
-    private func receive() throws -> (name: String, a: UInt32, b: UInt32, body: Data) {
+    private func receive(authorized: Bool = false) throws -> (name: String, a: UInt32, b: UInt32, body: Data) {
         let header = try read(24)
-        guard header.word(0) == ~header.word(20), header.word(12) <= 4096 else { throw ADBError.response }
+        let name = String(decoding: header.prefix(4), as: UTF8.self)
+        let limit: UInt32 = authorized && name == "WRTE" ? 256 * 1024 : 4096
+        guard header.word(0) == ~header.word(20), header.word(12) <= limit else { throw ADBError.response }
         let body = try read(Int(header.word(12)))
         guard body.reduce(UInt32(0), { $0 + UInt32($1) }) == header.word(16) else { throw ADBError.response }
-        return (String(decoding: header.prefix(4), as: UTF8.self), header.word(4), header.word(8), body)
+        return (name, header.word(4), header.word(8), body)
     }
 }

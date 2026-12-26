@@ -139,6 +139,28 @@ class DirectTest(unittest.TestCase):
         self.reader = self.sock.makefile('rb')
         self.addCleanup(self.reader.close)
 
+    def test_capture_keeps_transport(self):
+        self.launch('''
+let client = DirectADB(ip: "127.0.0.1")
+do { _ = try await client.screenshot(); fatalError("truncated PNG") } catch ADBError.response {}
+let image = try await client.screenshot()
+precondition(image.count == 65536)
+let state = try await client.statistics()
+precondition(state == "ready")
+''')
+        self.read('CNXN', 0x01000000, 4096)
+        self.send('CNXN', 0x01000000, 4096)
+        large = PNG[:8] + bytes(65536 - 20) + PNG[-12:]
+        for stream, data in enumerate([PNG[:-1], large, b'ready'], 1):
+            key = 'capture' if stream < 3 else 'status'
+            self.assertEqual(self.read('OPEN', stream, 0), SPEC[key].encode() + b'\0')
+            self.send('OKAY', 10, stream)
+            self.send('WRTE', 10, stream, data)
+            self.read('OKAY', stream, 10)
+            self.send('CLSE', 10, stream)
+            self.read('CLSE', stream, 10)
+        self.assertEqual(self.proc.wait(5), 0)
+
     def test_multiplex_and_reconnect(self):
         self.launch('''
 let ip = "127.0.0.1"

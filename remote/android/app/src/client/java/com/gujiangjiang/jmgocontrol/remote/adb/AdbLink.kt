@@ -94,6 +94,7 @@ internal object AdbLink : Application.ActivityLifecycleCallbacks {
     }
 
     private fun probe(connection: DirectAdb.Wire) {
+                if (connection.capturing) return
                 if (!connection.probing.compareAndSet(false, true)) return
                 // Socket 写入也可能卡住，定时器不能跟着等待写锁。
                 val watchdog = timer.schedule({
