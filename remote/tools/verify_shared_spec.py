@@ -66,13 +66,9 @@ def main() -> int:
             if not re.search(r'(?<!\d)' + re.escape(value) + r'(?!\d)', source):
                 errors.append(f'{transport.name} 与 preview.json {key}={value} 不一致')
         panel = view.read_text(encoding='utf-8')
-        if 'AgentClient' in panel or not re.search(r'\.(video|frames|pixelBuffers)\(', panel):
+        if preview['streamOnly'] and ('AgentClient' in panel or 'fallback' in panel or
+                                      not re.search(r'\.(video|frames|pixelBuffers)\(', panel)):
             errors.append(f'{view.name} 应直接使用 ADB 视频流')
-        mode = re.escape(preview['defaultMode'])
-        delay = preview['captureDelayMs']
-        if (not re.search(rf'var mode = Mode\.{mode}\b', panel, re.I) or
-                'captureFrame(' not in panel or not re.search(rf'\b{delay}L?\)', panel)):
-            errors.append(f'{view.name} 默认取帧模式或间隔与 preview.json 不一致')
     mouse = json.loads((SPEC / 'mouse.json').read_text(encoding='utf-8'))
     if read_kotlin_constants(CLIENT / 'remote/protocol/Anymote.kt').get('BTN_MOUSE') != str(mouse['button']):
         errors.append('mouse.json 与 Android BTN_MOUSE 不一致')

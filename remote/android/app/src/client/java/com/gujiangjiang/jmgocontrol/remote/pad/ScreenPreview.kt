@@ -25,10 +25,7 @@ import java.util.concurrent.Executors
 
 class PreviewState : ViewModel() {
     var direct = false
-    enum class Mode(val label: Int) {
-        COMPATIBLE(R.string.quality_compatible), STANDARD(R.string.quality_standard), HD(R.string.quality_hd)
-    }
-    var mode = Mode.COMPATIBLE
+    var original = false
     var playing = false
 }
 
@@ -42,7 +39,6 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     private val arrows = LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
     private val shortcuts = LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
     private var frameAt = 0L
-    private var still: android.graphics.Bitmap? = null
     private var texture: TextureView? = null
     private var videoSurface: Surface? = null
     private val note = TextView(host).apply {
@@ -82,9 +78,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         setOnClickListener { if (!locked && !floating) action() }
     }
     private val quality = key(R.string.quality_standard) {
-        if (busy()) return@key
-        val modes = PreviewState.Mode.values()
-        state.mode = modes[(state.mode.ordinal + 1) % modes.size]
+        state.original = !state.original
         qualityLabel()
         if (playing && !busy()) restartStream()
     }
@@ -179,7 +173,7 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     }
 
     private fun qualityLabel() {
-        quality.setText(state.mode.label)
+        quality.setText(if (state.original) R.string.quality_hd else R.string.quality_standard)
     }
 
     private fun updateControls() {
@@ -203,7 +197,6 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     private fun choose() {
         disconnect()
         direct = !direct
-        if (direct) { state.mode = PreviewState.Mode.COMPATIBLE; qualityLabel() }
         pause.isEnabled = true
         shot.isEnabled = true
         image.setImageDrawable(null)
@@ -218,7 +211,6 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         }
         texture = null
         videoSurface = null
-        still = null
         frameAt = 0L
     }
 
@@ -236,50 +228,16 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
         if (active && start) restartStream()
     }
 
-    // 每张图显示后再计时，慢速设备不会积压截图，也不启动录屏虚拟显示。
-    private fun captureFrame(id: Int, connection: DirectAdb) {
-        if (id != revision || adb !== connection || !active || !playing) return
-        worker.execute {
-            val result = runCatching {
-                val bytes = connection.screenshot()
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                check(bounds.outWidth in 1..4096 && bounds.outHeight in 1..4096)
-                checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
-            }
-            host.runOnUiThread {
-                if (id != revision || adb !== connection) return@runOnUiThread
-                val frame = result.getOrNull()
-                if (frame == null) {
-                    disconnect()
-                    if (!com.gujiangjiang.jmgocontrol.remote.adb.AdbLink.blocked()) fail(R.string.live_error)
-                    return@runOnUiThread
-                }
-                still = frame
-                frameAt = android.os.SystemClock.elapsedRealtime()
-                image.setImageBitmap(frame)
-                note.visibility = GONE
-                postDelayed({ captureFrame(id, connection) }, 1000L)
-            }
-        }
-    }
-
     private fun stream() {
         val id = ++revision
-        note.setText(R.string.live_wait)
-        note.visibility = VISIBLE
-        if (state.mode == PreviewState.Mode.COMPATIBLE) {
-            val connection = DirectAdb(ip)
-            adb = connection
-            captureFrame(id, connection)
-            return
-        }
-        val hd = state.mode == PreviewState.Mode.HD
+        val hd = state.original
         val target = image
         val container = this
         val view = TextureView(host)
         texture = view
         view.setOnClickListener { target.performClick() }
+        note.setText(R.string.live_wait)
+        note.visibility = VISIBLE
         view.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(value: SurfaceTexture, width: Int, height: Int) {
                 if (id != revision || !active) return
@@ -364,14 +322,12 @@ internal class ScreenPreview(private val host: RemotePadActivity, private val ip
     private fun currentFrame(): android.graphics.Bitmap? {
         val age = android.os.SystemClock.elapsedRealtime() - frameAt
         if (!playing || frameAt == 0L || age !in 0L..PreviewFrames.freshnessMs) return null
-        still?.let { return it }
         return runCatching { texture?.takeIf { it.isAvailable }?.bitmap }.getOrNull()
     }
 
     fun prepareToolbox() {
         val ticket = PreviewFrames.begin()
         val at = frameAt
-        still?.let { PreviewFrames.put(ticket, ip, it, at); return }
         if (!playing || at == 0L || android.os.Build.VERSION.SDK_INT < 24) return
         val surface = videoSurface ?: return
         val view = texture ?: return

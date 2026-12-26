@@ -2,7 +2,6 @@ import SwiftUI
 import JmgoRemoteCore
 import UIKit
 import CoreVideo
-import CoreImage
 
 struct ScreenPreview: View {
     let model: String
@@ -12,8 +11,7 @@ struct ScreenPreview: View {
     let press: (Int, Bool) -> Void
     @EnvironmentObject private var device: RemoteDeviceModel
     @Environment(\.scenePhase) private var phase
-    private enum Mode { case compatible, standard, hd }
-    @State private var mode = Mode.compatible
+    @State private var original = false
     @State private var direct = false
     @State private var playing = false
     @StateObject private var picture = LivePicture()
@@ -99,21 +97,10 @@ struct ScreenPreview: View {
             let connection = DirectADB(ip: ip)
             defer { connection.cancel() }
             do {
-                if mode == .compatible {
-                    let context = CIContext(options: [.cacheIntermediates: false])
-                    while !Task.isCancelled {
-                        let frame = try await connection.captureFrame(context: context)
-                        try Task.checkCancellation()
-                        picture.render(frame, ip: ip)
-                        wide = CVPixelBufferGetWidth(frame) >= CVPixelBufferGetHeight(frame)
-                        try await Task.sleep(for: .milliseconds(1000))
-                    }
-                    return
-                }
                 let current = try await connection.displaySize()
                 guard !Task.isCancelled else { return }
                 display = current
-                for try await frame in connection.pixelBuffers(hd: mode == .hd, display: current) {
+                for try await frame in connection.pixelBuffers(hd: original, display: current) {
                     guard !Task.isCancelled else { return }
                     picture.render(frame, ip: ip)
                     let landscape = CVPixelBufferGetWidth(frame) >= CVPixelBufferGetHeight(frame)
@@ -186,14 +173,7 @@ struct ScreenPreview: View {
         VStack {
             HStack {
                 Group {
-                    Button(mode == .compatible ? L("quality_compatible") : (mode == .hd ? L("quality_hd") : L("quality_standard"))) {
-                        switch mode {
-                        case .compatible: mode = .standard
-                        case .standard: mode = .hd
-                        case .hd: mode = .compatible
-                        }
-                        revision += 1
-                    }
+                    Button(original ? L("quality_hd") : L("quality_standard")) { original.toggle(); revision += 1 }
                     Button(playing ? L("live_pause") : L("live_resume"), systemImage: playing ? "pause" : "play") { setPlaying(!playing) }
                     Button(L("live_pip"), systemImage: "pip.enter") { picture.start() }
                         .disabled(!playing || wide == nil || picture.floating)
@@ -258,7 +238,6 @@ struct ScreenPreview: View {
     }
 
     private func setup() {
-        mode = .compatible
         direct = true
         controls = true
         setPlaying(true)

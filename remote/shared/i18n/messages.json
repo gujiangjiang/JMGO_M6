@@ -1220,10 +1220,6 @@
     "en": "Power off the device?",
     "zh": "确定关闭设备电源吗？"
   },
-  "quality_compatible": {
-    "en": "Still",
-    "zh": "兼容"
-  },
   "quality_hd": {
     "en": "HD",
     "zh": "高清"
