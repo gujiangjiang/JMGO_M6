@@ -67,11 +67,17 @@ internal object AdbLink : Application.ActivityLifecycleCallbacks {
         timer.schedule({
             if (synchronized(this) { wire !== connection }) return@schedule
             if (System.nanoTime() - connection.lastPacket >= TimeUnit.SECONDS.toNanos(15)) {
-                try { connection.ping() } catch (error: Exception) {
-                    lost(connection, error)
+                // Socket 写入也可能卡住，定时器不能跟着等待写锁。
+                val watchdog = timer.schedule({
+                    lost(connection, java.net.SocketTimeoutException("ADB heartbeat"))
                     connection.close()
-                    return@schedule
-                }
+                }, 12, TimeUnit.SECONDS)
+                Thread({
+                    try { connection.ping() } catch (error: Exception) {
+                        lost(connection, error)
+                        connection.close()
+                    } finally { watchdog.cancel(false) }
+                }, "ADB heartbeat").start()
             }
             heartbeat(connection)
         }, 15, TimeUnit.SECONDS)

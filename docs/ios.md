@@ -38,7 +38,7 @@ python3 remote/tools/render_adb_tools.py --check
 python3 -B -m unittest remote.tools.test_direct_adb
 ```
 
-`verify_shared_spec.py` 检查命令码、事务码及部分画面和鼠标规格。`settings.json` 与 Android `SettingsPages.kt` 的页面、选项和风险标记需要另行核对。macOS 回环测试模拟 ADB 对端，无法验证真机权限或硬件响应。
+`verify_shared_spec.py` 检查命令码、事务码及部分画面和鼠标规格。`settings.json` 与 Android `SettingsPages.kt` 的页面、选项和风险标记需要另行核对。macOS 离线测试通过 `socketpair` 模拟 ADB 对端，无法验证真机权限或硬件响应。
 
 `check_ios_ui.py` 做 Swift 语法、静态文案键和图片资源检查。本机 Command Line Tools 缺少 XCTest 和 iOS SDK。完整 Xcode 可执行 `swift test --package-path remote/ios`；[iOS Core](../.github/workflows/ios.yml) 还会生成 Xcode 工程并构建未签名 IPA，校验打包的命令、文案和图片资源。核心库构建或 Swift 语法检查通过，仍需单独验证 App 编译、签名、真机发现与交互。
 

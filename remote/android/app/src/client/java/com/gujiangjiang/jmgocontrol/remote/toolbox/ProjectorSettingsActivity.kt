@@ -59,11 +59,10 @@ class ProjectorSettingsActivity : BaseActivity() {
         if (busy) return
         val refresh = change == null && page == null
         if (refresh) {
-            session?.close(); session = null
             dreams?.close(); dreams = null
             values = emptyMap()
         }
-        val adb = session ?: DirectAdb(ip).also { session = it }
+        val adb = DirectAdb(ip).also { session = it }
         busy = true; status.setText(R.string.tb_working)
         render()
         Thread {
@@ -75,9 +74,9 @@ class ProjectorSettingsActivity : BaseActivity() {
                 }
             }
             onUi(this) {
+                adb.close(); session = null
                 busy = false
                 if (outcome.isFailure) {
-                    adb.close(); session = null
                     if (change != null) values = values - change.first
                 } else {
                     values = values + outcome.getOrThrow()

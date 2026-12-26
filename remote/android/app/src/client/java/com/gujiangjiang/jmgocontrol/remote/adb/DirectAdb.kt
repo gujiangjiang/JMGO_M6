@@ -28,6 +28,7 @@ internal class DirectAdb(private val ip: String) : Closeable {
     class Identity : Exception()
     @Volatile private var closed = false
     @Volatile private var current: Inbox? = null
+    private var bound: Wire? = null
 
     override fun close() { closed = true; current?.stop() }
 
@@ -201,7 +202,9 @@ internal class DirectAdb(private val ip: String) : Closeable {
     @Synchronized private fun request(service: String, consume: ((ByteArray) -> Unit)? = null,
                                       data: ByteArray? = null, timeout: Long = 10): ByteArray {
         require(service.toByteArray().size < 4096 && !closed)
-        return AdbLink.acquire(ip).exchange(this, service, consume, data, timeout)
+        // 同一操作的检查、写入与回读不能跨越重连。
+        val connection = bound ?: AdbLink.acquire(ip).also { bound = it }
+        return connection.exchange(this, service, consume, data, timeout)
     }
 
     companion object {
