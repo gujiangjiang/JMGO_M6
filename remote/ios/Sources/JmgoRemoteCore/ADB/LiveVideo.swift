@@ -109,6 +109,20 @@ final class LiveDecoder {
 }
 
 extension DirectADB {
+    /// 兼容模式复用原有视频显示层和画中画，避免启动 screenrecord。
+    public func captureFrame(context: CIContext) async throws -> CVPixelBuffer {
+        let bytes = try await screenshot()
+        guard let image = CIImage(data: bytes), (1...4096).contains(image.extent.width),
+              (1...4096).contains(image.extent.height) else { throw ADBError.response }
+        var output: CVPixelBuffer?
+        let attributes = [kCVPixelBufferIOSurfacePropertiesKey as String: [:] as [String: Any]]
+        guard CVPixelBufferCreate(nil, Int(image.extent.width), Int(image.extent.height),
+              kCVPixelFormatType_32BGRA, attributes as CFDictionary, &output) == kCVReturnSuccess,
+              let output else { throw ADBError.response }
+        context.render(image, to: output)
+        return output
+    }
+
     public func frames(hd: Bool, display: ProjectorDisplay? = nil) -> AsyncThrowingStream<CGImage, Error> {
         let context = CIContext(options: [.cacheIntermediates: false])
         return videoFrames(hd: hd, display: display) { buffer in

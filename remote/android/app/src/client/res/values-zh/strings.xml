@@ -201,6 +201,7 @@
     <string name="panel_zoom">数字变焦</string>
     <string name="pin_back">退格</string>
     <string name="pin_count">已输入 %1$d 位，共 6 位</string>
+    <string name="quality_compatible">兼容</string>
     <string name="quality_hd">高清</string>
     <string name="quality_standard">标准</string>
     <string name="reading">正在读取…</string>

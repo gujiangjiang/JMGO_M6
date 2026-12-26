@@ -35,10 +35,10 @@ def program(port):
                       (CORE / 'ADBCommands.swift').read_text(), (CORE / 'ADBTools.swift').read_text(),
                       (CORE / 'ADBStats.swift').read_text(), (CORE / 'LiveVideo.swift').read_text(), '''
 let client = DirectADB(ip: "127.0.0.1")
-for _ in 0..<2 {
-    let frame = try await client.screenshot()
-    precondition(frame.base64EncodedString() == "IMAGE")
-}
+let frame = try await client.screenshot()
+precondition(frame.base64EncodedString() == "IMAGE")
+let still = try await client.captureFrame(context: CIContext(options: [.useSoftwareRenderer: true]))
+precondition(CVPixelBufferGetWidth(still) == 1 && CVPixelBufferGetHeight(still) == 1)
 var stats = ADBStats()
 let first = stats.sample(try await client.statistics())
 precondition(first["cpuState"] as? String == "sampling")
