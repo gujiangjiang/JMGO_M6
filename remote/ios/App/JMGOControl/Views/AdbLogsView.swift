@@ -36,7 +36,7 @@ struct AdbLogsView: View {
     @State private var buffer = "main"
     @State private var level = "I"
     @State private var filter = ""
-    @State private var running = false
+    @State private var running = true
     @State private var failed = false
     @State private var lines: [String] = []
     @State private var active: LogBuffer?
@@ -53,13 +53,14 @@ struct AdbLogsView: View {
                 VStack { controls }
             }
             Text(failed ? L("adb_error") : L("adb_logs_notice")).font(.caption).foregroundStyle(.secondary)
-            ScrollViewReader { proxy in
-                ScrollView {
-                    Text(verbatim: visible).font(.system(.caption, design: .monospaced))
-                        .frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
-                    Color.clear.frame(height: 1).id("bottom")
-                }.onChange(of: lines) { _, _ in if running { proxy.scrollTo("bottom") } }
+            ScrollView {
+                Text(verbatim: visible).font(.system(.caption, design: .monospaced))
+                    .frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
             }
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .defaultScrollAnchor(running ? .bottom : nil, for: .sizeChanges)
+            .scrollDisabled(running)
+            .transaction { $0.disablesAnimations = true }
         }
         .padding(.horizontal)
         .background(BackgroundMaterial())
@@ -77,10 +78,8 @@ struct AdbLogsView: View {
             if case .failure = result { failed = true }
         }
         .searchable(text: $filter, prompt: L("adb_filter"))
-        .onChange(of: phase) { _, next in if next != .active { running = false } }
-        .onDisappear { running = false }
-        .task(id: running ? buffer + level : "") {
-            guard running else { return }
+        .task(id: running && phase != .background ? buffer + level : "") {
+            guard running, phase != .background else { return }
             let adb = DirectADB(ip: ip)
             let store = LogBuffer()
             active = store
@@ -88,7 +87,8 @@ struct AdbLogsView: View {
             let refresh = Task { @MainActor in
                 while !Task.isCancelled {
                     do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-                    if active === store { lines = store.snapshot() }
+                    let next = store.snapshot()
+                    if active === store && lines != next { lines = next }
                 }
             }
             defer { refresh.cancel(); adb.cancel() }

@@ -22,6 +22,8 @@ class AdbLogsActivity : ToolPage() {
     @Volatile private var current: DirectAdb? = null
     private val redraw = Runnable { render() }
     private var snapshot = ""
+    private var live = true
+    private var selection = ""
     private val export = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         val text = snapshot
         snapshot = ""
@@ -42,7 +44,10 @@ class AdbLogsActivity : ToolPage() {
         buffer = controls.choice(AdbTool.buffers, R.string.adb_buffer)
         level = controls.choice(AdbTool.levels, R.string.adb_priority)
         level.setSelection(2)
-        toggle = pill(R.string.adb_logs_start) { if (current == null) start() else stop() }
+        toggle = pill(R.string.adb_logs_start) {
+            live = current == null
+            if (live) start() else stop()
+        }
         controls.addView(toggle, 0)
         page.addView(controls)
         val actions = LinearLayout(this).apply {
@@ -63,16 +68,22 @@ class AdbLogsActivity : ToolPage() {
         }
         page.addView(actions)
         output = TextView(this).apply {
-            setTextIsSelectable(true); textSize = 12f; typeface = android.graphics.Typeface.MONOSPACE
+            textSize = 12f; typeface = android.graphics.Typeface.MONOSPACE
             setTextColor(getColor(R.color.text_primary)); isSaveEnabled = false
         }
-        logScroll = ScrollView(this)
+        logScroll = object : ScrollView(this) {
+            override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+                super.onLayout(changed, l, t, r, b)
+                // 排版完成、绘制之前定位，避免 fullScroll 触发焦点滚动和动画。
+                if (current != null) scrollTo(0, (output.bottom - height).coerceAtLeast(0))
+            }
+        }
         logScroll.addView(output)
         page.addView(logScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         status.setText(R.string.adb_logs_notice)
         val restart = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, v: View?, index: Int, id: Long) {
-                if (current != null) { stop(); start() }
+                if (current != null && selection != selected()) { stop(); start() }
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
@@ -83,20 +94,19 @@ class AdbLogsActivity : ToolPage() {
     override fun render() {
         if (!::output.isInitialized) return
         page.removeCallbacks(redraw)
-        val follow = current != null && logScroll.isNearBottom()
-        output.text = synchronized(lines) { lines.filter { it.contains(filter, true) }.joinToString("\n") }
-        // 仅在用户位于底部附近时跟随新日志，避免上滑查看历史被拽回底部。
-        if (follow) logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
+        val text = synchronized(lines) { lines.filter { it.contains(filter, true) }.joinToString("\n") }
+        if (!text.contentEquals(output.text)) {
+            output.text = text
+            logScroll.requestLayout()
+        }
         if (current != null) page.postDelayed(redraw, 350)
     }
 
-    /** 是否接近底部（容忍一屏高度，避免逐条跳动）。 */
-    private fun ScrollView.isNearBottom(): Boolean {
-        val child = getChildAt(0) ?: return true
-        return scrollY + height >= child.height - height / 2
-    }
+    private fun selected() = "${buffer.selectedItem}:${level.selectedItem}"
 
     private fun start() {
+        selection = selected()
+        output.setTextIsSelectable(false)
         val adb = DirectAdb(session.ip)
         val operation = AdbTool.logs(buffer.selectedItem.toString(), level.selectedItem.toString())
         val stream = ArrayDeque<String>()
@@ -133,9 +143,11 @@ class AdbLogsActivity : ToolPage() {
         val previous = current
         current = null
         previous?.close()
+        output.setTextIsSelectable(true)
         toggle.setText(R.string.adb_logs_start)
         render()
     }
 
+    override fun onStart() { super.onStart(); if (live && current == null) start() }
     override fun onStop() { stop(); super.onStop() }
 }
