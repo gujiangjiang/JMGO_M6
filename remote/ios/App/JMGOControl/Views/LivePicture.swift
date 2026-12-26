@@ -1,4 +1,5 @@
 import AVKit
+import JmgoRemoteCore
 import SwiftUI
 
 final class VideoSurface: UIView {
@@ -19,6 +20,7 @@ final class LivePicture: NSObject, ObservableObject,
     @preconcurrency AVPictureInPictureSampleBufferPlaybackDelegate {
     // 只弱引用当前播放器，避免全局缓存长期持有视频缓冲区。
     private static weak var source: LivePicture?
+    static var inPictureInPicture: Bool { source?.floating == true }
     private var frameIP = ""
     private var renderedAt = ContinuousClock.now
 
@@ -99,6 +101,7 @@ final class LivePicture: NSObject, ObservableObject,
     }
 
     private func releaseAudio() {
+        if floating && UIApplication.shared.applicationState == .background { ADBLink.shared.setForeground(false) }
         floating = false
         if audioActive {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

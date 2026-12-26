@@ -107,8 +107,7 @@ struct ProjectorSettingsView: View {
         }
         guard !busy else { return }
         busy = true; status = ""
-        if change == nil && page == nil { session?.cancel(); session = nil }
-        let adb = session ?? DirectADB(ip: ip)
+        let adb = DirectADB(ip: ip)
         session = adb
         do {
             if let page {
@@ -141,7 +140,7 @@ struct ProjectorSettingsView: View {
             if case .setting(let key, _, _) = change { values[key] = nil }
             status = L("m6_failed")
         }
-        busy = false
+        session = nil; busy = false
     }
 
     private func loadBoot(change: (String, Bool)? = nil) async {

@@ -27,6 +27,7 @@ final class RemoteDeviceModel: ObservableObject {
     }
 
     func forget(_ target: RemoteSession, settings: SettingsStore) {
+        ADBLink.shared.forget(target.ip)
         saved.removeAll { $0.ip == target.ip }
         if ip == target.ip {
             revision += 1
@@ -69,7 +70,10 @@ final class RemoteDeviceModel: ObservableObject {
         saved.remember(next)
         let sameDevice = !session.sn.isEmpty && session.sn == saved[0].sn
         if !sameDevice && (ip != next.ip || !session.sn.isEmpty) { settings.agentClientPin = "" }
+        if !sameDevice && !session.sn.isEmpty { ADBLink.shared.forget(ip) }
         session = saved[0]
+        ADBLink.shared.select(session.ip)
+        ADBLink.shared.remoteReady(session.ip)
         persist(settings)
         connected = true
         return true

@@ -11,7 +11,9 @@
 | 工具箱 | 同一套 ADB 客户端，支持文件传输（`RemoteFilesView` 在更名、删除、复制成功后刷新，复制前检查同名目标）、日志、应用管理、安装 APK、重置安装限制及[部分投影仪设置](settings-inventory.md)；应用管理按包名或已加载的名称筛选，显示名称与图标（投影仪助手 `/apps`，需 server 0.15.0+，助手不可用时仅显示包名） | `ADBTools.swift`、`ToolboxView.swift`、`ProjectorSettingsView.swift`、`AdbAppsView.swift` |
 | 高级设置 | 投影仪安装管家并开启远程助手；HTTP 9399，使用 PIN 鉴权 | `Sources/JmgoRemoteCore/Agent/AgentClient.swift`、`ToolboxView.swift` 中的 `AdvancedSettingsView` |
 
-`ProjectorSettingsView` 先显示固定列表，硬件档位先于屏保加载，自启动在该分组点刷新后查询。连续调节复用页面连接，`DirectADB.adjust` 只检查和回读本次修改的档位。写入失败时清除该项，点顶部刷新可重新连接。
+`ProjectorSettingsView` 先显示固定列表，硬件档位先于屏保加载，自启动在该分组点刷新后查询。`DirectADB.adjust` 只检查和回读本次修改的档位。写入失败时清除该项，点顶部刷新可重新读取。
+
+iOS 0.6.0 起 `ADBLink` 在选中设备后为上次成功授权的地址预连接，首次使用仍需投影仪授权。`DirectADB` 是每个操作的取消句柄；`ADBWire` 在一个 TCP 连接内按流 ID 分发数据。网络断开后自动重连并在 `ContentView` 提示，授权和密钥错误需手动处理。后台无画中画、切换或忘记当前设备时关闭连接。不会重放中断的命令，视频和日志中断后请重新开始。
 
 高级设置读取 `/info` 的 `settingsPages` 标志，受支持时通过 `POST /settings/open` 打开管家页面。iOS 0.5.0 起若管家 0.18.0+ 返回 `displayPages=true`，可定位亮度、宽高比、数字变焦、梯形、投影模式和当前／开机信号源。M6 1.0.53 的 `displayControls` 支持在手机查看和选择数值，投影仪确认后在手机刷新。工具箱仍能经授权 ADB 直接调节亮度、风扇和开机信号源。见[应用说明](app.md)。仅在可信局域网内使用。
 

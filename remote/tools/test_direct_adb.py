@@ -1,4 +1,4 @@
-"""macOS 离线联调：仅绑定回环地址，测试时使用临时内存密钥，不读写用户钥匙串。"""
+"""macOS 离线联调：只用本地 socketpair 和临时内存密钥，不读写用户钥匙串。"""
 import base64
 import json
 from pathlib import Path
@@ -31,7 +31,7 @@ def program(port):
     direct = (CORE / 'DirectADB.swift').read_text()
     port_expr = f'UInt16({SPEC["port"]})'
     assert port_expr in direct
-    return '\n'.join([identity, direct.replace(port_expr, f'UInt16({port})'),
+    return '\n'.join([identity, (CORE / 'ADBLink.swift').read_text(), direct.replace(port_expr, f'UInt16({port})'),
                       (CORE / 'ADBCommands.swift').read_text(), (CORE / 'ADBTools.swift').read_text(),
                       (CORE / 'ADBStats.swift').read_text(), (CORE / 'LiveVideo.swift').read_text(), '''
 let client = DirectADB(ip: "127.0.0.1")
@@ -107,22 +107,86 @@ class DirectTest(unittest.TestCase):
         self.assertEqual(sum(body), checksum)
         return body
 
+    def launch(self, body=None, count=1):
+        source = program(5555)
+        if body:
+            source = source[:source.index('let client = DirectADB')] + body
+        start = source.index('        let result = withUnsafePointer(to: &addr)')
+        source = source[:start] + source[source.index('        try sendPacket("CNXN"', start):]
+        source = source.replace('socket(AF_INET, SOCK_STREAM, 0)', 'testSockets.removeFirst()')
+        source = source.replace('UserDefaults.standard', 'testDefaults')
+        self.peers, children = zip(*(socket.socketpair() for _ in range(count)))
+        for sock in self.peers:
+            self.addCleanup(sock.close)
+        fds = tuple(s.fileno() for s in children)
+        source = f'import Foundation\nvar testSockets: [Int32] = {list(fds)}\nlet testDefaults = UserDefaults(suiteName: UUID().uuidString)!\n' + source
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        exe = Path(work.name) / 'client'
+        main = exe.with_name('main.swift')
+        main.write_text(source)
+        subprocess.run(['swiftc', main, '-o', exe], check=True)
+        self.proc = subprocess.Popen([exe], pass_fds=fds)
+        for child in children:
+            child.close()
+        self.addCleanup(self.proc.wait, 5)
+        self.addCleanup(self.proc.kill)
+        self.attach(0)
+
+    def attach(self, index):
+        self.sock = self.peers[index]
+        self.sock.settimeout(8)
+        self.reader = self.sock.makefile('rb')
+        self.addCleanup(self.reader.close)
+
+    def test_multiplex_and_reconnect(self):
+        self.launch('''
+let ip = "127.0.0.1"
+let video = DirectADB(ip: ip)
+let started = AsyncStream<Void>.makeStream()
+let live = Task { try await video.streamVideo(hd: false) { _ in started.continuation.yield(()) } }
+for await _ in started.stream { break }
+let other = DirectADB(ip: ip)
+let text = try await other.statistics()
+precondition(text == "sample")
+video.cancel()
+do { try await live.value; fatalError() } catch is CancellationError {}
+let events = AsyncStream<ADBLink.Event>.makeStream()
+ADBLink.shared.observe { events.continuation.yield($0) }
+do { _ = try await other.request("exec:echo interrupted"); fatalError() } catch ADBError.connection {}
+var it = events.stream.makeAsyncIterator()
+guard case .reconnecting = await it.next(), case .restored = await it.next() else { fatalError() }
+do { _ = try await other.statistics(); fatalError() } catch ADBError.connection {}
+let fresh = try await DirectADB(ip: ip).statistics()
+precondition(fresh == "fresh")
+ADBLink.shared.select("")
+''', 2)
+        for index, payload in enumerate([b'sample', b'fresh']):
+            if index:
+                self.attach(index)
+            self.read('CNXN', 0x01000000, 4096)
+            self.send('CNXN', 0x01000000, 4096, b'device::\0')
+            if not index:
+                self.read('OPEN', 1, 0)
+                self.send('OKAY', 10, 1)
+                self.send('WRTE', 10, 1, b'frame')
+                self.read('OKAY', 1, 10)
+            stream = 2 - index
+            self.assertEqual(self.read('OPEN', stream, 0), SPEC['status'].encode() + b'\0')
+            self.send('OKAY', 11, stream)
+            self.send('WRTE', 11, stream, payload)
+            self.read('OKAY', stream, 11)
+            self.send('CLSE', 11, stream)
+            self.read('CLSE', stream, 11)
+            if not index:
+                self.read('CLSE', 1, 10)
+                self.assertEqual(self.read('OPEN', 3, 0), b'exec:echo interrupted\0')
+                self.sock.shutdown(socket.SHUT_RDWR)
+        self.assertEqual(self.proc.wait(5), 0)
+
     def test_authorization_and_frames(self):
-        with socket.socket() as server:
-            server.bind(('127.0.0.1', 0))
-            server.listen(1)
-            server.settimeout(15)
-            proc = subprocess.Popen(['swift', '-'], stdin=subprocess.PIPE, text=True)
-            self.addCleanup(proc.wait, 5)
-            self.addCleanup(proc.kill)
-            proc.stdin.write(program(server.getsockname()[1]))
-            proc.stdin.close()
-            self.sock, _ = server.accept()
-            self.addCleanup(self.sock.close)
-            self.sock.settimeout(5)
-            self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-            self.reader = self.sock.makefile('rb')
-            self.addCleanup(self.reader.close)
+        self.launch()
+        with self.sock:
             self.read('CNXN', 0x01000000, 4096)
             self.send('AUTH', 1, 0, b'a' * 20)
             signature = self.read('AUTH', 2, 0)
@@ -206,4 +270,4 @@ class DirectTest(unittest.TestCase):
                     self.read('OKAY', stream, 10)
                 self.send('CLSE', 10, stream)
                 self.read('CLSE', stream, 10)
-            self.assertEqual(proc.wait(5), 0)
+            self.assertEqual(self.proc.wait(5), 0)

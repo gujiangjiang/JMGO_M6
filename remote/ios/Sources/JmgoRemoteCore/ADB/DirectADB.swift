@@ -31,7 +31,7 @@ extension Data {
     }
 }
 
-/// One cancellable, sequential session per visible screen. No user-supplied shell commands.
+/// A cancellable handle. ADBLink owns the shared transport, not the calling view.
 public final class DirectADB: @unchecked Sendable {
     static let capture = "exec:screencap -p"
     static let video = "exec:screenrecord --output-format=h264 --size 960x540 --bit-rate 2000000 --time-limit 120 -"
@@ -40,17 +40,28 @@ public final class DirectADB: @unchecked Sendable {
     private let ip: String
     private let queue = DispatchQueue(label: "jmgo.adb")
     private let lock = NSLock()
-    private var fd: Int32 = -1
     private var stopped = false
-    private var stream: UInt32 = 0
-    private var deadline = DispatchTime.now()
+    private var active: ADBInbox?
+    private var bound: ADBWire? // accessed on this handle's serial queue only
     public init(ip: String) { self.ip = ip }
-    deinit { if fd >= 0 { Darwin.close(fd) } }
 
     public func cancel() {
         lock.lock(); defer { lock.unlock() }
         stopped = true
-        if fd >= 0 { shutdown(fd, SHUT_RDWR) }
+        active?.fail(CancellationError())
+    }
+
+    private func perform(_ name: String, consume: ((Data) throws -> Void)?, input: Data?, timeout: Int) throws -> Data {
+        let inbox = ADBInbox()
+        lock.lock()
+        if stopped { lock.unlock(); throw CancellationError() }
+        active = inbox
+        lock.unlock()
+        defer { lock.lock(); active = nil; lock.unlock() }
+        // A multi-step change must not continue on a replacement connection after its preflight.
+        let wire = try bound ?? ADBLink.shared.acquire(ip)
+        bound = wire
+        return try wire.exchange(inbox, name, consume: consume, input: input, timeout: timeout)
     }
 
     public func screenshot() async throws -> Data { try await request(Self.capture, timeout: 60) }
@@ -73,19 +84,112 @@ public final class DirectADB: @unchecked Sendable {
             try await withCheckedThrowingContinuation { continuation in
                 queue.async {
                     do {
-                        if self.fd < 0 { try self.connect() }
-                        continuation.resume(returning: try self.readStream(name, consume: consume, input: input, timeout: timeout))
-                    } catch { self.cancel(); continuation.resume(throwing: error) }
+                        continuation.resume(returning: try self.perform(name, consume: consume, input: input, timeout: timeout))
+                    } catch { continuation.resume(throwing: error) }
                 }
             }
         }, onCancel: { self.cancel() })
     }
 
-    private func wait(_ events: Int32) throws {
+}
+
+typealias ADBPacket = (name: String, a: UInt32, b: UInt32, body: Data)
+
+final class ADBInbox {
+    private let condition = NSCondition()
+    private var packets: [ADBPacket] = []
+    private var error: Error?
+
+    func fail(_ reason: Error) {
+        condition.lock(); defer { condition.unlock() }
+        error = error ?? reason
+        condition.signal()
+    }
+
+    func push(_ packet: ADBPacket) throws {
+        condition.lock(); defer { condition.unlock() }
+        guard error == nil else { return }
+        guard packets.count < 4 else { throw ADBError.response }
+        packets.append(packet); condition.signal()
+    }
+
+    func check() throws {
+        condition.lock(); defer { condition.unlock() }
+        if let error { throw error }
+    }
+
+    func next(_ seconds: Int) throws -> ADBPacket {
+        let end = Date(timeIntervalSinceNow: TimeInterval(seconds))
+        condition.lock(); defer { condition.unlock() }
+        while packets.isEmpty && error == nil {
+            guard condition.wait(until: end) else { throw ADBError.connection }
+        }
+        if let error { throw error }
+        return packets.removeFirst()
+    }
+}
+
+final class ADBWire: @unchecked Sendable {
+    let ip: String
+    private let lock = NSLock()
+    private let writer = NSLock()
+    private var fd: Int32 = -1
+    private var stopped = false
+    private var sequence: UInt32 = 0
+    private var streams: [UInt32: ADBInbox] = [:]
+    private let ready = DispatchGroup()
+    private var failure: Error?
+    private var lastPacket = DispatchTime.now()
+    private var deadline = DispatchTime.now() // reader only
+
+    init(ip: String) { self.ip = ip; ready.enter() }
+    deinit { if fd >= 0 { Darwin.close(fd) } }
+
+    func stop(_ error: Error = ADBError.connection) {
+        lock.lock(); defer { lock.unlock() }
+        guard !stopped else { return }
+        stopped = true; failure = error
+        if fd >= 0 { shutdown(fd, SHUT_RDWR) }
+        for inbox in streams.values { inbox.fail(error) }
+    }
+
+    func start() {
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            var signalled = false
+            do {
+                try connect()
+                ADBLink.shared.connected(self)
+                ready.leave(); signalled = true
+                while true {
+                    deadline = .now() + 75
+                    let packet = try receive()
+                    lock.lock()
+                    lastPacket = .now()
+                    let inbox = streams[packet.b]
+                    lock.unlock()
+                    if let inbox { try inbox.push(packet) }
+                    else if packet.name == "OKAY", packet.a != 0 { try sendPacket("CLSE", packet.b, packet.a) }
+                }
+            } catch {
+                stop(error)
+                ADBLink.shared.lost(self, error)
+                if !signalled { ready.leave() }
+            }
+        }
+    }
+
+    func pingIfIdle() throws {
+        lock.lock(); let last = lastPacket; lock.unlock()
+        if last + 15 > .now() { return }
+        let result = try exchange(ADBInbox(), "exec:echo OK", consume: nil, input: nil, timeout: 5)
+        guard result.starts(with: [79, 75]) else { throw ADBError.connection }
+    }
+
+    private func wait(_ events: Int32, until end: DispatchTime) throws {
         let now = DispatchTime.now()
-        guard deadline > now else { throw ADBError.connection }
+        guard end > now else { throw ADBError.connection }
         var p = pollfd(fd: fd, events: Int16(events), revents: 0)
-        let ms = Int32((deadline.uptimeNanoseconds - now.uptimeNanoseconds) / 1_000_000)
+        let ms = Int32((end.uptimeNanoseconds - now.uptimeNanoseconds) / 1_000_000)
         guard poll(&p, 1, ms) > 0, p.revents & Int16(events) != 0 else { throw ADBError.connection }
     }
 
@@ -124,32 +228,41 @@ public final class DirectADB: @unchecked Sendable {
         guard reply.name == "CNXN" else { throw ADBError.authorization }
     }
 
-    private func readStream(_ name: String, consume: ((Data) throws -> Void)?, input: Data?, timeout: Int) throws -> Data {
-        deadline = .now() + .seconds(timeout)
-        stream &+= 1
+    func exchange(_ inbox: ADBInbox, _ name: String, consume: ((Data) throws -> Void)?, input: Data?, timeout: Int) throws -> Data {
+        while ready.wait(timeout: .now() + .milliseconds(100)) == .timedOut { try inbox.check() }
+        lock.lock()
+        if let failure { lock.unlock(); throw failure }
+        sequence &+= 1
+        let stream = sequence
+        streams[stream] = inbox
+        lock.unlock()
+        var remote: UInt32 = 0
+        defer {
+            lock.lock(); streams.removeValue(forKey: stream); lock.unlock()
+            if remote != 0 { try? sendPacket("CLSE", stream, remote) }
+        }
+        try inbox.check()
         try sendPacket("OPEN", stream, 0, Data((name + "\0").utf8))
-        var open = try receive()
-        // 部分旧版 adbd 会在上一条命令结束后再发 CLSE；只跳过已结束流的迟到关闭包。
-        while open.name == "CLSE", open.b > 0, open.b < stream { open = try receive() }
+        let open = try inbox.next(min(timeout, 10))
         guard open.name == "OKAY", open.b == stream, open.a != 0 else { throw ADBError.response }
+        remote = open.a
         if let input {
             for offset in stride(from: 0, to: input.count, by: 4096) {
-                deadline = .now() + .seconds(timeout)
+                try inbox.check()
                 let part = input.subdata(in: offset..<min(offset + 4096, input.count))
                 try sendPacket("WRTE", stream, open.a, part)
-                let ack = try receive()
+                let ack = try inbox.next(timeout)
                 guard ack.name == "OKAY", ack.b == stream, ack.a == open.a else { throw ADBError.response }
             }
         }
         var bytes = Data()
-        let limit = name == Self.capture ? 16777216 : (timeout == 10 ? 65536 : 4194304)
+        let limit = name == DirectADB.capture ? 16777216 : (timeout == 10 ? 65536 : 4194304)
         while true {
-            let packet = try receive()
+            let packet = try inbox.next(timeout)
             guard packet.a == open.a, packet.b == stream else { throw ADBError.response }
             if packet.name == "CLSE" {
-                try sendPacket("CLSE", stream, open.a)
                 if consume != nil { return Data() }
-                guard !bytes.isEmpty, name != Self.capture || bytes.starts(with: [137,80,78,71,13,10,26,10])
+                guard !bytes.isEmpty, name != DirectADB.capture || bytes.starts(with: [137,80,78,71,13,10,26,10])
                 else { throw ADBError.response }
                 return bytes
             }
@@ -157,25 +270,26 @@ public final class DirectADB: @unchecked Sendable {
             else { throw ADBError.response }
             try sendPacket("OKAY", stream, open.a)
             if let consume {
-                deadline = .now() + .seconds(timeout)
                 try consume(packet.body)
             } else { bytes.append(packet.body) }
         }
     }
 
     private func sendPacket(_ name: String, _ a: UInt32, _ b: UInt32, _ body: Data = Data()) throws {
+        writer.lock(); defer { writer.unlock() }
+        let end = DispatchTime.now() + 5
         let cmd = Data(name.utf8).word(0)
         let sum = body.reduce(UInt32(0)) { $0 + UInt32($1) }
         let bytes = Data(words: [cmd, a, b, UInt32(body.count), sum, ~cmd]) + body
-        try bytes.withUnsafeBytes { raw in
+        do { try bytes.withUnsafeBytes { raw in
             var offset = 0
             while offset < raw.count {
-                try wait(Int32(POLLOUT))
+                try wait(Int32(POLLOUT), until: end)
                 let count = Darwin.write(fd, raw.baseAddress! + offset, raw.count - offset)
                 guard count > 0 else { throw ADBError.connection }
                 offset += count
             }
-        }
+        } } catch { stop(error); throw error }
     }
 
     private func read(_ size: Int) throws -> Data {
@@ -183,7 +297,7 @@ public final class DirectADB: @unchecked Sendable {
         try bytes.withUnsafeMutableBytes { (raw: UnsafeMutableRawBufferPointer) in
             var offset = 0
             while offset < size {
-                try wait(Int32(POLLIN))
+                try wait(Int32(POLLIN), until: deadline)
                 let count = Darwin.read(fd, raw.baseAddress! + offset, size - offset)
                 guard count > 0 else { throw ADBError.connection }
                 offset += count
