@@ -15,27 +15,85 @@ import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.Signature
 import java.security.interfaces.RSAPublicKey
+import java.io.IOException
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
-/** 单线程顺序读取；UI 可从另一线程 close 中断授权等待或读取。 */
+/** 页面只持有可取消的逻辑请求。同一投影仪共用 Wire，取消不会关闭其他页面的流。 */
 internal class DirectAdb(private val ip: String) : Closeable {
-    private val socket = Socket()
-    private lateinit var input: DataInputStream
-    private var stream = 0
-    private var deadline = 0L
     class Authorization : Exception()
     class Identity : Exception()
+    @Volatile private var closed = false
+    @Volatile private var current: Inbox? = null
 
-    override fun close() { runCatching { socket.close() } }
+    override fun close() { closed = true; current?.stop() }
 
     fun screenshot() = request(CAPTURE, timeout = 60).also {
         check(it.size >= 8 && it.copyOf(8).contentEquals(byteArrayOf(-119,80,78,71,13,10,26,10)))
-    }    fun statistics() = request(STATUS).toString(Charsets.UTF_8)
+    }
+    fun statistics() = request(STATUS).toString(Charsets.UTF_8)
+
+    private data class Packet(val name: String, val a: Int, val b: Int, val body: ByteArray)
+
+    private class Inbox {
+        // 旧版 ADB 每个 WRTE 等待单独确认，不在读线程执行解码或文件 IO。
+        val packets = ArrayBlockingQueue<Packet>(4)
+        fun stop() { packets.clear(); packets.offer(Packet("STOP", 0, 0, byteArrayOf())) }
+        fun next(timeout: Long): Packet {
+            val packet = packets.poll(timeout, TimeUnit.SECONDS) ?: throw IOException("ADB stream timeout")
+            if (packet.name == "STOP") throw IOException("ADB stream closed")
+            return packet
+        }
+    }
+
+    internal class Wire(val ip: String) : Closeable {
+        private val socket = Socket()
+        private lateinit var input: DataInputStream
+        private val sequence = AtomicInteger()
+        private val streams = ConcurrentHashMap<Int, Inbox>()
+        private val ready = CountDownLatch(1)
+        @Volatile private var failure: Exception? = null
+        @Volatile var lastPacket = System.nanoTime()
+            private set
+
+        fun start() = Thread({
+            try {
+                connect()
+                socket.soTimeout = 0
+                AdbLink.connected(this)
+                ready.countDown()
+                while (!socket.isClosed) {
+                    val packet = receive()
+                    lastPacket = System.nanoTime()
+                    val inbox = streams[packet.b]
+                    if (inbox != null) check(inbox.packets.offer(packet))
+                    else if (packet.name == "OKAY" && packet.a != 0) send("CLSE", packet.b, packet.a)
+                }
+            } catch (error: Exception) {
+                failure = error
+                AdbLink.lost(this, error)
+            } finally { close() }
+        }, "ADB reader").start()
+
+        override fun close() {
+            runCatching { socket.close() }
+            ready.countDown()
+            streams.values.forEach { it.stop() }
+        }
+
+        fun ping() {
+            val owner = DirectAdb(ip)
+            check(exchange(owner, "exec:echo OK", null, null, 5).toString(Charsets.UTF_8).trim() == "OK")
+        }
 
     private fun connect() {
         socket.tcpNoDelay = true
         socket.connect(InetSocketAddress(ip, 5555), 5000)
         input = DataInputStream(socket.getInputStream().buffered())
-        deadline = System.nanoTime() + 5_000_000_000L
+        socket.soTimeout = 5000
         send("CNXN", 0x01000000, 4096, "host::\u0000".toByteArray())
         var reply = receive()
         if (reply.name == "AUTH" && reply.a == 1) {
@@ -54,11 +112,83 @@ internal class DirectAdb(private val ip: String) : Closeable {
             reply = receive()
             if (reply.name == "AUTH" && reply.a == 1) {
                 send("AUTH", 3, 0, publicMessage(key.certificate.publicKey as RSAPublicKey))
-                deadline = System.nanoTime() + 45_000_000_000L
+                socket.soTimeout = 45000
                 reply = try { receive() } catch (_: Exception) { throw Authorization() }
             }
         }
         if (reply.name != "CNXN") throw Authorization()
+    }
+
+    fun exchange(owner: DirectAdb, service: String, consume: ((ByteArray) -> Unit)?,
+                 data: ByteArray?, timeout: Long): ByteArray {
+        while (!ready.await(100, TimeUnit.MILLISECONDS)) check(!owner.closed)
+        failure?.let { throw it }
+        val stream = sequence.incrementAndGet()
+        val inbox = Inbox()
+        streams[stream] = inbox
+        owner.current = inbox
+        var remote = 0
+        try {
+            check(!owner.closed && !socket.isClosed)
+            send("OPEN", stream, 0, (service + "\u0000").toByteArray())
+            val open = inbox.next(minOf(timeout, 10))
+            check(open.name == "OKAY" && open.a != 0 && open.b == stream)
+            remote = open.a
+            return transfer(stream, remote, inbox, service, consume, data, timeout)
+        } finally {
+            streams.remove(stream)
+            owner.current = null
+            if (remote != 0) send("CLSE", stream, remote)
+        }
+    }
+
+    private fun transfer(stream: Int, remote: Int, inbox: Inbox, service: String,
+                         consume: ((ByteArray) -> Unit)?, data: ByteArray?, timeout: Long): ByteArray {
+        if (data != null) {
+            var offset = 0
+            while (offset < data.size) {
+                val end = minOf(offset + 4096, data.size)
+                send("WRTE", stream, remote, data.copyOfRange(offset, end))
+                val ack = inbox.next(timeout)
+                check(ack.name == "OKAY" && ack.b == stream && ack.a == remote)
+                offset = end
+            }
+        }
+        val output = ByteArrayOutputStream()
+        val limit = if (service == CAPTURE) 16777216 else if (timeout != 10L) 4194304 else 65536
+        while (true) {
+            val packet = inbox.next(timeout)
+            check(packet.a == remote && packet.b == stream)
+            if (packet.name == "CLSE") {
+                check(consume != null || output.size() > 0)
+                return output.toByteArray()
+            }
+            check(packet.name == "WRTE" && output.size() + packet.body.size <= limit)
+            send("OKAY", stream, remote)
+            if (consume != null) {
+                consume(packet.body)
+            } else output.write(packet.body)
+        }
+    }
+
+    private fun ByteArray.checksum() = sumOf { it.toInt() and 255 }
+    @Synchronized private fun send(name: String, a: Int, b: Int, body: ByteArray = byteArrayOf()) {
+        val buffer = ByteBuffer.allocate(24 + body.size).order(ByteOrder.LITTLE_ENDIAN)
+        buffer.put(name.toByteArray()).putInt(a).putInt(b).putInt(body.size).putInt(body.checksum())
+        buffer.putInt(buffer.getInt(0).inv()).put(body)
+        try { socket.getOutputStream().write(buffer.array()) }
+        catch (error: IOException) { AdbLink.lost(this, error); close(); throw error }
+    }
+
+    private fun receive(): Packet {
+        val bytes = ByteArray(24).also { input.readFully(it) }
+        val header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        val length = header.getInt(12)
+        check(header.getInt(0).inv() == header.getInt(20) && length in 0..4096)
+        val body = ByteArray(length).also { input.readFully(it) }
+        check(body.checksum() == header.getInt(16))
+        return Packet(String(bytes, 0, 4, Charsets.US_ASCII), header.getInt(4), header.getInt(8), body)
+    }
     }
 
     fun video(hd: Boolean, consume: (ByteArray) -> Unit) {
@@ -68,67 +198,10 @@ internal class DirectAdb(private val ip: String) : Closeable {
     internal fun tool(operation: AdbTool, data: ByteArray? = null, output: ((ByteArray) -> Unit)? = null) =
         request(operation.service, output, data, operation.timeout)
 
-    private fun request(service: String, consume: ((ByteArray) -> Unit)? = null,
-                        data: ByteArray? = null, timeout: Long = 10): ByteArray {
-        require(service.toByteArray().size < 4096)
-        if (!socket.isConnected) connect()
-        fun reset() { deadline = System.nanoTime() + timeout * 1_000_000_000L }
-        reset()
-        stream++
-        send("OPEN", stream, 0, (service + "\u0000").toByteArray())
-        var open = receive()
-        while (open.name == "CLSE" && open.b in 1 until stream) open = receive()
-        check(open.name == "OKAY" && open.a != 0 && open.b == stream)
-        if (data != null) {
-            var offset = 0
-            while (offset < data.size) {
-                reset()
-                val end = minOf(offset + 4096, data.size)
-                send("WRTE", stream, open.a, data.copyOfRange(offset, end))
-                val ack = receive()
-                check(ack.name == "OKAY" && ack.b == stream && ack.a == open.a)
-                offset = end
-            }
-        }
-        val output = ByteArrayOutputStream()
-        val limit = if (service == CAPTURE) 16777216 else if (timeout != 10L) 4194304 else 65536
-        while (true) {
-            val packet = receive()
-            check(packet.a == open.a && packet.b == stream)
-            if (packet.name == "CLSE") {
-                send("CLSE", stream, open.a)
-                check(consume != null || output.size() > 0)
-                return output.toByteArray()
-            }
-            check(packet.name == "WRTE" && output.size() + packet.body.size <= limit)
-            send("OKAY", stream, open.a)
-            if (consume != null) {
-                reset()
-                consume(packet.body)
-            } else output.write(packet.body)
-        }
-    }
-
-    private data class Packet(val name: String, val a: Int, val b: Int, val body: ByteArray)
-    private fun ByteArray.checksum() = sumOf { it.toInt() and 255 }
-    private fun send(name: String, a: Int, b: Int, body: ByteArray = byteArrayOf()) {
-        val buffer = ByteBuffer.allocate(24 + body.size).order(ByteOrder.LITTLE_ENDIAN)
-        buffer.put(name.toByteArray()).putInt(a).putInt(b).putInt(body.size).putInt(body.checksum())
-        buffer.putInt(buffer.getInt(0).inv()).put(body)
-        socket.getOutputStream().write(buffer.array())
-    }
-
-    private fun receive(): Packet {
-        val ms = (deadline - System.nanoTime()) / 1_000_000L
-        check(ms > 0)
-        socket.soTimeout = ms.toInt()
-        val bytes = ByteArray(24).also { input.readFully(it) }
-        val header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        val length = header.getInt(12)
-        check(header.getInt(0).inv() == header.getInt(20) && length in 0..4096)
-        val body = ByteArray(length).also { input.readFully(it) }
-        check(body.checksum() == header.getInt(16))
-        return Packet(String(bytes, 0, 4, Charsets.US_ASCII), header.getInt(4), header.getInt(8), body)
+    @Synchronized private fun request(service: String, consume: ((ByteArray) -> Unit)? = null,
+                                      data: ByteArray? = null, timeout: Long = 10): ByteArray {
+        require(service.toByteArray().size < 4096 && !closed)
+        return AdbLink.acquire(ip).exchange(this, service, consume, data, timeout)
     }
 
     companion object {

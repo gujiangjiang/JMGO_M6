@@ -36,6 +36,7 @@ import com.gujiangjiang.jmgocontrol.core.BaseActivity
 import com.gujiangjiang.jmgocontrol.databinding.ActivityRemotePadBinding
 import com.gujiangjiang.jmgocontrol.databinding.ItemKeyBinding
 import com.gujiangjiang.jmgocontrol.remote.protocol.AnymoteClient
+import com.gujiangjiang.jmgocontrol.remote.adb.AdbLink
 import com.gujiangjiang.jmgocontrol.remote.protocol.Anymote
 import org.json.JSONObject
 import kotlin.math.abs
@@ -134,6 +135,7 @@ class RemotePadActivity : BaseActivity() {
         prefs = AppPrefs(this)
 
         ip = intent.getStringExtra(EXTRA_IP) ?: prefs.lastRemoteIp
+        AdbLink.select(application, ip)
         name = intent.getStringExtra(EXTRA_NAME) ?: prefs.lastRemoteName
         if (name.isEmpty()) name = ip
 
@@ -224,6 +226,7 @@ class RemotePadActivity : BaseActivity() {
                 runOnUiThread {
                     if (current == generation) {
                         connState.setText(R.string.pad_ready)
+                        AdbLink.remoteReady(ip)
                         b.header.deviceButton.text = name
                         b.header.deviceButton.contentDescription = getString(R.string.connect_ok, name, ip)
                     }

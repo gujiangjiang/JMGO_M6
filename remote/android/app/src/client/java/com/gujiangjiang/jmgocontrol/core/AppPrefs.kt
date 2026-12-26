@@ -5,11 +5,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 import android.content.Context
 import android.content.SharedPreferences
+import com.gujiangjiang.jmgocontrol.remote.adb.AdbLink
 
 class AppPrefs(context: Context) {
 
     private val sp: SharedPreferences =
         context.getSharedPreferences("jmgo_control", Context.MODE_PRIVATE)
+
+    // App.onCreate 也覆盖进程重建后直接恢复工具箱子页的情况。
+    init { if (context is android.app.Application) AdbLink.select(context, lastRemoteIp) }
 
     /** 界面语言：system / zh / en */
     var lang: String
@@ -50,7 +54,7 @@ class AppPrefs(context: Context) {
         if (previous != null) {
             val sameDevice = if (previous.sn.isNotEmpty()) previous.sn == serial else previous.ip == device.ip
             if (restoring && !sameDevice) return false
-            if (!sameDevice) agentClientPin = ""
+            if (!sameDevice) { agentClientPin = ""; AdbLink.forget(previous.ip) }
         }
         val others = saved.filterNot { it.ip == device.ip || (serial.isNotEmpty() && it.sn == serial) }
         store(listOf(device.copy(sn = serial)) + others, device.ip, device.model)
@@ -58,6 +62,7 @@ class AppPrefs(context: Context) {
     }
 
     fun forget(ip: String) {
+        AdbLink.forget(ip)
         val current = ip == lastRemoteIp
         if (current) agentClientPin = ""
         store(savedDevices.filterNot { it.ip == ip }, if (current) "" else lastRemoteIp, if (current) "" else lastRemoteName)

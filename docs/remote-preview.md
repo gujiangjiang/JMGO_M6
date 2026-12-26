@@ -26,7 +26,9 @@
 
 表中是默认 16:9 参数。iOS `DirectADB.displaySize()` 从 `dumpsys window displays` 读取 `cur=宽x高`，`ProjectorDisplay.videoSize` 按比例将长短边限制在对应档位并取偶数。解析不到尺寸时沿用默认参数。正常播放且能读取尺寸时，`ScreenPreview` 每 3 秒复查一次，变化后重新开流，可能短暂停顿。全屏等比显示完整画面，手机与视频比例不同时会留空。
 
-`artifacts/file-listing.txt:362` 可确认 M6 固件包含 `/bin/screenrecord`，尚未确认该版本支持原始 H.264 输出或上述编码参数。双端按 `remote/shared/spec/preview.json` 请求 `screenrecord` 将码流写入标准输出，不在投影仪保存视频文件。每段最长 120 秒，正常结束后在同一 ADB 连接重新开流，衔接处可能短暂停顿。Android 切换全屏会重建视频输出，两端 `ScreenPreview` 需要回退取图时使用独立 ADB 连接，保留直播解码器。需在真机核对并发连接和截图前后的视频连续性。关闭或暂停会断开手机连接，投影仪端编码器退出时机由固件决定。
+`artifacts/file-listing.txt:362` 可确认 M6 固件包含 `/bin/screenrecord`，尚未确认该版本支持原始 H.264 输出或上述编码参数。双端按 `remote/shared/spec/preview.json` 请求 `screenrecord` 将码流写入标准输出，不在投影仪保存视频文件。每段最长 120 秒，正常结束后在同一 ADB 连接重新开流，衔接处可能短暂停顿。Android 切换全屏会重建视频输出。关闭或暂停结束视频流，投影仪端编码器退出时机由固件决定。
+
+Android `DirectAdb.Wire` 按本地流 ID 分发数据，截图、视频、日志和工具箱操作各用一个逻辑流，取消只影响该流。`AdbLink` 每 15 秒检查空闲连接，必要时发送只读 `echo OK` 探测。真机需核对并发时的视频连续性以及断网恢复提示。
 
 Android `remote/adb/LiveDecoder.kt` 将 Annex B 分包组帧，使用 MediaCodec 输出到 TextureView，在解码器支持时启用低延迟选项。iOS `JmgoRemoteCore/ADB/LiveVideo.swift` 使用 VideoToolbox 实时解码，待显示队列只保留最新一帧。视频模式不加固定帧间等待。两档均无音频，受保护内容可能黑屏。
 
