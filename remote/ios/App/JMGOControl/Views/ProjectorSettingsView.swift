@@ -2,6 +2,7 @@ import SwiftUI
 import JmgoRemoteCore
 
 struct ProjectorSettingsView: View {
+    @EnvironmentObject private var device: RemoteDeviceModel
     let ip: String
     @State private var values: [String: Int] = [:]
     @State private var boot: [String: Bool] = [:]
@@ -89,7 +90,7 @@ struct ProjectorSettingsView: View {
         .remoteList()
         .navigationTitle(L("m6_controls"))
         .toolbar { Button(L("fs_refresh"), systemImage: "arrow.clockwise") { Task { await run() } }.disabled(busy) }
-        .task { await run() }
+        .task(id: device.recovery) { await run() }
         .onDisappear {
             session?.cancel(); session = nil; busy = false
             dreams?.cancel(); dreams = nil

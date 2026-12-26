@@ -161,7 +161,8 @@ final class ADBWire: @unchecked Sendable {
                 ADBLink.shared.connected(self)
                 ready.leave(); signalled = true
                 while true {
-                    deadline = .now() + 75
+                    // 后台暂停心跳，空闲不等于断线。shutdown 仍可唤醒 poll。
+                    deadline = .distantFuture
                     let packet = try receive()
                     lock.lock()
                     lastPacket = .now()
@@ -171,16 +172,16 @@ final class ADBWire: @unchecked Sendable {
                     else if packet.name == "OKAY", packet.a != 0 { try sendPacket("CLSE", packet.b, packet.a) }
                 }
             } catch {
-                stop(error)
                 ADBLink.shared.lost(self, error)
+                stop(error)
                 if !signalled { ready.leave() }
             }
         }
     }
 
-    func pingIfIdle() throws {
+    func pingIfIdle(force: Bool = false) throws {
         lock.lock(); let last = lastPacket; lock.unlock()
-        if last + 15 > .now() { return }
+        if !force && last + 15 > .now() { return }
         let result = try exchange(ADBInbox(), "exec:echo OK", consume: nil, input: nil, timeout: 5)
         guard result.starts(with: [79, 75]) else { throw ADBError.connection }
     }
@@ -189,7 +190,7 @@ final class ADBWire: @unchecked Sendable {
         let now = DispatchTime.now()
         guard end > now else { throw ADBError.connection }
         var p = pollfd(fd: fd, events: Int16(events), revents: 0)
-        let ms = Int32((end.uptimeNanoseconds - now.uptimeNanoseconds) / 1_000_000)
+        let ms: Int32 = end == .distantFuture ? -1 : Int32((end.uptimeNanoseconds - now.uptimeNanoseconds) / 1_000_000)
         guard poll(&p, 1, ms) > 0, p.revents & Int16(events) != 0 else { throw ADBError.connection }
     }
 

@@ -104,8 +104,12 @@ struct RemotePadView: View {
             moved = false
             lastDelta = .zero
         }
-        .onAppear { if client == nil { connect() } }
-        .onDisappear { releaseKey(); if !showTextInput { client?.disconnect(); client = nil } }
+        .onAppear { device.padVisible = true; if client == nil { connect() } }
+        .onDisappear { device.padVisible = false; releaseKey(); if !showTextInput { client?.disconnect(); client = nil } }
+        .onChange(of: device.link) { _, link in
+            if link != .restored { releaseKey(); showTextInput = false }
+            else if device.padVisible && client?.connected != true { connect() }
+        }
         .onChange(of: phase) { _, next in
             if next != .active { releaseKey() }
             if next == .background { client?.disconnect(); client = nil }
@@ -159,6 +163,7 @@ struct RemotePadView: View {
         let x = Int32((drag.translation.width - lastDelta.width) * 2)
         let y = Int32((drag.translation.height - lastDelta.height) * 2)
         guard x != 0 || y != 0 else { return }
+        guard device.link == .restored else { return }
         client?.send(Anymote.mouseMessage(dx: x, dy: y))
         lastDelta = drag.translation
         lastMove = drag.time
@@ -250,6 +255,7 @@ struct RemotePadView: View {
     }
 
     private func press(_ code: Int, _ down: Bool) {
+        guard device.link == .restored else { releaseKey(); return }
         if !down {
             if heldCode == code { releaseKey() }
             return
@@ -307,14 +313,14 @@ struct RemotePadView: View {
     }
 
     private func sendKey(_ keycode: Int) {
-        guard client?.connected == true, phase == .active else { return }
+        guard device.link == .restored, client?.connected == true, phase == .active else { return }
         releaseKey()
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         client?.sendKey(keycode)
     }
 
     private func sendText(_ text: String) -> Bool {
-        client?.sendText(text) == true
+        device.link == .restored && client?.sendText(text) == true
     }
 }
 

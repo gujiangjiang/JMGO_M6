@@ -31,6 +31,7 @@ struct StatusView: View {
                 Button(L("fs_refresh"), systemImage: "arrow.clockwise") { attempt += 1 }
             }
         }
+        .onChange(of: device.recovery) { _, _ in attempt += 1 }
         .task(id: phase == .active ? attempt : -1) {
             guard phase == .active else { return }
             var stats = ADBStats()

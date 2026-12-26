@@ -4,6 +4,7 @@ import JmgoRemoteCore
 import UIKit
 
 struct AdbAppsView: View {
+    @EnvironmentObject private var device: RemoteDeviceModel
     let ip: String
     @State private var apps: [ProjectorPackage] = []
     @State private var meta: [String: AgentClient.AppMeta] = [:]
@@ -71,6 +72,7 @@ struct AdbAppsView: View {
         .searchable(text: $filter, prompt: L("adb_filter"))
         .toolbar { Button(L("fs_refresh"), systemImage: "arrow.clockwise") { revision += 1 } }
         .disabled(busy)
+        .onChange(of: device.recovery) { _, _ in revision += 1 }
         .task(id: revision) {
             busy = true
             let adb = DirectADB(ip: ip)

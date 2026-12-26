@@ -31,6 +31,7 @@ private final class LogBuffer: @unchecked Sendable {
 }
 
 struct AdbLogsView: View {
+    @EnvironmentObject private var device: RemoteDeviceModel
     let ip: String
     @Environment(\.scenePhase) private var phase
     @State private var buffer = "main"
@@ -78,8 +79,8 @@ struct AdbLogsView: View {
             if case .failure = result { failed = true }
         }
         .searchable(text: $filter, prompt: L("adb_filter"))
-        .task(id: running && phase != .background ? buffer + level : "") {
-            guard running, phase != .background else { return }
+        .task(id: running && phase != .background && device.link == .restored ? buffer + level + String(device.recovery) : "") {
+            guard running, phase != .background, device.link == .restored else { return }
             let adb = DirectADB(ip: ip)
             let store = LogBuffer()
             active = store
@@ -94,7 +95,10 @@ struct AdbLogsView: View {
             defer { refresh.cancel(); adb.cancel() }
             do { try await adb.logs(buffer: buffer, level: level, consume: store.append) }
             catch { if !Task.isCancelled { failed = true } }
-            if !Task.isCancelled { lines = store.snapshot(); running = false }
+            if !Task.isCancelled {
+                lines = store.snapshot()
+                if !ADBLink.shared.blocked { running = false }
+            }
         }
     }
 

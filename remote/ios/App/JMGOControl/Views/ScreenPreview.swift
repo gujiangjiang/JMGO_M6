@@ -36,6 +36,7 @@ struct ScreenPreview: View {
             if !Task.isCancelled { note = "" }
         }
         .onChange(of: playing) { _, value in picture.playing = value }
+        .onChange(of: device.recovery) { _, _ in if playing { revision += 1 } }
         .onChange(of: expanded) { _, _ in locked = false; controls = true }
         .onChange(of: picture.floating) { _, floating in
             if !floating { controls = true }
@@ -108,6 +109,7 @@ struct ScreenPreview: View {
                 }
             } catch {
                 guard !Task.isCancelled else { return }
+                if ADBLink.shared.blocked { monitorRevision = nil; return }
                 monitorRevision = nil; playing = false; expanded = false; shooting = false
                 controls = true; picture.reset(); wide = nil
                 switch error {

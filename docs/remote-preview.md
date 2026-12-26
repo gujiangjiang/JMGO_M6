@@ -28,7 +28,7 @@
 
 `artifacts/file-listing.txt:362` 可确认 M6 固件包含 `/bin/screenrecord`，尚未确认该版本支持原始 H.264 输出或上述编码参数。双端按 `remote/shared/spec/preview.json` 请求 `screenrecord` 将码流写入标准输出，不在投影仪保存视频文件。每段最长 120 秒，正常结束后在同一 ADB 连接重新开流，衔接处可能短暂停顿。Android 切换全屏会重建视频输出。关闭或暂停结束视频流，投影仪端编码器退出时机由固件决定。
 
-Android `DirectAdb.Wire` 与 iOS `ADBWire` 按本地流 ID 分发数据，截图、视频、日志和工具箱操作各用一个逻辑流，取消只影响该流。`AdbLink` / `ADBLink` 每 15 秒检查空闲连接，必要时发送只读 `echo OK` 探测。真机需核对并发时的视频连续性以及断网恢复提示。
+Android `DirectAdb.Wire` 与 iOS `ADBWire` 按本地流 ID 分发数据，截图、视频、日志和工具箱操作各用一个逻辑流，取消只影响该流。`AdbLink` / `ADBLink` 前台每 15 秒检查空闲连接，必要时发送只读 `echo OK` 探测。后台不主动关闭套接字，回前台主动探测。`test_background_reuse_and_retry_limit` 模拟同一连接回前台、探测断线、三次自动重试失败、手动重试和退出。真机需核对系统挂起后的恢复、视频连续性和提示显示。
 
 Android `remote/adb/LiveDecoder.kt` 将 Annex B 分包组帧，使用 MediaCodec 输出到 TextureView，在解码器支持时启用低延迟选项。iOS `JmgoRemoteCore/ADB/LiveVideo.swift` 使用 VideoToolbox 实时解码，待显示队列只保留最新一帧。视频模式不加固定帧间等待。两档均无音频，受保护内容可能黑屏。
 

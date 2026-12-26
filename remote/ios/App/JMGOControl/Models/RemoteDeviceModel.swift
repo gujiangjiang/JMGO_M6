@@ -7,6 +7,19 @@ final class RemoteDeviceModel: ObservableObject {
     @Published private(set) var session = RemoteSession(ip: "", name: "")
     @Published private(set) var connected = false
     @Published private(set) var checking = false
+    @Published var link: ADBLink.Event = .restored
+    @Published var recovery = 0
+    @Published var padVisible = false
+    @Published var navigationID = UUID()
+    private var manualConnect = false
+
+    func exitDevice() {
+        revision += 1; manualConnect = true
+        connected = false; checking = false; padVisible = false
+        session = RemoteSession(ip: "", name: "")
+        ADBLink.shared.select("")
+        link = .restored; navigationID = UUID()
+    }
     var ip: String { session.ip }
     var name: String { session.displayName }
     var hasDevice: Bool { !ip.isEmpty }
@@ -40,6 +53,7 @@ final class RemoteDeviceModel: ObservableObject {
     }
 
     func restore(_ settings: SettingsStore) async {
+        guard !manualConnect, !connected else { return }
         if !hasDevice, let last = saved.first(where: { $0.ip == settings.lastRemoteIP }) { session = last }
         guard hasDevice else { return }
         checking = true
@@ -72,6 +86,7 @@ final class RemoteDeviceModel: ObservableObject {
         if !sameDevice && (ip != next.ip || !session.sn.isEmpty) { settings.agentClientPin = "" }
         if !sameDevice && !session.sn.isEmpty { ADBLink.shared.forget(ip) }
         session = saved[0]
+        manualConnect = false; link = .restored
         ADBLink.shared.select(session.ip)
         ADBLink.shared.remoteReady(session.ip)
         persist(settings)

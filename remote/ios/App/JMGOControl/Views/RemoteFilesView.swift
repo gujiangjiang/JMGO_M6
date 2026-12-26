@@ -17,6 +17,7 @@ struct TransferDocument: FileDocument {
 
 /// 通过已授权的 ADB 连接管理共享存储。
 struct RemoteFilesView: View {
+    @EnvironmentObject private var device: RemoteDeviceModel
     let ip: String
     @State private var folders: [String] = []
     @State private var items: [ProjectorFile] = []
@@ -50,6 +51,7 @@ struct RemoteFilesView: View {
         }
         .disabled(busy)
         .task(id: path) { await load() }
+        .onChange(of: device.recovery) { _, _ in Task { await load() } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
             switch result {
             case .success(let url): pending = url; confirming = true

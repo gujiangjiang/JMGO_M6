@@ -3,7 +3,10 @@ import Foundation
 /// Serializes device selection and retry timers. Streams run outside this queue.
 public final class ADBLink: @unchecked Sendable {
     public static let shared = ADBLink()
-    public enum Event: Sendable { case reconnecting, restored, authorization, identity }
+    public enum Event: Sendable, Equatable { case reconnecting, restored, authorization, identity, failed }
+    private var event: Event = .restored
+    private var ready = false
+    public var blocked: Bool { queue.sync { event != .restored } }
     private let queue = DispatchQueue(label: "jmgo.adb.link")
     private var target: String?
     private var foreground = true
@@ -16,7 +19,7 @@ public final class ADBLink: @unchecked Sendable {
     private init() {}
 
     public func observe(_ handler: @escaping @Sendable (Event) -> Void) {
-        queue.sync { callback = handler }
+        queue.sync { callback = handler; if event != .restored { publish(event) } }
     }
 
     public func select(_ ip: String) {
@@ -35,7 +38,7 @@ public final class ADBLink: @unchecked Sendable {
 
     public func remoteReady(_ ip: String) {
         queue.sync {
-            guard target == ip, !ip.isEmpty, UserDefaults.standard.string(forKey: approved) == ip else { return }
+            guard event == .restored, target == ip, !ip.isEmpty, UserDefaults.standard.string(forKey: approved) == ip else { return }
             enabled = true
             if foreground && failures == 0 { _ = open(ip) }
         }
@@ -45,13 +48,26 @@ public final class ADBLink: @unchecked Sendable {
         queue.sync {
             guard foreground != active else { return }
             foreground = active
-            if !active { reset() }
-            else if enabled, let target { _ = open(target) }
+            guard active, enabled, let target else { return }
+            if let wire, ready {
+                DispatchQueue.global(qos: .userInitiated).async {
+                    do { try wire.pingIfIdle(force: true) } catch { wire.stop(error) }
+                }
+            } else if wire == nil { _ = open(target) }
+        }
+    }
+
+    public func retry() {
+        queue.sync {
+            guard foreground, let target, !target.isEmpty, wire == nil else { return }
+            enabled = true; failures = 1
+            publish(.reconnecting)
+            _ = open(target)
         }
     }
 
     private func reset() {
-        generation += 1; failures = 0
+        generation += 1; failures = 0; ready = false; event = .restored
         wire?.stop(); wire = nil
     }
 
@@ -67,7 +83,7 @@ public final class ADBLink: @unchecked Sendable {
     func acquire(_ ip: String) throws -> ADBWire {
         try queue.sync {
             if target == nil { target = ip }
-            guard foreground, target == ip, !ip.isEmpty else { throw ADBError.connection }
+            guard foreground, event == .restored, target == ip, !ip.isEmpty else { throw ADBError.connection }
             enabled = true
             return open(ip)
         }
@@ -76,6 +92,7 @@ public final class ADBLink: @unchecked Sendable {
     func connected(_ connection: ADBWire) {
         queue.sync {
             guard wire === connection else { return }
+            ready = true
             UserDefaults.standard.set(connection.ip, forKey: approved)
             if failures > 0 { publish(.restored) }
             failures = 0
@@ -86,6 +103,7 @@ public final class ADBLink: @unchecked Sendable {
     private func heartbeat(_ connection: ADBWire) {
         queue.asyncAfter(deadline: .now() + 15) { [weak connection] in
             guard let connection, self.wire === connection else { return }
+            guard self.foreground else { self.heartbeat(connection); return }
             DispatchQueue.global(qos: .utility).async {
                 do { try connection.pingIfIdle() }
                 catch { connection.stop(error); return }
@@ -95,9 +113,10 @@ public final class ADBLink: @unchecked Sendable {
     }
 
     private func publish(_ event: Event) {
+        self.event = event
         let ip = target
         DispatchQueue.main.async { [self] in
-            let handler = queue.sync { foreground && target == ip ? callback : nil }
+            let handler = queue.sync { target == ip ? callback : nil }
             handler?(event)
         }
     }
@@ -105,7 +124,7 @@ public final class ADBLink: @unchecked Sendable {
     func lost(_ connection: ADBWire, _ error: Error) {
         queue.sync {
             guard wire === connection else { return }
-            wire = nil; generation += 1
+            wire = nil; generation += 1; ready = false
             if let reason = error as? ADBError, reason == .authorization || reason == .identity {
                 enabled = false; failures = 0
                 UserDefaults.standard.removeObject(forKey: approved)
@@ -113,7 +132,8 @@ public final class ADBLink: @unchecked Sendable {
                 return
             }
             if failures == 0 { publish(.reconnecting) }
-            let delay = min(30, 1 << min(failures, 5))
+            if failures >= 3 { enabled = false; publish(.failed); return }
+            let delay = 1 << failures
             failures += 1
             let token = generation
             queue.asyncAfter(deadline: .now() + .seconds(delay)) { [self] in

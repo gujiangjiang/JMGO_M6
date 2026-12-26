@@ -184,6 +184,46 @@ ADBLink.shared.select("")
                 self.sock.shutdown(socket.SHUT_RDWR)
         self.assertEqual(self.proc.wait(5), 0)
 
+    def test_background_reuse_and_retry_limit(self):
+        self.launch('''
+let ip = "127.0.0.1"
+let link = ADBLink.shared
+let events = AsyncStream<ADBLink.Event>.makeStream()
+link.observe { events.continuation.yield($0) }
+var it = events.stream.makeAsyncIterator()
+let client = DirectADB(ip: ip)
+_ = try await client.statistics()
+link.setForeground(false)
+link.setForeground(true)
+guard case .reconnecting = await it.next() else { fatalError() }
+do { _ = try await DirectADB(ip: ip).statistics(); fatalError() } catch ADBError.connection {}
+guard case .failed = await it.next() else { fatalError() }
+precondition(link.blocked)
+link.retry()
+guard case .reconnecting = await it.next(), case .restored = await it.next() else { fatalError() }
+precondition(!link.blocked)
+link.select("")
+do { _ = try await DirectADB(ip: ip).statistics(); fatalError() } catch ADBError.connection {}
+''', 5)
+        self.read('CNXN', 0x01000000, 4096)
+        self.send('CNXN', 0x01000000, 4096)
+        self.read('OPEN', 1, 0)
+        self.send('OKAY', 10, 1)
+        self.send('WRTE', 10, 1, b'sample')
+        self.read('OKAY', 1, 10)
+        self.send('CLSE', 10, 1)
+        self.read('CLSE', 1, 10)
+        self.assertEqual(self.read('OPEN', 2, 0), b'exec:echo OK\0')
+        self.sock.shutdown(socket.SHUT_RDWR)
+        for index in range(1, 5):
+            self.attach(index)
+            self.read('CNXN', 0x01000000, 4096)
+            if index < 4:
+                self.sock.shutdown(socket.SHUT_RDWR)
+            else:
+                self.send('CNXN', 0x01000000, 4096)
+        self.assertEqual(self.proc.wait(5), 0)
+
     def test_authorization_and_frames(self):
         self.launch()
         with self.sock:
