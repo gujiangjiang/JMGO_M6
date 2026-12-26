@@ -21,6 +21,11 @@ class ProjectorSettingsActivity : BaseActivity() {
     private var busy = false
     private var values = emptyMap<String, Int>()
     private var boot = emptyMap<String, Boolean>()
+    private val dreamKeys = setOf("dream", "sleep", "dock")
+    private var session: DirectAdb? = null
+    private var dreams: DirectAdb? = null
+    private var startup: DirectAdb? = null
+    private var bootStatus = ""
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -42,32 +47,75 @@ class ProjectorSettingsActivity : BaseActivity() {
         rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(android.widget.ScrollView(this).apply { addView(rows) })
         setContentView(root)
-        render(); request(refreshBoot = true)
+        request()
     }
 
-    private fun request(refreshSettings: Boolean = true, refreshBoot: Boolean = false,
-                        change: Pair<String, Int>? = null, action: (DirectAdb) -> Unit = {}) {
+    override fun onDestroy() {
+        session?.close(); dreams?.close(); startup?.close()
+        super.onDestroy()
+    }
+
+    private fun request(change: Pair<String, Int>? = null, page: String? = null) {
         if (busy) return
+        val refresh = change == null && page == null
+        if (refresh) {
+            session?.close(); session = null
+            dreams?.close(); dreams = null
+            values = emptyMap()
+        }
+        val adb = session ?: DirectAdb(ip).also { session = it }
         busy = true; status.setText(R.string.tb_working)
+        render()
         Thread {
             val outcome = runCatching {
-                DirectAdb(ip).use { adb ->
-                    val actionError = runCatching { action(adb) }.exceptionOrNull()
-                    val settings = if (refreshSettings) runCatching { AdbTool.settings(adb) }.getOrNull() else null
-                    val receivers = if (refreshBoot) runCatching { AdbTool.startup(adb) }.getOrNull() else null
-                    Triple(actionError, settings, receivers)
+                when {
+                    change != null -> { AdbTool.adjust(adb, change.first, change.second); mapOf(change) }
+                    page != null -> { AdbTool.openPage(adb, page); emptyMap() }
+                    else -> AdbTool.settings(adb, AdbCommands.queries.keys - dreamKeys)
                 }
             }
             onUi(this) {
                 busy = false
-                val t = outcome.getOrNull()
-                val ok = t != null && t.first == null && (t.second != null || !refreshSettings) && (t.third != null || !refreshBoot)
-                // 两组数据独立展示，某一项读取失败时移除它的旧值。
-                if (refreshSettings) values = t?.second.orEmpty()
-                // adjust 已核对目标档位；失败时清除该项，避免显示过期值。
-                if (change != null) values = if (ok) values + change else values - change.first
-                if (refreshBoot) boot = t?.third.orEmpty()
-                status.setText(if (ok) R.string.adb_done else R.string.m6_failed)
+                if (outcome.isFailure) {
+                    adb.close(); session = null
+                    if (change != null) values = values - change.first
+                } else {
+                    values = values + outcome.getOrThrow()
+                    if (refresh) loadDreams()
+                }
+                status.setText(if (outcome.isSuccess) R.string.adb_done else R.string.m6_failed)
+                render()
+            }
+        }.start()
+    }
+
+    // 等首个连接授权通过后再查屏保，避免慢速 settings 拖住亮度和风扇。
+    private fun loadDreams() {
+        val connection = DirectAdb(ip)
+        dreams = connection
+        Thread {
+            val result = runCatching { connection.use { AdbTool.settings(it, dreamKeys) } }
+            onUi(this) {
+                if (dreams !== connection) return@onUi
+                dreams = null
+                values = values + result.getOrNull().orEmpty()
+                render()
+            }
+        }.start()
+    }
+
+    private fun loadBoot(action: (DirectAdb) -> Map<String, Boolean> = { AdbTool.startup(it) }) {
+        if (startup != null) return
+        val connection = DirectAdb(ip)
+        startup = connection
+        bootStatus = getString(R.string.tb_working)
+        render()
+        Thread {
+            val result = runCatching { connection.use(action) }
+            onUi(this) {
+                startup = null
+                boot = result.getOrNull().orEmpty()
+                bootStatus = if (result.isSuccess) boot.size.toString() else getString(R.string.m6_failed)
                 render()
             }
         }.start()
@@ -80,25 +128,30 @@ class ProjectorSettingsActivity : BaseActivity() {
             text = getString(label); setTextColor(getColor(R.color.text_secondary))
             setTextSize(12f); setPadding(0, (16 * resources.displayMetrics.density).toInt(), 0, (8 * resources.displayMetrics.density).toInt())
         })
-        fun confirm(message: String, change: Pair<String, Int>? = null, action: (DirectAdb) -> Unit) {
+        fun confirm(message: String, action: () -> Unit) {
             MaterialAlertDialogBuilder(this).setTitle(ip).setMessage(message).setNegativeButton(R.string.dialog_cancel, null)
-                .setPositiveButton(R.string.dialog_ok) { _, _ -> request(false, change == null, change, action) }.show()
+                .setPositiveButton(R.string.dialog_ok) { _, _ -> action() }.show()
         }
-        builder.addRow(R.drawable.ic_sync, getString(R.string.fs_refresh), null, onClick = { request(refreshBoot = true) })
+        builder.addRow(R.drawable.ic_sync, getString(R.string.fs_refresh), null, onClick = { request() }, enabled = !busy)
         note(R.string.m6_read)
         val toggle = listOf(getString(R.string.off), getString(R.string.on))
         fun control(key: String, name: String, labels: List<String>, icon: Int) {
-            val value = values[key] ?: return
+            val value = values[key]
+            if (value == null) {
+                val waiting = (busy && values.isEmpty()) || (key in dreamKeys && dreams != null)
+                builder.addRow(icon, name, null, if (waiting) "…" else "—", enabled = false)
+                return
+            }
             val options = AdbCommands.controls.getValue(key).second
             val index = options.indexOf(value)
             if (index < 0 || labels.size != options.size) {
                 builder.addRow(icon, "$name · $value", null, null)
                 return
             }
-            builder.addRow(icon, name, labels[index], onClick = {
+            builder.addRow(icon, name, null, labels[index], enabled = !busy, onClick = {
                 MaterialAlertDialogBuilder(this).setTitle(name).setSingleChoiceItems(labels.toTypedArray(), index) { d, i ->
                     d.dismiss()
-                    if (i != index) confirm("$name → ${labels[i]}", key to options[i]) { AdbTool.adjust(it, key, options[i]) }
+                    if (i != index) confirm("$name → ${labels[i]}") { request(key to options[i]) }
                 }.setNegativeButton(R.string.dialog_cancel, null).show()
             })
         }
@@ -112,12 +165,14 @@ class ProjectorSettingsActivity : BaseActivity() {
         control("sleep", getString(R.string.m6_sleep), toggle, R.drawable.ic_power)
         control("dock", getString(R.string.m6_dock), toggle, R.drawable.ic_clean)
         note(R.string.m6_theme_note)
-        note(R.string.m6_boot); note(R.string.m6_boot_note)
+        builder.addRow(R.drawable.ic_sync, getString(R.string.m6_boot), bootStatus.ifEmpty { null },
+            getString(R.string.fs_refresh), enabled = startup == null, onClick = { loadBoot() })
+        note(R.string.m6_boot_note)
         for ((id, enabled) in boot.toSortedMap()) {
             val label = id.substringAfterLast('/')
-            builder.addRow(R.drawable.ic_sync, label, id, toggle[if (enabled) 1 else 0], onClick = {
+            builder.addRow(R.drawable.ic_sync, label, id, toggle[if (enabled) 1 else 0], enabled = startup == null, onClick = {
                 confirm("${getString(R.string.m6_boot)} → ${toggle[if (enabled) 0 else 1]}\n$id\n${getString(R.string.m6_boot_note)}") {
-                    AdbTool.setStartup(it, id, !enabled)
+                    loadBoot { AdbTool.setStartup(it, id, !enabled) }
                 }
             })
         }
@@ -131,9 +186,7 @@ class ProjectorSettingsActivity : BaseActivity() {
             Triple("language", R.string.m6_language, R.drawable.ic_keyboard),
             Triple("keyboard", R.string.m6_keyboard, R.drawable.ic_keyboard),
         )) {
-            builder.addRow(icon, getString(label), null, null, onClick = {
-                request(refreshSettings = false, refreshBoot = false) { AdbTool.openPage(it, key) }
-            })
+            builder.addRow(icon, getString(label), null, enabled = !busy, onClick = { request(page = key) })
         }
     }
 }

@@ -172,12 +172,12 @@ internal class AdbTool private constructor(val service: String, val timeout: Lon
             }.filterKeys { !it.startsWith("com.gujiangjiang.jmgocontrol") }
         }
 
-        fun setStartup(adb: DirectAdb, id: String, enable: Boolean) {
+        fun setStartup(adb: DirectAdb, id: String, enable: Boolean): Map<String, Boolean> {
             require(receiver.matches(id) && startup(adb)[id] == !enable)
             val cmd = AdbCommands.bootChange.replace("@pkg@", id.substringBefore('/'))
                 .replace("@component@", id).replace("@action@", if (enable) "enable" else "disable")
             check(adb.text(cmd).endsWith(if (enable) "new state: enabled" else "new state: disabled"))
-            check(startup(adb)[id] == enable)
+            return startup(adb).also { check(it[id] == enable) }
         }
     }
 }

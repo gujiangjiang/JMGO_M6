@@ -183,12 +183,14 @@ extension DirectADB {
         return result
     }
 
-    public func setStartup(_ id: String, enable: Bool) async throws {
+    @discardableResult public func setStartup(_ id: String, enable: Bool) async throws -> [String: Bool] {
         guard try await startup()[id] == !enable else { throw ADBError.response }
         let cmd = ADBCommands.bootChange.replacingOccurrences(of: "@pkg@", with: String(id.prefix { $0 != "/" }))
             .replacingOccurrences(of: "@component@", with: id)
             .replacingOccurrences(of: "@action@", with: enable ? "enable" : "disable")
-        guard try await text(cmd).hasSuffix(enable ? "new state: enabled" : "new state: disabled"),
-              try await startup()[id] == enable else { throw ADBError.response }
+        guard try await text(cmd).hasSuffix(enable ? "new state: enabled" : "new state: disabled") else { throw ADBError.response }
+        let list = try await startup()
+        guard list[id] == enable else { throw ADBError.response }
+        return list
     }
 }

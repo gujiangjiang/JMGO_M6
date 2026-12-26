@@ -6,6 +6,11 @@ struct ProjectorSettingsView: View {
     @State private var values: [String: Int] = [:]
     @State private var boot: [String: Bool] = [:]
     @State private var busy = false
+    @State private var session: DirectADB?
+    @State private var dreams: DirectADB?
+    @State private var startup: DirectADB?
+    @State private var bootStatus = ""
+    private let dreamKeys: Set<String> = ["dream", "sleep", "dock"]
     @State private var status = ""
     @State private var pending: Change?
     @State private var confirming = false
@@ -33,19 +38,24 @@ struct ProjectorSettingsView: View {
                 }
             } label: {
                 LabeledContent(title, value: options.firstIndex(of: current).map { labels[$0] } ?? String(current))
-            }.disabled(!options.contains(current))
+            }.disabled(busy || !options.contains(current))
+        } else {
+            let waiting = (busy && values.isEmpty) || (dreamKeys.contains(key) && dreams != nil)
+            LabeledContent(title, value: waiting ? "…" : "—").foregroundStyle(.secondary)
         }
     }
 
     private func page(_ key: String, _ title: String) -> some View {
-        Button(title) { Task { await run(page: key) } }
+        Button(title) { Task { await run(page: key) } }.disabled(busy)
     }
 
     var body: some View {
         List {
             Section {
-                if busy { ProgressView() }
-                if !status.isEmpty { Text(status) }
+                HStack {
+                    if busy { ProgressView() }
+                    Text(busy ? L("tb_working") : status).font(.footnote)
+                }.frame(minHeight: 22)
                 control("lamp", L("tb_brightness"), L("m6_lamp_modes").components(separatedBy: "|"))
                 control("fan", L("sys_fan"), [L("fan_auto")] + (1...3).map { L("fan_level", $0) })
                 control("sound", L("m6_sound"), L("m6_modes").components(separatedBy: "|"))
@@ -59,6 +69,9 @@ struct ProjectorSettingsView: View {
                 control("dock", L("m6_dock"), [L("off"), L("on")])
             } footer: { Text(L("m6_theme_note")) }
             Section {
+                Button { Task { await loadBoot() } } label: {
+                    LabeledContent(L("fs_refresh"), value: bootStatus)
+                }
                 ForEach(boot.keys.sorted(), id: \.self) { id in
                     let enabled = boot[id] == true
                     Button {
@@ -66,6 +79,7 @@ struct ProjectorSettingsView: View {
                     } label: { LabeledContent(id, value: enabled ? L("on") : L("off")) }
                 }
             } header: { Text(L("m6_boot")) } footer: { Text(L("m6_boot_note")) }
+            .disabled(startup != nil)
             Section {
                 page("update", L("sys_update")); page("wifi", L("sys_wifi"))
                 page("pair", L("m6_pair")); page("launcher", L("m6_launcher"))
@@ -74,9 +88,13 @@ struct ProjectorSettingsView: View {
         }
         .remoteList()
         .navigationTitle(L("m6_controls"))
-        .toolbar { Button(L("fs_refresh"), systemImage: "arrow.clockwise") { Task { await run() } } }
-        .disabled(busy)
+        .toolbar { Button(L("fs_refresh"), systemImage: "arrow.clockwise") { Task { await run() } }.disabled(busy) }
         .task { await run() }
+        .onDisappear {
+            session?.cancel(); session = nil; busy = false
+            dreams?.cancel(); dreams = nil
+            startup?.cancel(); startup = nil; bootStatus = ""; boot = [:]
+        }
         .alert(ip, isPresented: $confirming, presenting: pending) { change in
             Button(L("dialog_cancel"), role: .cancel) {}
             Button(L("dialog_ok")) { Task { await run(change: change) } }
@@ -84,31 +102,63 @@ struct ProjectorSettingsView: View {
     }
 
     private func run(change: Change? = nil, page: String? = nil) async {
+        if case .receiver(let id, let enable) = change {
+            await loadBoot(change: (id, enable)); return
+        }
         guard !busy else { return }
         busy = true; status = ""
-        // 单个 ADB 连接内完成「写入 + 按需回读」，避免每次修改重开连接与全量读取；
-        // 自启动列表依赖慢速 dumpsys，只在初始加载和切换自启动项后回读。
-        let adb = DirectADB(ip: ip)
-        defer { adb.cancel(); busy = false }
-        var actionError: Error?
-        var readOK = true
+        if change == nil && page == nil { session?.cancel(); session = nil }
+        let adb = session ?? DirectADB(ip: ip)
+        session = adb
         do {
-            if let page { try await adb.openPage(page); status = L("adb_done"); return }
-            switch change {
-            case .setting(let key, let value, _): try await adb.adjust(key, value: value)
-            case .receiver(let id, let enable): try await adb.setStartup(id, enable: enable)
-            case nil: break
+            if let page {
+                try await adb.openPage(page)
+            } else if case .setting(let key, let value, _) = change {
+                try await adb.adjust(key, value: value)
+                guard session === adb else { return }
+                values[key] = value
+            } else {
+                dreams?.cancel(); dreams = nil; values = [:]
+                let keys = Set(DirectADB.choices.keys).subtracting(dreamKeys)
+                let hardware = try await adb.projectorSettings(keys: keys)
+                guard session === adb else { return }
+                values = hardware
+                let reader = DirectADB(ip: ip)
+                dreams = reader
+                Task {
+                    defer { reader.cancel() }
+                    let result = try? await reader.projectorSettings(keys: dreamKeys)
+                    guard dreams === reader else { return }
+                    dreams = nil
+                    values.merge(result ?? [:]) { _, new in new }
+                }
             }
-        } catch { actionError = error }
-        switch change {
-        case .setting(let key, let value, _):
-            values[key] = actionError == nil ? value : nil
-        case .receiver:
-            if let v = try? await adb.startup() { boot = v } else { boot = [:]; readOK = false }
-        default:
-            if let v = try? await adb.projectorSettings() { values = v } else { values = [:]; readOK = false }
-            if let v = try? await adb.startup() { boot = v } else { boot = [:]; readOK = false }
+            guard session === adb else { return }
+            status = L("adb_done")
+        } catch {
+            guard session === adb else { return }
+            adb.cancel(); session = nil
+            if case .setting(let key, _, _) = change { values[key] = nil }
+            status = L("m6_failed")
         }
-        status = (actionError == nil && readOK) ? L("adb_done") : L("m6_failed")
+        busy = false
+    }
+
+    private func loadBoot(change: (String, Bool)? = nil) async {
+        guard startup == nil else { return }
+        let adb = DirectADB(ip: ip)
+        startup = adb; bootStatus = L("tb_working")
+        defer { adb.cancel() }
+        do {
+            let list: [String: Bool]
+            if let change { list = try await adb.setStartup(change.0, enable: change.1) }
+            else { list = try await adb.startup() }
+            guard startup === adb else { return }
+            boot = list; bootStatus = String(list.count)
+        } catch {
+            guard startup === adb else { return }
+            boot = [:]; bootStatus = L("m6_failed")
+        }
+        startup = nil
     }
 }
