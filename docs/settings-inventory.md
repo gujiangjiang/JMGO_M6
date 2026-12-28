@@ -70,6 +70,8 @@
 
 `ImageBrowser.apk` 的 `classes.dex` 中，`StatusBarView$2.onReceive`（`0x8b848`）读取 `Battery_state` 和 `AC_DC_state`。`WMBroadcastReceiver.onReceive`（`0x8e1b8`）处理 `com.jmgo.statusbar.view` 和 `com.jmgo.statusbar.actionView`，`isShow` 控制整栏，可能连同时间、网络图标一起隐藏。未发广播测试，也未找到只替换电池图标的设置。供电读数见[设置 API §7](settings-api.md)。
 
+**自研开关**：仅[开关版桌面补丁](m6-power-label.md)读取 `/sdcard/.jmgo-power/`。手机工具箱通过 `label` 操作，管家电源管理使用 `PowerLabel.checkOrSet`，均在确认型号、构建、桌面路径、库大小和代码块后才允许修改。原厂桌面只读查询返回 `label=2`（缺少开关版）。已进行离线开关测试，未在真机写入或验证渲染。
+
 ### 2.6 图像（`assets/res/setting/graphic`，含跨机型资源，M6 可见性见 §1）
 - 亮度 / 对比度（`lightteness_contrast_ratio`、`contrast_ratio`）
 - 宽高比（`aspect_ratio`：16:10/16:9/4:3）
@@ -145,7 +147,7 @@
 | `general` | 画面与声音 | 亮度、对比度、图像模式、自动梯形、投影方式、声音、音量、信号源、定时关机等。M6 隐藏开机自动对焦；无 Holatek 服务只显示媒体声音。 |
 | `advanced` | 高级设置 | 数码变焦、手动梯形、画面比例、开机信号源（M6 1.0.53 仅 0/4/5，与 `render_adb_tools.py` 的 `source` 一致）、SPDIF、声音输出、低功耗、蓝牙模式读取 |
 | `bluetooth` | 蓝牙 | 开关、扫描、配对，依赖系统蓝牙服务 |
-| `power` | 电源管理 | 关闭光源（120/121）、重启和关机（事务 20/12） |
+| `power` | 电源管理 | 桌面电源标识（仅 M6 1.0.53 开关版补丁）、关闭光源（120/121）、重启和关机（事务 20/12） |
 | `clean` | 一键清理 | 显示可用空间，确认后请求清理任务和缓存 42/33；无坚果服务时提供系统存储入口 |
 | `device` | 设备详情 | 型号、版本、序列号、内存与存储等 |
 

@@ -152,6 +152,10 @@
     <string name="m6_failed">设备不支持、操作被拒绝或未能确认结果，请刷新核对。</string>
     <string name="m6_general">图像、投影方式与信号源</string>
     <string name="m6_keyboard">输入法</string>
+    <string name="m6_label">桌面电源标识</string>
+    <string name="m6_label_note">仅用于已拆电池的 M6。供电码为 2、电量为 0% 时，用「电源」替换红色电池。切换后回到桌面等待刷新。</string>
+    <string name="m6_label_patch">需先手动安装 M6 1.0.53 桌面电源标识开关版补丁。</string>
+    <string name="m6_label_storage">请检查投影仪的存储权限和 /sdcard/.jmgo-power 路径。该目录须为空。</string>
     <string name="m6_lamp_modes">自动|低|中|高</string>
     <string name="m6_language">系统语言</string>
     <string name="m6_launcher">坚果设置 · 主题壁纸与屏保主题</string>
@@ -166,7 +170,7 @@
     <string name="m6_sound">声音模式</string>
     <string name="m6_source">开机默认信号源</string>
     <string name="m6_sources">本地|HDMI 1|HDMI 2</string>
-    <string name="m6_sub">亮度、风扇、声音、自启动、屏保和系统页面</string>
+    <string name="m6_sub">亮度、风扇、声音、桌面电源标识、自启动和屏保</string>
     <string name="m6_theme_note">请在坚果设置中选择主题。系统屏保需要有效的屏保组件，开关本身无法安装主题。</string>
     <string name="manual_connect">手动连接</string>
     <string name="nav_section_more">更多</string>

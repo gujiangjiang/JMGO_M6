@@ -21,7 +21,7 @@ adb shell service call holatekos_mananger 1 i32 0 i32 116
 
 `dumpsys package com.jmgo.launcher` 返回 `versionCode=300038`、`legacyNativeLibraryDir=/system/app/JmGoOS/lib`、`primaryCpuAbi=armeabi`。系统独立库 `/system/app/JmGoOS/lib/arm/libcocos2dlua.so` 和 `JmGoOS.apk` 内 `lib/armeabi/libcocos2dlua.so` 均为 18423544 字节，MD5 均为 `9a339ee70fa44b9f9766246304974834`；另通过 `adb exec-out` 核对了偏移 `0x83a000` 的 4096 字节，一致。下列 DEX 偏移以 `classes.dex` 起点为准，Thumb 地址与此库文件偏移相同。
 
-1. `AboutSetting.isP2Devices`（DEX `0x1fda44`）包含 `JmGO_M6`。`JGTopInfoView::updateWifiAndBattery`（`0x83b7fe–0x83b80e`）在此分支调用 `JGBatteryProgressBar::updateUI`。
+1. `AboutSetting.isP2Devices`（DEX `0x1fda44`）包含 `JmGO_M6`。`JGTopInfoView::updateWifiAndBattery`（`0x83b7fe–0x83b80e`）在此分支调用 `JGBatteryProgressBar::updateUI`。原版和开关版的 `JGTopInfoView::init`（`0x83c410–0x83c42e`）均通过 `Node::schedule` 注册该回调（GOT `0x1179a94` 指向 `0x83b6d1`），间隔参数 `0x40000000` 即 2 秒，初始化时还直接调用一次。桌面在前台运行时可等下一次刷新，实际延迟未实测。
 2. `updateUI`（`0x83a2ec`）调用 `getBatteryLevel`、`getAcDcState`；`HolatekOSManagerHelper` 对应 Java 方法（DEX `0x204010`、`0x203f40`）读取 `get(0,116)` 和 `get(0,115)`。更改 Android 电池服务的测试值不能直接替换这两个读数。
 3. `0x83a33a–0x83a366` 生成百分比；`0x83a37a` 判断状态是否为 1，决定是否显示充电标志；`0x83a40a` 比较电量和 9，≤9 时加载 `assets/res/topInfo/battery/battery_low_frame.png` 和 `battery_low_solid.png`，两张图的不透明像素为红色 `#e60012`。供电状态为 2 时，0% 仍走红框分支。
 4. `setUI`（`0x839f7c`）把电池框和文字分别添加到控件，进度条和充电标志添加到电池框。补丁在 `0x83a336` 转入 `0x83a38a`，保留 `115 == 2 && 116 == 0` 限制，满足显示条件时隐藏电池框并用原文字控件显示「电源」，其他情况恢复电池框及百分比。两条换肤路径合并到 `0x83a3bc`，保留充电与普通填充图的选择。
@@ -32,6 +32,8 @@ adb shell service call holatekos_mananger 1 i32 0 i32 116
 - **固定版**：省略 `--switchable` 仍生成旧版，2/0 时直接显示「电源」，不读取开关。已有固定版时请从原版备份重新生成，或先 `--restore` 再生成。两种版本不能叠加。
 
 开关版需一次性手动部署并让桌面加载新库。开关默认关闭，使用共享存储里的空目录保存选择，重启后目录仍在就继续开启。每次 `updateUI` 重读，切换后请回到官方桌面等待电量刷新。清理工具或有存储权限的应用也能改变开关，勿在此目录存放文件。此处没有实际切换供电来源。
+
+**日常切换**：Android 0.22.0 / iOS 0.9.0 起，手机「工具箱 → 投影仪设置」通过已授权 ADB 切换「桌面电源标识」，管家「系统设置 → 电源管理」在本机切换同一项。两个入口相互独立，均无需助手 PIN。操作与权限见[应用说明](app.md)。开关版是系统原生库，不能作为 APK 安装。普通授权 ADB 在此固件上是 `shell` 用户，无法直接部署到只读的 `/system`；没有可恢复的系统维护方式时请保留原版。
 
 实机只读核对：`dumpsys package com.jmgo.launcher` 返回 `READ_EXTERNAL_STORAGE` 和 `WRITE_EXTERNAL_STORAGE` 均为 `granted=true`。`pm path com.jmgo.launcher` 返回 `package:/system/app/JmGoOS/JmGoOS.apk`。`/sdcard` 对授权 ADB shell 可读写，检查时标记目录不存在。以下命令只读检查补丁所在的 4 KiB 代码块：
 
@@ -68,5 +70,6 @@ python3 tools/patch_m6_power_label.py --image --switchable work/system.img work/
 ## 验证和风险
 
 - [check_m6_power_label.py](../tools/check_m6_power_label.py) 在隔离环境用 Unicorn 2.1.4 运行 `python3 tools/check_m6_power_label.py work/original.so`。实际执行原版与补丁版 `updateUI` 的 Thumb 分支，模拟 JNI、`access`、字符串和绘图库调用。状态 0–5 × 电量 0–100，固定版 606 组、开关版连续开启和关闭 1212 组对照通过。库还原后 `cmp` 一致。用含两个不连续 extent 的模拟镜像验证了写入和还原，只有一个块内 167 字节（开关版）或 70 字节（固定版）发生变化。未测试完整官方镜像的重打包、启动或实际渲染。
+- `python3 -B -m unittest remote.tools.test_power_label remote.tools.test_direct_adb` 离线验证生成的空目录命令、拒绝不兼容版本、保留同名文件与非空目录，以及手机 ADB 写入前后的检查。授权 ADB 在原版真机只读返回 `label=2`（未识别开关版）。安装后需人工核对：先看关闭时的电池，打开后回桌面检查文字与位置，再从另一端关闭并确认复原。未对设备执行这些写入。
 - 这是为已拆电池的机器选用的显示规则。读数相同的其他情况也会显示「电源」。装回电池应恢复原库。若读数变化，桌面会继续按原逻辑显示电池。补丁不向 MCU 写入，不改变供电、自动亮度、低电量或温度保护策略。
 - 生成的文件不会自动生效。若运行时加载了其他路径的库，修改独立库可能无效。库不匹配可能导致桌面及内置设置无法打开；保留匹配的原版和恢复途径。不要仅为图标刷写含底层分区的整包，参阅[刷机风险](flash.md)。

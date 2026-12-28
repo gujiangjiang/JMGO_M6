@@ -44,6 +44,27 @@ struct ProjectorSettingsView: View {
         Button(title) { Task { await run(page: key) } }.disabled(busy)
     }
 
+    private var powerLabel: some View {
+        let value = values["label"]
+        let loading = busy && values.isEmpty
+        return Section {
+            if value == 0 || value == 1 {
+                Toggle(L("m6_label"), isOn: Binding(get: { value == 1 }, set: { enabled in
+                    Task { await run(change: .setting("label", enabled ? 1 : 0, L("m6_label"))) }
+                })).disabled(busy)
+            } else {
+                LabeledContent(L("m6_label"), value: loading ? "…" : "—").foregroundStyle(.secondary)
+            }
+        } footer: {
+            switch value {
+            case 0, 1: Text(L("m6_label_note"))
+            case 2: Text(L("m6_label_patch"))
+            case 3: Text(L("m6_label_storage"))
+            default: Text(loading ? L("tb_working") : L("m6_failed"))
+            }
+        }
+    }
+
     var body: some View {
         List {
             Section {
@@ -58,6 +79,7 @@ struct ProjectorSettingsView: View {
                 control("output", L("m6_output"), L("m6_channels").components(separatedBy: "|"))
                 control("source", L("m6_source"), L("m6_sources").components(separatedBy: "|"))
             } header: { Text(ip) } footer: { Text(L("m6_read")) }
+            powerLabel
             Section {
                 control("dream", L("m6_dream"), [L("off"), L("on")])
                 control("sleep", L("m6_sleep"), [L("off"), L("on")])

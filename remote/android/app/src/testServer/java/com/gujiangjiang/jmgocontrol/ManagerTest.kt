@@ -21,6 +21,9 @@ import com.gujiangjiang.jmgocontrol.settings.system.language.LanguageSettingsAct
 import com.gujiangjiang.jmgocontrol.settings.system.power.PowerSettingsActivity
 import com.gujiangjiang.jmgocontrol.settings.system.update.UpdateSettingsActivity
 import com.gujiangjiang.jmgocontrol.settings.system.wifi.WifiSettingsActivity
+import com.gujiangjiang.jmgocontrol.ui.PowerLabelState
+import com.gujiangjiang.jmgocontrol.ui.RowBuilder
+import com.gujiangjiang.jmgocontrol.ui.powerLabel
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +38,26 @@ import org.robolectric.shadows.ShadowToast
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [24, 34])
 class ManagerTest {
+    @Test fun powerLabelOnlyTogglesWhenReady() {
+        val controller = Robolectric.buildActivity(PowerSettingsActivity::class.java).setup()
+        val page = controller.get()
+        val slot = LinearLayout(page)
+        val changes = mutableListOf<Boolean>()
+        for (state in PowerLabelState.values()) {
+            for (busy in listOf(false, true)) {
+                slot.removeAllViews()
+                RowBuilder(page, slot).powerLabel(page, state, busy) { changes.add(it) }
+                val row = slot.getChildAt(0)
+                val ready = !busy && state.selected != null
+                assertEquals(ready, row.isFocusable)
+                assertEquals(ready, row.performClick())
+                assertTrue(page.getString(state.note) in row.labels())
+            }
+        }
+        assertEquals(listOf(true, false), changes)
+        controller.pause().stop().destroy()
+    }
+
     @Test fun displayShortcutsReuseRollbackAndExcludeLab() {
         val pages = com.gujiangjiang.jmgocontrol.settings.spec.SettingsPages
         assertEquals(listOf(403, 424), pages.shortcut("signal").map { it.cmd })

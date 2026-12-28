@@ -109,6 +109,10 @@
     <string name="m6_dock">Screen saver when docked</string>
     <string name="m6_dream">Android screen saver</string>
     <string name="m6_failed">Unsupported, denied or unconfirmed. Refresh to check the result.</string>
+    <string name="m6_label">Home screen power label</string>
+    <string name="m6_label_note">For an M6 with its battery removed. At power code 2 and 0% charge, replace the red battery with “电源” (Power). Return to the home screen and wait for it to refresh.</string>
+    <string name="m6_label_patch">First install the switchable home screen patch for M6 1.0.53 manually.</string>
+    <string name="m6_label_storage">Check storage access on the projector. The folder /sdcard/.jmgo-power must be empty.</string>
     <string name="m6_sleep">Screen saver on sleep</string>
     <string name="m6_source">Startup input</string>
     <string name="m6_theme_note">Choose themes inside JMGO settings. The Android screen saver needs an installed provider.</string>
@@ -196,7 +200,7 @@
     <string name="sys_lang">Language &amp; input</string>
     <string name="sys_lang_sub">Language and keyboard</string>
     <string name="sys_power">Power management</string>
-    <string name="sys_power_sub">Light source off, restart, shutdown</string>
+    <string name="sys_power_sub">Home screen power label on M6, light source, restart and shutdown</string>
     <string name="sys_update">System update</string>
     <string name="sys_update_sub">Check update, online/local upgrade, factory reset</string>
     <string name="sys_wifi">Wi-Fi</string>
@@ -204,6 +208,7 @@
     <string name="system_only">JMGO services are unavailable. Use Android settings on this device.</string>
     <string name="system_storage">Manage storage</string>
     <string name="tb_brightness">Lamp brightness</string>
+    <string name="tb_working">Working…</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="up_check">Check for updates</string>

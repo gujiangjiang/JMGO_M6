@@ -14,7 +14,11 @@
   "panel_manual":{"zh":"手动梯形校正","en":"Manual keystone"},
   "panel_current":{"zh":"当前信号源","en":"Current input"},
   "m6_controls": {"zh":"投影仪设置","en":"Projector settings"},
-  "m6_sub": {"zh":"亮度、风扇、声音、自启动、屏保和系统页面","en":"Lamp, fan, audio, startup, screen saver and system pages"},
+  "m6_sub": {"zh":"亮度、风扇、声音、桌面电源标识、自启动和屏保","en":"Lamp, fan, audio, home screen power label, startup and screen saver"},
+  "m6_label": {"zh":"桌面电源标识","en":"Home screen power label"},
+  "m6_label_note": {"zh":"仅用于已拆电池的 M6。供电码为 2、电量为 0% 时，用「电源」替换红色电池。切换后回到桌面等待刷新。","en":"For an M6 with its battery removed. At power code 2 and 0% charge, replace the red battery with “电源” (Power). Return to the home screen and wait for it to refresh."},
+  "m6_label_patch": {"zh":"需先手动安装 M6 1.0.53 桌面电源标识开关版补丁。","en":"First install the switchable home screen patch for M6 1.0.53 manually."},
+  "m6_label_storage": {"zh":"请检查投影仪的存储权限和 /sdcard/.jmgo-power 路径。该目录须为空。","en":"Check storage access on the projector. The folder /sdcard/.jmgo-power must be empty."},
   "m6_read": {"zh":"适用于 M6 1.0.53，写入后回读档位。自动亮度根据供电和电量调节，自动风扇根据温度调节。手动低档可能影响散热。","en":"M6 1.0.53 only. Modes are read back after changes. Auto brightness follows power and battery level. Auto fan follows temperature. Low fan speed may reduce cooling."},
   "m6_lamp_modes": {"zh":"自动|低|中|高","en":"Auto|Low|Medium|High"},
   "m6_sound": {"zh":"声音模式","en":"Sound mode"},
@@ -1429,8 +1433,8 @@
     "zh": "电源管理"
   },
   "sys_power_sub": {
-    "en": "Light source off, restart, shutdown",
-    "zh": "仅关闭光源、重启、关机"
+    "en": "Home screen power label on M6, light source, restart and shutdown",
+    "zh": "M6 桌面电源标识、仅关闭光源、重启、关机"
   },
   "sys_update": {
     "en": "System update",

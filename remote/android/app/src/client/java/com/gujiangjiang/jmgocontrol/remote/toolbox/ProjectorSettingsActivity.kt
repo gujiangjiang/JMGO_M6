@@ -13,7 +13,9 @@ import com.gujiangjiang.jmgocontrol.remote.adb.AdbTool
 import com.gujiangjiang.jmgocontrol.remote.adb.DirectAdb
 import com.gujiangjiang.jmgocontrol.remote.session.RemoteSession
 import com.gujiangjiang.jmgocontrol.threading.onUi
+import com.gujiangjiang.jmgocontrol.ui.PowerLabelState
 import com.gujiangjiang.jmgocontrol.ui.RowBuilder
+import com.gujiangjiang.jmgocontrol.ui.powerLabel
 
 class ProjectorSettingsActivity : BaseActivity() {
     private lateinit var ip: String
@@ -179,6 +181,14 @@ class ProjectorSettingsActivity : BaseActivity() {
         control("spdif", "SPDIF", listOf("PCM", "RAW", "SPDIF", "HDMI"), R.drawable.ic_vol_up)
         control("output", getString(R.string.m6_output), getString(R.string.m6_channels).split('|'), R.drawable.ic_vol_up)
         control("source", getString(R.string.m6_source), getString(R.string.m6_sources).split('|'), R.drawable.ic_cast)
+        val label = when (values["label"]) {
+            0 -> PowerLabelState.OFF
+            1 -> PowerLabelState.ON
+            2 -> PowerLabelState.PATCH_REQUIRED
+            3 -> PowerLabelState.STORAGE
+            else -> if (busy && values.isEmpty()) PowerLabelState.READING else PowerLabelState.UNKNOWN
+        }
+        builder.powerLabel(this, label, busy) { request("label" to if (it) 1 else 0) }
         control("dream", getString(R.string.m6_dream), toggle, R.drawable.ic_appearance)
         control("sleep", getString(R.string.m6_sleep), toggle, R.drawable.ic_power)
         control("dock", getString(R.string.m6_dock), toggle, R.drawable.ic_clean)
