@@ -24,7 +24,22 @@ adb shell service call holatekos_mananger 1 i32 0 i32 116
 1. `AboutSetting.isP2Devices`（DEX `0x1fda44`）包含 `JmGO_M6`。`JGTopInfoView::updateWifiAndBattery`（`0x83b7fe–0x83b80e`）在此分支调用 `JGBatteryProgressBar::updateUI`。
 2. `updateUI`（`0x83a2ec`）调用 `getBatteryLevel`、`getAcDcState`；`HolatekOSManagerHelper` 对应 Java 方法（DEX `0x204010`、`0x203f40`）读取 `get(0,116)` 和 `get(0,115)`。更改 Android 电池服务的测试值不能直接替换这两个读数。
 3. `0x83a33a–0x83a366` 生成百分比；`0x83a37a` 判断状态是否为 1，决定是否显示充电标志；`0x83a40a` 比较电量和 9，≤9 时加载 `assets/res/topInfo/battery/battery_low_frame.png` 和 `battery_low_solid.png`，两张图的不透明像素为红色 `#e60012`。供电状态为 2 时，0% 仍走红框分支。
-4. `setUI`（`0x839f7c`）把电池框和文字分别添加到控件，进度条和充电标志添加到电池框。补丁在 `0x83a336` 转入 `0x83a38a`：仅当 `115 == 2 && 116 == 0` 时隐藏电池框并用原文字控件显示「电源」，其他情况恢复电池框及百分比。两条换肤路径合并到 `0x83a3bc`，保留充电与普通填充图的选择。
+4. `setUI`（`0x839f7c`）把电池框和文字分别添加到控件，进度条和充电标志添加到电池框。补丁在 `0x83a336` 转入 `0x83a38a`，保留 `115 == 2 && 116 == 0` 限制，满足显示条件时隐藏电池框并用原文字控件显示「电源」，其他情况恢复电池框及百分比。两条换肤路径合并到 `0x83a3bc`，保留充电与普通填充图的选择。
+
+## 开关版与固定版
+
+- **开关版 `--switchable`**：在 2/0 时，`0x83a398` 调用库已有的 `access@plt`（`0x517cc8`），检查 `/sdcard/.jmgo-power/` 是否存在。路径以 `/` 结尾，同名普通文件不会开启。目录存在且可访问时显示「电源」，无标记或访问失败时沿用原显示。`0x83a3fc` 合并两种电池框的加载逻辑，`0x83a484` 判断是否继续绘制低电量填充；`0x83a490` 和 `0x83a4a8` 分别保存路径与文字。
+- **固定版**：省略 `--switchable` 仍生成旧版，2/0 时直接显示「电源」，不读取开关。已有固定版时请从原版备份重新生成，或先 `--restore` 再生成。两种版本不能叠加。
+
+开关版需一次性手动部署并让桌面加载新库。开关默认关闭，使用共享存储里的空目录保存选择，重启后目录仍在就继续开启。每次 `updateUI` 重读，切换后请回到官方桌面等待电量刷新。清理工具或有存储权限的应用也能改变开关，勿在此目录存放文件。此处没有实际切换供电来源。
+
+实机只读核对：`dumpsys package com.jmgo.launcher` 返回 `READ_EXTERNAL_STORAGE` 和 `WRITE_EXTERNAL_STORAGE` 均为 `granted=true`。`pm path com.jmgo.launcher` 返回 `package:/system/app/JmGoOS/JmGoOS.apk`。`/sdcard` 对授权 ADB shell 可读写，检查时标记目录不存在。以下命令只读检查补丁所在的 4 KiB 代码块：
+
+```sh
+adb shell 'dd if=/system/app/JmGoOS/lib/arm/libcocos2dlua.so bs=4096 skip=2106 count=1 2>/dev/null | /system/bin/busybox sha256sum'
+```
+
+原版真机返回 `29da6fd540cb88b64d682eab56ae13ec65e5e284659f88967bbe945db9453852`，开关版离线计算为 `7d54f0d838a1f7ae5e962e1261d460e1b91b914fba7f8d54ae81e4d7b53bd3da`。代码块校验供识别版本用，完整库另按下表核对。
 
 ## 生成或还原离线副本
 
@@ -34,12 +49,12 @@ adb shell service call holatekos_mananger 1 i32 0 i32 116
 # 方式一：只读获取独立库，生成新库并验证可还原
 mkdir -p work
 adb pull /system/app/JmGoOS/lib/arm/libcocos2dlua.so work/original.so
-python3 tools/patch_m6_power_label.py work/original.so work/power.so
-python3 tools/patch_m6_power_label.py --restore work/power.so work/restored.so
+python3 tools/patch_m6_power_label.py --switchable work/original.so work/switchable.so
+python3 tools/patch_m6_power_label.py --restore work/switchable.so work/restored.so
 cmp work/original.so work/restored.so
 
 # 方式二：已解包的 raw ext4 system.img（4 KiB 块），预留完整副本的磁盘空间
-python3 tools/patch_m6_power_label.py --image work/system.img work/system-power.img
+python3 tools/patch_m6_power_label.py --image --switchable work/system.img work/system-power.img
 ```
 
 方式二从[解包指南](unpack.md)的镜像中定位独立库，输出新的镜像，只改库内一个数据块。还原镜像副本时同时传入 `--image --restore`。工具核对整个库的 SHA-256、原始指令和输出回读结果。原 APK、其签名和 APK 内的库均保持原样。
@@ -47,10 +62,11 @@ python3 tools/patch_m6_power_label.py --image work/system.img work/system-power.
 | 独立库 | SHA-256 |
 |---|---|
 | 原版或还原后 | `2b6b5e8a954975003a070c0780673030f10dc12604cf8192f1955586cc5771dc` |
-| 显示「电源」 | `d0e562d03df2951fbb69cf1f968f92631212bb9d3927919acc9d136bc8a054a0` |
+| 开关版 | `1a8d5b932d420081cf72fb1ab323385703e96242357c08fdf8645369d2d5fe98` |
+| 固定版 | `d0e562d03df2951fbb69cf1f968f92631212bb9d3927919acc9d136bc8a054a0` |
 
 ## 验证和风险
 
-- [check_m6_power_label.py](../tools/check_m6_power_label.py) 在隔离环境用 Unicorn 2.1.4 运行 `python3 tools/check_m6_power_label.py work/original.so`。实际执行原版与补丁版 `updateUI` 的 Thumb 分支，模拟 JNI、字符串和绘图库调用。状态 0–5 × 电量 0–100 共 606 组对照通过；只有 2/0 隐藏框并改字。库还原后 `cmp` 一致。用含两个不连续 extent 的模拟镜像验证了写入和还原，只有一个块内 70 字节发生变化。未测试完整官方镜像的重打包、启动或实际渲染。
+- [check_m6_power_label.py](../tools/check_m6_power_label.py) 在隔离环境用 Unicorn 2.1.4 运行 `python3 tools/check_m6_power_label.py work/original.so`。实际执行原版与补丁版 `updateUI` 的 Thumb 分支，模拟 JNI、`access`、字符串和绘图库调用。状态 0–5 × 电量 0–100，固定版 606 组、开关版连续开启和关闭 1212 组对照通过。库还原后 `cmp` 一致。用含两个不连续 extent 的模拟镜像验证了写入和还原，只有一个块内 167 字节（开关版）或 70 字节（固定版）发生变化。未测试完整官方镜像的重打包、启动或实际渲染。
 - 这是为已拆电池的机器选用的显示规则。读数相同的其他情况也会显示「电源」。装回电池应恢复原库。若读数变化，桌面会继续按原逻辑显示电池。补丁不向 MCU 写入，不改变供电、自动亮度、低电量或温度保护策略。
 - 生成的文件不会自动生效。若运行时加载了其他路径的库，修改独立库可能无效。库不匹配可能导致桌面及内置设置无法打开；保留匹配的原版和恢复途径。不要仅为图标刷写含底层分区的整包，参阅[刷机风险](flash.md)。

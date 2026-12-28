@@ -81,7 +81,7 @@
 - `tools/verify_ota.py`：离线检查整包签名、MANIFEST 与 SF 摘要、证书匹配；逐项核对输出。设备端信任配置及刷写行为需另行确认。
 - `tools/ext4.py`：只读 ext4（支持 extents）。支持 `ls/cat/get/find/du` 子命令。
 - `tools/ext4_patch.py`：ext4 镜像内**原位改字节**（4 字节级补丁无需 Linux）。
-- `tools/patch_m6_power_label.py`：已拆电池的 M6 1.0.53 官方桌面显示「电源」。输入独立库或 `--image` 指定的 raw 镜像，始终输出新副本，`--restore` 还原。`tools/check_m6_power_label.py` 使用 Unicorn 对照显示分支，见 [docs/m6-power-label.md](docs/m6-power-label.md)。
+- `tools/patch_m6_power_label.py`：已拆电池的 M6 1.0.53 官方桌面显示「电源」。`--switchable` 生成可切换版，省略则生成固定版。输入独立库或 `--image` 指定的 raw 镜像，始终输出新副本，`--restore` 还原。`tools/check_m6_power_label.py` 使用 Unicorn 对照显示分支，见 [docs/m6-power-label.md](docs/m6-power-label.md)。
 - `tools/patch_pkginstaller_odex.py`：解除安装数量限制的 odex 补丁（含上下文校验，仅 1.0.53 适用）。
 - `tools/patch_tls_curves.py`：修复 TLS 仅宣告 P-256 曲线（4 字节把 `libjavacrypto.so` 中
   `SSL_CTX_set_tmp_ecdh` 调用改为 nop；arm64 0x15310 / arm 0xc5c2；含上下文校验，

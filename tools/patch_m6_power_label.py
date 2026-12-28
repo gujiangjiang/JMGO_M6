@@ -14,6 +14,8 @@ LIB = '/app/JmGoOS/lib/arm/libcocos2dlua.so'
 SIZE = 18423544
 ORIGINAL = '2b6b5e8a954975003a070c0780673030f10dc12604cf8192f1955586cc5771dc'
 PATCHED = 'd0e562d03df2951fbb69cf1f968f92631212bb9d3927919acc9d136bc8a054a0'
+SWITCHABLE = '1a8d5b932d420081cf72fb1ab323385703e96242357c08fdf8645369d2d5fe98'
+MARKER = '/sdcard/.jmgo-power'
 
 # JGBatteryProgressBar::updateUI(float)，Thumb，文件偏移与虚拟地址相同。
 # r7=this，r4=供电状态，[sp+16]=电量。复用两条原本重复的换肤路径之一，
@@ -37,12 +39,43 @@ EDITS = (
 )
 
 
-def transform(data, restore=False):
-    before, after = (PATCHED, ORIGINAL) if restore else (ORIGINAL, PATCHED)
-    if hashlib.sha256(data).hexdigest() != before:
+# 开关版：沿用原有充电图选择逻辑。在 2/0 时通过库已导入的 access@plt
+# (0x517cc8) 检查目录，r1 此时为 0 (F_OK)。失败时 r5 保持 1，显示电池。
+SWITCH_DISPLAY = DISPLAY[:16] + bytes.fromhex('''
+    0125 022c 08d1 0499 0029 05d1 3ea0 ddf4 96ec 0028 00d1 0025
+    d7f8 cc03 2946 0368 d3f8 b030 9847 0198 002d c0d1 3ca1 c3e7 00bf
+''')
+# 合并普通框和低电量框的加载路径。0x83a484 按保存的电量决定是否继续
+# 加载低电量填充图。0x83a490 的路径以 / 结尾，排除同名普通文件。
+SWITCH_TAIL = (bytes.fromhex('059b 092b 18dc d7f8 c453 e0e7')
+               + (MARKER + '/').encode('ascii').ljust(24, b'\0')
+               + '电源'.encode('utf-8').ljust(10, b'\0'))
+SWITCH_EDITS = (
+    EDITS[0], (0x83a37a, EDITS[1][1], SWITCH_DISPLAY), *EDITS[2:],
+    (0x83a3fc, '''f322 a523 12a9 0691 0499 9200 9b00 0929 3adc be58 3268 d358
+                  0493 9df6 2bfa 3f49 14ab 0fac 0790 7944 201c 1a1c 0393''',
+     bytes.fromhex('''12a9 0691 0499 0591 d7f8 cc63 3268 d2f8 9432 0493 0929 414d
+                      00dd 424d 9df6 2afa 2946 14aa 0fac 0790 7944 2046 0392''')),
+    (0x83a44e, '059b fd58', bytes.fromhex('19e0 00bf')),
+    (0x83a484, '''bd58 2a68 d658 9df6 f1f9 2449 13ac 071c 7944 201c 069a 7df1
+                  21f6 0398 391c 221c 9cf6 02fd 14af 281c 391c b047 0398''', SWITCH_TAIL),
+    (0x83a518, '02b46800', struct.pack('<I', 0xec5828 - 0x83a428)),
+    (0x83a520, 'dcb36800', struct.pack('<I', 0xec5874 - 0x83a428)),
+)
+
+
+def transform(data, restore=False, switchable=False):
+    digest = hashlib.sha256(data).hexdigest()
+    if restore:
+        if digest not in (PATCHED, SWITCHABLE):
+            raise ValueError('仅可还原本工具生成的固定版或开关版')
+        switchable = digest == SWITCHABLE
+    target = SWITCHABLE if switchable else PATCHED
+    before, after = (target, ORIGINAL) if restore else (ORIGINAL, target)
+    if digest != before:
         raise ValueError(f'库文件版本或补丁状态不符，需要 SHA-256 {before}')
     result = bytearray(data)
-    for offset, old_hex, new in EDITS:
+    for offset, old_hex, new in (SWITCH_EDITS if switchable else EDITS):
         old = bytes.fromhex(old_hex)
         if restore:
             old, new = new, old
@@ -82,7 +115,7 @@ def image_library(path):
         return fs.read_file(ino), offsets[0]
 
 
-def write_copy(src, dst, image, restore):
+def write_copy(src, dst, image, restore, switchable=False):
     if dst.exists():
         raise FileExistsError(f'拒绝覆盖已有文件：{dst}')
     if image:
@@ -91,7 +124,7 @@ def write_copy(src, dst, image, restore):
         if src.stat().st_size != SIZE:
             raise ValueError('请提供 M6 原始库或本工具的输出库；raw 镜像需加 --image')
         data = src.read_bytes()
-    result = transform(data, restore)
+    result = transform(data, restore, switchable)
     # 生成并回读临时副本后才创建目标文件，避免中断时留下看似可用的镜像。
     with tempfile.NamedTemporaryFile(dir=dst.parent) as out:
         if image:
@@ -117,12 +150,14 @@ def write_copy(src, dst, image, restore):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--image', action='store_true', help='输入与输出均为 raw ext4 system.img')
-    parser.add_argument('--restore', action='store_true', help='将本工具修改的库恢复为原版')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--restore', action='store_true', help='自动识别两种补丁并恢复为原版')
+    mode.add_argument('--switchable', action='store_true', help='生成遥控器和管家可切换的版本（默认生成旧版固定补丁）')
     parser.add_argument('src', type=Path, help='原始库或镜像')
     parser.add_argument('dst', type=Path, help='新文件，禁止覆盖')
     args = parser.parse_args()
     try:
-        write_copy(args.src, args.dst, args.image, args.restore)
+        write_copy(args.src, args.dst, args.image, args.restore, args.switchable)
     except (OSError, ValueError, struct.error) as exc:
         parser.exit(1, f'失败：{exc}\n')
 

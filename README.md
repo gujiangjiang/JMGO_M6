@@ -124,7 +124,7 @@ python3 tools/verify_ota.py update_jmgo.zip artifacts/certs/testkey.x509.pem
 - [OTA 格式与签名](docs/ota-signature.md)
 - [刷机指南](docs/flash.md)
 - [内置应用清单](docs/apps.md)
-- [拆除电池后桌面显示「电源」](docs/m6-power-label.md)（M6 1.0.53，离线生成与还原，未上机）
+- [拆除电池后桌面显示「电源」](docs/m6-power-label.md)（M6 1.0.53，可切换版与固定版，离线生成与还原，未上机）
 - [安装数量限制分析与修复](docs/install-limit.md)（含补丁工具与刷机步骤）
 - [TLS 椭圆曲线限制分析与修复](docs/tls-curves.md)（P-384/P-521 补丁，含工具与产物）
 - [U 盘救砖机制分析（upgrade.pkg）](docs/usb-rescue.md)
