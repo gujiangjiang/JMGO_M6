@@ -82,6 +82,10 @@ let startup = try await client.startup()
 precondition(startup["demo.app/.Receiver"] == false)
 try await client.adjust("fan", value: 2)
 try await client.adjust("lamp", value: 0)
+do { try await client.adjust("label", value: 2); fatalError("invalid label") } catch ADBError.response {}
+do { try await client.adjust("label", value: 1); fatalError("missing patch") } catch ADBError.response {}
+try await client.adjust("label", value: 1)
+do { try await client.adjust("label", value: 0); fatalError("unconfirmed change") } catch ADBError.response {}
 try await client.openPage("update")
 do { _ = try DirectADB.quoted("/sdcard/../data"); fatalError("invalid file") } catch ADBError.response {}
 do { _ = try await client.screenshot(); fatalError("invalid checksum accepted") }
@@ -287,6 +291,13 @@ do { _ = try await DirectADB(ip: ip).statistics(); fatalError() } catch ADBError
                 'lampBefore': (b'exec:[', b'lamp=00000002\nEND\n'),
                 'lampAuto': (b'exec:[', b'OK'),
                 'lampAfter': (b'exec:[', b'lamp=00000000\nEND\n'),
+                'labelMissing': (b'exec:[', b'label=2\nEND\n'),
+                'labelBefore': (b'exec:[', b'label=0\nEND\n'),
+                'labelOn': (b'exec:[', b'OK'),
+                'labelAfter': (b'exec:[', b'label=1\nEND\n'),
+                'labelEnabled': (b'exec:[', b'label=1\nEND\n'),
+                'labelOff': (b'exec:[', b'OK'),
+                'labelMismatch': (b'exec:[', b'label=1\nEND\n'),
                 'page': (b'exec:am start -W -n com.jmgo.update/.HolaUpdateActivity', b'Status: ok\n'),
             }
             for stream, key in enumerate(['capture', 'capture', 'status', 'status', 'video', 'videoHD', *tools, 'capture'], 1):
@@ -308,6 +319,16 @@ do { _ = try await DirectADB(ip: ip).statistics(); fatalError() } catch ADBError
                     self.assertIn(b'holatekos_mananger 2 i32 0 i32 100 i32 0 ', service)
                 if key == 'adjust':
                     self.assertIn(b'holatekos_mananger 2 i32 0 i32 112 i32 2 ', service)
+                if key.startswith('label'):
+                    self.assertIn(b'/sdcard/.jmgo-power', service)
+                    self.assertIn(b'busybox sha256sum', service)
+                    self.assertNotIn(b'holatekos_mananger 2', service)
+                    if key in ('labelOn', 'labelOff'):
+                        self.assertIn(b'case "$state:1"' if key == 'labelOn' else b'case "$state:0"', service)
+                    else:
+                        self.assertIn(b'label=$(', service)
+                        self.assertNotIn(b'mkdir', service)
+                        self.assertNotIn(b'rmdir', service)
                 if key in ('upload', 'install'):
                     self.assertIn(b'/system/bin/busybox head -c 4100', service)
                     self.assertEqual(b'pm install -r' in service, key == 'install')

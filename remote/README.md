@@ -26,7 +26,7 @@ macOS 安装 Swift 工具链后，可编译核心库并运行离线测试：
 
 ```bash
 swift build --package-path remote/ios
-python3 -B -m unittest remote.tools.test_direct_adb remote.tools.test_adb_preview
+python3 -B -m unittest remote.tools.test_direct_adb remote.tools.test_adb_preview remote.tools.test_power_label
 ```
 
 版本与文档同步规则见 [AGENTS.md](../AGENTS.md)。完整构建和发布由仓库的 [Android](../.github/workflows/android.yml) 与 [iOS](../.github/workflows/ios.yml) 工作流执行。

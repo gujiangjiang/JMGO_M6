@@ -178,6 +178,8 @@ bindService(i, conn, BIND_AUTO_CREATE);   // ISettings (AIDL, 描述符 "com.jmg
 
 `readBatteryData`（`0x27e970`）更新状态与容量并调用 `checkAutoLuminaceMode`。不要为改变图标伪造 MCU 数据或修改亮度策略。桌面和悬浮栏的区别见[设置清单 §2.5](settings-inventory.md)。
 
+**可选桌面开关**：`shared/spec/settings.json` 的 `m6PowerLabel` 由 `remote/tools/render_adb_tools.py` 生成手机端 `label` 查询、写入和管家 `PowerLabelSpec`。在 M6 1.0.53 上核对桌面库指定代码块、大小及 APK 路径；0/1 表示开关关/开，2 表示未识别开关版，3 表示存储或路径不可用。后两个值禁止写入。这组值与厂商 115/116 无关。授权 ADB 执行生成的只读查询，原版真机返回 `label=2` 和 `END`；未在真机写入。开关版只创建或移除[约定的空目录](m6-power-label.md)。
+
 ## 8. 注意事项
 
 - `getSystemService("holatekos_mananger")` 名字**有一个拼写错误**（mananger），照抄即可。

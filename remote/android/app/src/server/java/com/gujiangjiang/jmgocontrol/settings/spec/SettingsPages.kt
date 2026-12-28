@@ -189,7 +189,7 @@ object SettingsPages {
             cmd = HolatekCmd.BATTERY, kind = Kind.INFO
         ),
         SettingSpec(
-            "info_acdc", "供电状态", "0 = 直流（电池）/ 1 = 交流",
+            "info_acdc", "供电状态", "M6 1.0.53：1 充电、2 满电、3 放电、4/5 异常。拆电池后也可能显示 2。",
             cmd = HolatekCmd.AC_DC_STATE, kind = Kind.INFO
         )
     )

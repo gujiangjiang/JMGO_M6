@@ -22,6 +22,7 @@ enum ADBCommands {
     static let setDream = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nsettings put secure screensaver_enabled @value@ && printf OK"
     static let setSleep = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nsettings put secure screensaver_activate_on_sleep @value@ && printf OK"
     static let setDock = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nsettings put secure screensaver_activate_on_dock @value@ && printf OK"
+    static let setLabel = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nlib=/system/app/JmGoOS/lib/arm/libcocos2dlua.so\ndir=/sdcard/.jmgo-power\nhash=$(dd if=\"$lib\" bs=4096 skip=2106 count=1 2>/dev/null | /system/bin/busybox sha256sum 2>/dev/null)\nif [ \"${hash%% *}\" != 7d54f0d838a1f7ae5e962e1261d460e1b91b914fba7f8d54ae81e4d7b53bd3da ] || [ \"$(stat -c %s \"$lib\")\" != 18423544 ] || [ \"$(pm path com.jmgo.launcher)\" != package:/system/app/JmGoOS/JmGoOS.apk ]; then\n  state=2\nelif [ ! -r /sdcard ] || [ ! -w /sdcard ] || [ ! -x /sdcard ] || [ -L \"$dir\" ]; then\n  state=3\nelif [ -d \"$dir\" ]; then state=1\nelif [ -e \"$dir\" ]; then state=3\nelse state=0\nfi\ncase \"$state:@value@\" in\n  0:1) mkdir \"$dir\" && printf OK ;;\n  1:0) rmdir \"$dir\" && printf OK ;;\n  0:0|1:1) printf OK ;;\n  *) exit 1 ;;\nesac"
     static let readPrefix = "exec:[ \"$(getprop ro.product.model)\" = JmGO_M6 ] && [ \"$(getprop ro.build.version.incremental)\" = 1.0.53 ] || exit 1\nget() { service call holatekos_mananger 1 i32 \"$1\" i32 \"$2\" | sed -n 's/^Result: Parcel(00000000 \\([0-9a-f]*\\) .*/\\1/p'; }"
     static let openUpdate = "exec:am start -W -n com.jmgo.update/.HolaUpdateActivity"
     static let openCast = "exec:am start -W -n com.hpplay.happyplay.aw/.WelcomeActivity"
@@ -42,6 +43,7 @@ enum ADBCommands {
         "dream": "settings get secure screensaver_enabled",
         "sleep": "settings get secure screensaver_activate_on_sleep",
         "dock": "settings get secure screensaver_activate_on_dock",
+        "label": "lib=/system/app/JmGoOS/lib/arm/libcocos2dlua.so\ndir=/sdcard/.jmgo-power\nhash=$(dd if=\"$lib\" bs=4096 skip=2106 count=1 2>/dev/null | /system/bin/busybox sha256sum 2>/dev/null)\nif [ \"${hash%% *}\" != 7d54f0d838a1f7ae5e962e1261d460e1b91b914fba7f8d54ae81e4d7b53bd3da ] || [ \"$(stat -c %s \"$lib\")\" != 18423544 ] || [ \"$(pm path com.jmgo.launcher)\" != package:/system/app/JmGoOS/JmGoOS.apk ]; then\n  state=2\nelif [ ! -r /sdcard ] || [ ! -w /sdcard ] || [ ! -x /sdcard ] || [ -L \"$dir\" ]; then\n  state=3\nelif [ -d \"$dir\" ]; then state=1\nelif [ -e \"$dir\" ]; then state=3\nelse state=0\nfi\nprintf %s \"$state\"",
     ]
     static let controls: [String: (String, [Int])] = [
         "fan": (setFan, [0, 1, 2, 3]),
@@ -50,6 +52,7 @@ enum ADBCommands {
         "spdif": (setSpdif, [0, 1, 2, 3]),
         "output": (setOutput, [0, 1]),
         "source": (setSource, [0, 4, 5]),
+        "label": (setLabel, [0, 1]),
         "dream": (setDream, [0, 1]),
         "sleep": (setSleep, [0, 1]),
         "dock": (setDock, [0, 1]),

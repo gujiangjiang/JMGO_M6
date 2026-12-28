@@ -2,6 +2,8 @@
 """离线对比 M6 桌面补丁前后的 Thumb 分支。需要 Unicorn 和原版桌面库。"""
 
 import argparse
+import hashlib
+import json
 from pathlib import Path
 import struct
 
@@ -9,7 +11,7 @@ from unicorn import Uc, UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_THUMB
 from unicorn.arm_const import (UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0,
                                UC_ARM_REG_R1, UC_ARM_REG_SP)
 
-from patch_m6_power_label import MARKER, transform
+from patch_m6_power_label import LIB, MARKER, transform
 
 
 START, END = 0x83a2ec, 0x83a4cc
@@ -99,6 +101,14 @@ def main():
         patched = transform(original, switchable=switchable)
         if transform(patched, restore=True) != original:
             raise RuntimeError('还原失败')
+        if switchable:
+            path = Path(__file__).resolve().parents[1] / 'remote/shared/spec/settings.json'
+            spec = json.loads(path.read_text())['m6PowerLabel']
+            start = spec['block'] * 4096
+            if (spec['marker'] != MARKER or spec['library'] != '/system' + LIB
+                    or spec['size'] != len(patched)
+                    or hashlib.sha256(patched[start:start + 4096]).hexdigest() != spec['blockSha256']):
+                raise RuntimeError('开关版与 App 检测规格不一致')
         after = dict(simulate(patched, switchable))
         for case, observed in after.items():
             state, level, enabled = case

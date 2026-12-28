@@ -18,7 +18,7 @@
     { "name": "COLOR_G", "service": 0, "code": 110, "desc": "G 分量" },
     { "name": "COLOR_B", "service": 0, "code": 111, "desc": "B 分量" },
     { "name": "FAN_SPEED", "service": 0, "code": 112, "kind": "enum", "desc": "风扇档位" },
-    { "name": "AC_DC_STATE", "service": 0, "code": 115, "kind": "enum", "desc": "供电状态（0=直流/1=交流）" },
+    { "name": "AC_DC_STATE", "service": 0, "code": 115, "kind": "enum", "desc": "M6 1.0.53 只读：1 充电、2 满电、3 放电、4/5 异常。拆电池后也可能返回 2。" },
     { "name": "BATTERY", "service": 0, "code": 116, "desc": "电池电量" },
     { "name": "POWER_ON_DLP", "service": 0, "code": 120, "kind": "switch", "desc": "DLP 开机" },
     { "name": "POWER_CTRL_DLP", "service": 0, "code": 121, "kind": "switch", "desc": "DLP 电源控制" },
