@@ -66,6 +66,10 @@
 - 仅关闭光源（`OnlyClosePower`，`setjson_shutlight` 含 M6；底层 `setDlpPowerState(false)` → `set(0,121,0)` + `set(0,120,0)`）
 - 省电模式（`power_saving_mode`，仅部分机型）
 
+**电池图标**：M6 1.0.53 的官方桌面 `JmGoOS.apk` 在 `JGTopInfoView::updateWifiAndBattery` 内刷新电量。另有 `ImageBrowser.apk`（实机 MD5 `8b34e00f15b032cd03c4e0b9928da1de`）提供独立的悬浮状态栏。`dumpsys window windows` 显示 `com.jmgo.imagebrowser` 拥有 `SYSTEM_ALERT_WINDOW`，`dumpsys activity broadcasts` 显示它监听 `android.intent.action.HOLATEK_SYSTEM_POWER_BATTERY_STATUS`。
+
+`ImageBrowser.apk` 的 `classes.dex` 中，`StatusBarView$2.onReceive`（`0x8b848`）读取 `Battery_state` 和 `AC_DC_state`。`WMBroadcastReceiver.onReceive`（`0x8e1b8`）处理 `com.jmgo.statusbar.view` 和 `com.jmgo.statusbar.actionView`，`isShow` 控制整栏，可能连同时间、网络图标一起隐藏。未发广播测试，也未找到只替换电池图标的设置。供电读数见[设置 API §7](settings-api.md)。
+
 ### 2.6 图像（`assets/res/setting/graphic`，含跨机型资源，M6 可见性见 §1）
 - 亮度 / 对比度（`lightteness_contrast_ratio`、`contrast_ratio`）
 - 宽高比（`aspect_ratio`：16:10/16:9/4:3）

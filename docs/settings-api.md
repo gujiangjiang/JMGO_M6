@@ -52,8 +52,8 @@ int   getState();   int reset();   int setEnable(boolean);
 | 亮度 RGB 三色 | 0 | **109**（数组） | `int[3]` = {R,G,B}；`getArray/setArray(0,109,...)`；单色上限用 `getParametersMax(109/110/111)`（红/绿/蓝） |
 | 绿/蓝参数 | 0 | 110/111 | 见上 |
 | **风扇** | 0 | **112** | M6 1.0.53：0 自动、1 低、2 中、3 高；命令 167 可读取服务计算的 PWM 占空比。 |
-| 电源(AC/DC) | 0 | 115 | 0/1 表示直流(电池)或交流 |
-| 电池电量 | 0 | 116 | 百分比 |
+| 供电状态 | 0 | 115 | M6 1.0.53：服务状态码，1 充电、2 满电、3 放电等，详见 §7。单独判断外接电源请读 `ac/online`。 |
+| 电池电量 | 0 | 116 | 服务记录的百分比。拆电池后实测仍返回 0，不能据此判断电池是否安装。 |
 | **光机电源** | 0 | 120/121 | 两个写口都置 1 = 开光机（`setDlpPowerState(true)`）；有 `action.HOLATEK_DLP_POWER_ON` 广播可用 |
 | **关机** | 0 | 122 | 写 0 触发系统关机（`shutdownSystem()`） |
 | 恢复默认 | 0 | 124 | 写 0（`cleanDefault()`） |
@@ -161,6 +161,22 @@ bindService(i, conn, BIND_AUTO_CREATE);   // ISettings (AIDL, 描述符 "com.jmg
 只读复核：`adb shell service call holatekos_mananger 1 i32 0 i32 <cmd>`，112、100、167 的 Parcel 第二个字分别是 `00000000`、`00000000`、`00000041`（十进制 65）。没有在真机切档。手动低档会影响散热，亮度写入会改变持久化模式；回读只验证服务记录的档位。
 - 行为与 command 值：[从镜像提取](unpack.md)的 `JmGoOS.apk` 内 `lib/armeabi/libcocos2dlua.so` 的 `HolatekOSManagerHelper::*` + classes.dex 的 `org.cocos2dx.cpp.HolatekOSManagerHelper`（本文表格即逐一反汇编所得）。
 - 完整命令枚举：`artifacts/settings/holatek-commands.txt`。
+
+### M6 1.0.53：拆除电池后接电源
+
+2026-12-29 对一台已拆电池的 M6 做授权 ADB 只读检查。`services.odex` 和 `JmGoOS.apk` 的 MD5 与上表相同。
+
+| `adb shell` 之后的命令 | 观察值 |
+|---|---|
+| `cat /sys/class/power_supply/ac/online` | `1`（外接电源在线） |
+| `cat /sys/class/power_supply/battery/present`，同目录分别读取 `capacity`、`status` | `1`、`0`、`Charging` |
+| `dumpsys battery` | `AC powered: true`、`present: true`、`level: 0`、`status: 2`（Android 的充电状态） |
+| `service call holatekos_mananger 1 i32 0 i32 115` | Parcel 第二个字 `00000002` |
+| `service call holatekos_mananger 1 i32 0 i32 116` | Parcel 第二个字 `00000000` |
+
+`services.odex` 内嵌 DEX（起点 `0x1b7c`）中，`DlpProvider.get` 的 `0x27fa5e` 和 `0x27fa64` 分别读取 `mAcDcState` 和 `mBatteryCapacity`。`set`（`0x2802b0`）的命令表没有 115、116。`DlpProvider` 的 `static_values`（DEX `0x62c26b`）定义 `BATTERY_CHARGING=1`、`BATTERY_FULL=2`、`BATTERY_DISCHARGING=3`、`BATTERY_ERROR=4`、`BATTERY_UNKNOW_ERROR=5`。这是厂商的枚举，和 Android 的 `status` 含义不同。只实测了厂商状态 2，且此时电量仍为 0；**不能将 115 按 0/1 开关解释，也不能用 2 证明电池已装满或已拆除**。
+
+`readBatteryData`（`0x27e970`）更新状态与容量并调用 `checkAutoLuminaceMode`。不要为改变图标伪造 MCU 数据或修改亮度策略。桌面和悬浮栏的区别见[设置清单 §2.5](settings-inventory.md)。
 
 ## 8. 注意事项
 

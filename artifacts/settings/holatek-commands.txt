@@ -22,8 +22,8 @@ DLP_CMD_COLOR_R              = 109   # 红色（getArray/setArray 亦用 109 传
 DLP_CMD_COLOR_G              = 110   # 绿色（参数上限 getParametersMax(110)）
 DLP_CMD_COLOR_B              = 111   # 蓝色（参数上限 getParametersMax(111)）
 DLP_CMD_FAN_SPEED            = 112   # M6 1.0.53：0 自动、1 低、2 中、3 高；167 读取计算占空比
-DLP_CMD_AC_DC_STATE          = 115   # 交直流/供电状态（名字取自 launcher getAcDcState）
-DLP_CMD_BATTERY_POWER        = 116   # 电池电量
+DLP_CMD_AC_DC_STATE          = 115   # M6 1.0.53 DlpProvider.mAcDcState：1 充电、2 满电、3 放电、4/5 异常；拆电池外接电源实测 2
+DLP_CMD_BATTERY_POWER        = 116   # mBatteryCapacity 百分比，拆电池实测 0；115/116 无 set 分支，证据见 docs/settings-api.md §7
 DLP_CMD_POWER_ON_DLP         = 120   # 光机开（与 121 成对）
 DLP_CMD_POWER_OFF_DLP        = 121   # 光机控制（与 120 成对，写 1=开）
 DLP_CMD_POWER_OFF_SYSTEM     = 122   # 整机关机
