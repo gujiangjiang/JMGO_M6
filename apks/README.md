@@ -32,6 +32,8 @@ python3 tools/ext4.py work/system.img get /preinstall/youku.apk work/youku.apk
 
 ## 修改记录
 
+M6 1.0.53 的[桌面电源显示补丁](../docs/m6-power-label.md)只处理 `/system/app/JmGoOS/lib/arm/libcocos2dlua.so` 的离线副本。保留 `JmGoOS.apk` 原件及签名，未生成修改版 APK。
+
 | 日期 | 目标 | 修改 | 说明 |
 |---|---|---|---|
 | 2026-10-19 | `PackageInstaller`（priv-app） | `apks/PackageInstaller.odex.patched` | 解除第三方应用安装数量限制（10 个）。仅改 odex 中 4 字节（`0x48928c`: `cbnz w0` → `b`），不影响 APK 签名/权限。详见 `docs/install-limit.md` |

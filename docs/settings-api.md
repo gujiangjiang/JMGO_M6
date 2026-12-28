@@ -174,7 +174,7 @@ bindService(i, conn, BIND_AUTO_CREATE);   // ISettings (AIDL, 描述符 "com.jmg
 | `service call holatekos_mananger 1 i32 0 i32 115` | Parcel 第二个字 `00000002` |
 | `service call holatekos_mananger 1 i32 0 i32 116` | Parcel 第二个字 `00000000` |
 
-`services.odex` 内嵌 DEX（起点 `0x1b7c`）中，`DlpProvider.get` 的 `0x27fa5e` 和 `0x27fa64` 分别读取 `mAcDcState` 和 `mBatteryCapacity`。`set`（`0x2802b0`）的命令表没有 115、116。`DlpProvider` 的 `static_values`（DEX `0x62c26b`）定义 `BATTERY_CHARGING=1`、`BATTERY_FULL=2`、`BATTERY_DISCHARGING=3`、`BATTERY_ERROR=4`、`BATTERY_UNKNOW_ERROR=5`。这是厂商的枚举，和 Android 的 `status` 含义不同。只实测了厂商状态 2，且此时电量仍为 0；**不能将 115 按 0/1 开关解释，也不能用 2 证明电池已装满或已拆除**。
+`services.odex` 内嵌 DEX（起点 `0x1b7c`）中，`DlpProvider.get` 的 `0x27fa5e` 和 `0x27fa64` 分别读取 `mAcDcState` 和 `mBatteryCapacity`。`set`（`0x2802b0`）的命令表没有 115、116。`DlpProvider` 的 `static_values`（DEX `0x62c26b`）定义 `BATTERY_CHARGING=1`、`BATTERY_FULL=2`、`BATTERY_DISCHARGING=3`、`BATTERY_ERROR=4`、`BATTERY_UNKNOW_ERROR=5`。这是厂商的枚举，和 Android 的 `status` 含义不同。只实测了厂商状态 2，且此时电量仍为 0；**不能将 115 按 0/1 开关解释，也不能用 2 证明电池已充满或已拆除**。桌面处理见[拆电池后的电源显示](m6-power-label.md)。
 
 `readBatteryData`（`0x27e970`）更新状态与容量并调用 `checkAutoLuminaceMode`。不要为改变图标伪造 MCU 数据或修改亮度策略。桌面和悬浮栏的区别见[设置清单 §2.5](settings-inventory.md)。
 
