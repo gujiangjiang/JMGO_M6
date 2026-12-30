@@ -38,11 +38,16 @@ UIImage *JMToolIcon(NSInteger kind) {
     UIActivityIndicatorView *_spinner;
     NSUInteger _revision;
     UIPopoverController *_sharePopover;
+    UIActionSheet *_sheet;
+    UIAlertView *_dialog;
+    void (^_choose)(NSInteger);
+    void (^_submit)(NSString *);
 }
 - (void)loadView { self.view=[[JMMetal alloc] initWithFrame:[UIScreen mainScreen].applicationFrame]; }
 - (void)viewDidLoad {
     [super viewDidLoad];
     _buttons=[NSMutableArray array];
+    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithTitle:@"停止" style:UIBarButtonItemStyleBordered target:self action:@selector(cancelTask)];
     _status=[UILabel new]; _status.backgroundColor=[UIColor colorWithWhite:0.055 alpha:0.9];
     _status.textColor=[UIColor colorWithRed:0.7 green:0.87 blue:0.77 alpha:1];
     _status.font=[UIFont systemFontOfSize:12]; _status.numberOfLines=2; _status.textAlignment=NSTextAlignmentCenter;
@@ -56,8 +61,14 @@ UIImage *JMToolIcon(NSInteger kind) {
     [self message:@"ADB 直连 · 请仅在可信 Wi-Fi 使用"];
 }
 - (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; _visible=YES; }
-- (void)viewWillDisappear:(BOOL)animated { [super viewWillDisappear:animated]; _visible=NO; [self stop]; }
-- (void)inactive:(NSNotification *)note { [self stop]; [_sharePopover dismissPopoverAnimated:NO]; [self message:@"已暂停，请刷新或重新开始。"] ; }
+- (void)clearDialogs {
+    _choose=nil; _submit=nil;
+    [_sheet dismissWithClickedButtonIndex:_sheet.cancelButtonIndex animated:NO]; _sheet=nil;
+    [_dialog dismissWithClickedButtonIndex:0 animated:NO]; _dialog=nil;
+    [_sharePopover dismissPopoverAnimated:NO];
+}
+- (void)viewWillDisappear:(BOOL)animated { [super viewWillDisappear:animated]; _visible=NO; [self stop]; [self clearDialogs]; }
+- (void)inactive:(NSNotification *)note { [self stop]; [self clearDialogs]; [self message:@"已暂停，请刷新或重新开始。"] ; }
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews]; CGSize s=self.view.bounds.size;
     _status.frame=CGRectMake(8,5,s.width-16,43);
@@ -73,6 +84,8 @@ UIImage *JMToolIcon(NSInteger kind) {
 }
 - (void)message:(NSString *)text { _status.text=[NSString stringWithFormat:@"%@\n%@",self.ip ?: @"",text ?: @""]; }
 - (void)stop { _revision++; [_job cancel]; _job=nil; _busy=NO; [_spinner stopAnimating]; }
+- (void)cancelTask { [self stop]; [self message:@"已停止 · 可刷新重试，设备已执行的操作不会撤销"]; }
+- (void)taskFailed { }
 - (void)run:(id (^)(JMADB *,NSString *))work done:(void (^)(id))done {
     if (_busy || !_visible || [UIApplication sharedApplication].applicationState!=UIApplicationStateActive) return;
     _busy=YES; [_spinner startAnimating]; [self message:@"正在连接 ADB…首次使用请在投影仪确认授权"];
@@ -87,7 +100,7 @@ UIImage *JMToolIcon(NSInteger kind) {
             JMToolPage *page=weak; if (!page || page->_revision!=revision) return;
             page->_job=nil; page->_busy=NO; [page->_spinner stopAnimating];
             if (result) { [page message:@"操作完成"]; if (done) done(result); }
-            else { [page message:@"操作失败 · 请重试"]; [page notice:@"ADB 操作未完成" text:problem ?: @"数据不受支持或操作失败。"]; }
+            else { [page taskFailed]; [page message:@"操作失败 · 请重试"]; [page notice:@"ADB 操作未完成" text:problem ?: @"数据不受支持或操作失败。"]; }
         });
     }});
 }
@@ -104,7 +117,55 @@ UIImage *JMToolIcon(NSInteger kind) {
             inView:self.view permittedArrowDirections:UIPopoverArrowDirectionAny animated:YES];
     } else [self presentViewController:activity animated:YES completion:nil];
 }
+- (void)choose:(NSString *)title options:(NSArray *)options destructive:(NSInteger)index done:(void (^)(NSInteger))done {
+    if (_busy || _sheet || !_visible) return;
+    _choose=[done copy];
+    _sheet=[[UIActionSheet alloc] initWithTitle:title delegate:self cancelButtonTitle:nil destructiveButtonTitle:nil otherButtonTitles:nil];
+    for (NSString *option in options) [_sheet addButtonWithTitle:option];
+    if (index>=0) _sheet.destructiveButtonIndex=index;
+    _sheet.cancelButtonIndex=[_sheet addButtonWithTitle:@"取消"];
+    [_sheet showInView:self.navigationController ? self.navigationController.view : self.view];
+}
+- (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
+    if (sheet!=_sheet) return;
+    void (^chosen)(NSInteger)=_choose; _choose=nil; _sheet=nil;
+    if (_visible && [UIApplication sharedApplication].applicationState==UIApplicationStateActive && index>=0 && index!=sheet.cancelButtonIndex && chosen) chosen(index);
+}
+- (void)prompt:(NSString *)title text:(NSString *)text initial:(NSString *)initial done:(void (^)(NSString *))done {
+    if (_busy || _dialog || !_visible) return;
+    _submit=[done copy];
+    _dialog=[[UIAlertView alloc] initWithTitle:title message:text delegate:self cancelButtonTitle:@"取消" otherButtonTitles:@"确定",nil];
+    if (initial) {
+        _dialog.alertViewStyle=UIAlertViewStylePlainTextInput;
+        UITextField *field=[_dialog textFieldAtIndex:0]; field.text=initial;
+        field.autocorrectionType=UITextAutocorrectionTypeNo; field.autocapitalizationType=UITextAutocapitalizationTypeNone;
+    }
+    [_dialog show];
+}
+- (void)confirm:(NSString *)title text:(NSString *)text action:(void (^)(void))action {
+    [self prompt:title text:text initial:nil done:^(NSString *value) { (void)value; if (action) action(); }];
+}
+- (void)alertView:(UIAlertView *)alert clickedButtonAtIndex:(NSInteger)index {
+    if (alert!=_dialog) return;
+    void (^submit)(NSString *)=_submit; _submit=nil; _dialog=nil;
+    if (index==1 && _visible && [UIApplication sharedApplication].applicationState==UIApplicationStateActive && submit)
+        submit(alert.alertViewStyle==UIAlertViewStylePlainTextInput ? [alert textFieldAtIndex:0].text : @"");
+}
 - (void)dealloc { [_job cancel]; [[NSNotificationCenter defaultCenter] removeObserver:self]; }
+@end
+
+@implementation JMTextPage
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    UITextView *text=[[UITextView alloc] initWithFrame:_body.bounds];
+    text.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+    text.editable=NO; text.font=[UIFont fontWithName:@"Courier" size:13];
+    text.textColor=[UIColor colorWithRed:0.76 green:0.91 blue:0.8 alpha:1];
+    text.backgroundColor=[UIColor colorWithWhite:0.045 alpha:1]; text.text=_content;
+    [_body addSubview:text]; [self button:@"导出文本" action:@selector(exportText)];
+    [self message:@"仅当前快照 · 导出前请检查敏感信息"];
+}
+- (void)exportText { [self share:_content]; }
 @end
 
 @implementation JMToolList
