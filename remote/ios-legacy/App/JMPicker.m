@@ -24,6 +24,14 @@
     _address.clearButtonMode = UITextFieldViewModeWhileEditing;
     [_address addTarget:self action:@selector(manual) forControlEvents:UIControlEventEditingDidEndOnExit];
     [self search];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(inactive:)
+        name:UIApplicationWillResignActiveNotification object:nil];
+}
+- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; [_discovery stop]; }
+- (void)inactive:(NSNotification *)note {
+    [_discovery stop];
+    _searching = NO;
+    [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:1] withRowAnimation:UITableViewRowAnimationNone];
 }
 - (void)search {
     _found = [NSMutableArray array];
@@ -95,8 +103,9 @@
 - (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)style forRowAtIndexPath:(NSIndexPath *)path {
     if (style != UITableViewCellEditingStyleDelete || path.section != 2) return;
     NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
-    if ([prefs stringForKey:@"lastIP"] && [[prefs stringForKey:@"lastIP"] isEqual:_history[path.row][@"ip"]])
-        [prefs removeObjectForKey:@"lastIP"];
+    NSString *ip = _history[path.row][@"ip"];
+    if ([[prefs stringForKey:@"lastIP"] isEqual:ip]) [prefs removeObjectForKey:@"lastIP"];
+    if (self.forgetIP) self.forgetIP(ip);
     [_history removeObjectAtIndex:path.row];
     [prefs setObject:_history forKey:@"history"];
     [tableView reloadData];

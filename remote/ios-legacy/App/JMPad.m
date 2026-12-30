@@ -81,8 +81,8 @@
     [_surface addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(pan:)]];
     [self.view addSubview:_surface];
     [self mode];
-    _sound = [self button:@"按键音" key:0 action:@selector(toggleSound)];
-    _sound.selected = [prefs boolForKey:@"sound"];
+    _sound = [self button:@"音效" key:0 action:@selector(toggleSound)];
+    [self setSound:[prefs boolForKey:@"sound"]];
     NSURL *url = [[NSBundle mainBundle] URLForResource:@"Click" withExtension:@"wav"];
     if (url) AudioServicesCreateSystemSoundID((__bridge CFURLRef)url, &_click);
     _rows = @[
@@ -162,6 +162,14 @@
         pad->_device = device;
         [pad->_remote connect:device[@"ip"]];
     };
+    picker.forgetIP = ^(NSString *ip) {
+        JMPad *pad = weak;
+        if (!pad || ![ip isEqual:pad->_device[@"ip"]]) return;
+        pad->_generation++;
+        pad->_device = nil;
+        [pad->_remote disconnect];
+        [pad showIdle];
+    };
     UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:picker];
     nav.navigationBar.barStyle = UIBarStyleBlackOpaque;
     if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) nav.modalPresentationStyle = UIModalPresentationFormSheet;
@@ -173,8 +181,12 @@
     return _remote.ready;
 }
 - (void)click { if (_sound.selected && _click) AudioServicesPlaySystemSound(_click); }
+- (void)setSound:(BOOL)enabled {
+    _sound.accessibilityLabel = enabled ? @"音效：开" : @"音效：关";
+    _sound.selected = enabled;
+}
 - (void)toggleSound {
-    _sound.selected = !_sound.selected;
+    [self setSound:!_sound.selected];
     [[NSUserDefaults standardUserDefaults] setBool:_sound.selected forKey:@"sound"];
     [self click];
 }
