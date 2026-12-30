@@ -149,12 +149,32 @@ static void legend(NSString *s, CGPoint center, CGFloat size, unsigned color) {
         [sector addArcWithCenter:CGPointZero radius:89 startAngle:a-0.77 endAngle:a+0.77 clockwise:YES];
         [sector addArcWithCenter:CGPointZero radius:40 startAngle:a+0.75 endAngle:a-0.75 clockwise:NO];
         [sector closePath];
-        if (down) shade(sector, 0x16181b, 0x303338, 0x4e5359);
-        else shade(sector, 0x70747a, 0x484c52, 0x2d3036);
-        edge(sector, down ? 0x0e0f11 : 0x93969a, 0.65);
+        // A fixed socket and a moving keycap, rather than just a tinted sector.
+        paint(sector, 0x08090b);
+        edge(sector, 0x16191c, 1);
+        CGFloat travel = down ? 4 : -2;
+        UIBezierPath *face = [sector copy];
+        [face applyTransform:CGAffineTransformMakeTranslation(0,travel)];
         CGContextSaveGState(ctx);
+        [sector addClip];
+        if (down) shade(face, 0x101215, 0x2b3036, 0x535b64);
+        else shade(face, 0x858b92, 0x51575f, 0x30353c);
+        edge(face, down ? 0x090b0e : 0xb1b6bc, down ? 1.5 : 0.8);
+        if (down) {
+            // Clipped contact shadow at the socket lip makes the depression visible.
+            CGContextSetShadowWithColor(ctx, CGSizeMake(0,3), 5, ink(0x000000).CGColor);
+            edge(sector, 0x07080a, 3);
+        } else {
+            CGContextSaveGState(ctx);
+            [face addClip];
+            [[UIColor colorWithWhite:1 alpha:0.10] setFill];
+            UIRectFill(CGRectMake(-90,-90,180,75));
+            CGContextRestoreGState(ctx);
+        }
+        CGContextRestoreGState(ctx);
+        CGContextSaveGState(ctx);
+        CGContextTranslateCTM(ctx,0,travel);
         CGContextRotateCTM(ctx, a+M_PI_2);
-        if (down) CGContextTranslateCTM(ctx,0,3);
         UIBezierPath *arrow = [UIBezierPath bezierPath];
         [arrow moveToPoint:CGPointMake(-10,-60)]; [arrow addLineToPoint:CGPointMake(0,-73)];
         [arrow addLineToPoint:CGPointMake(10,-60)]; [arrow closePath];
@@ -162,11 +182,19 @@ static void legend(NSString *s, CGPoint center, CGFloat size, unsigned color) {
         CGContextRestoreGState(ctx);
     }
     BOOL ok = _held == JMOK;
-    paint(rim(CGRectMake(-38,-38,76,76),38), 0x08090a);
-    UIBezierPath *center = rim(CGRectMake(-35,ok ? -33 : -36,70,70),35);
-    shade(center, ok ? 0x15171a : 0x52565c, 0x2a2c30, ok ? 0x495057 : 0x161719);
-    edge(center, ok ? 0xffaa22 : 0x85898e, 1);
-    legend(@"OK", CGPointMake(0,ok ? 2 : -1), 21, 0xffbf56);
+    UIBezierPath *socket = rim(CGRectMake(-39,-39,78,78),39);
+    shade(socket, 0x030405, 0x101216, 0x777c83);
+    UIBezierPath *center = rim(CGRectMake(-35,ok ? -31 : -37,70,70),35);
+    CGContextSaveGState(ctx);
+    [socket addClip];
+    shade(center, ok ? 0x111418 : 0x737b84, 0x343a42, ok ? 0x58616a : 0x1d2127);
+    edge(center, ok ? 0x080a0d : 0xa4aab2, ok ? 2 : 1);
+    if (ok) {
+        CGContextSetShadowWithColor(ctx, CGSizeMake(0,3), 5, ink(0x000000).CGColor);
+        edge(socket, 0x060709, 3);
+    }
+    CGContextRestoreGState(ctx);
+    legend(@"OK", CGPointMake(0,ok ? 4 : -2), 21, 0xffbf56);
 }
 @end
 

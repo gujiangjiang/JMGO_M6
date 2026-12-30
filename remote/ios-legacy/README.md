@@ -2,7 +2,7 @@
 
 独立的 Objective-C / UIKit 客户端，目标为 iOS 6.0、armv7，应用版本和构建号见 [Info.plist](Info.plist)。不依赖 Swift 工程。
 
-首版为 `0.1.0 (1)`。本地构建、安装包归档与尚未验证项见 [验证记录](VALIDATION.md)；本地编译成功不代表在线 Actions 或真机验收完成。
+当前版本为 `0.1.1 (2)`。首版 `0.1.0 (1)` 的本地及在线构建、安装包归档与尚未验证项见 [验证记录](VALIDATION.md)。
 
 ## 下载与使用
 
@@ -10,7 +10,7 @@
 
 [工作流](../../.github/workflows/ios6.yml) 支持手动触发、相关 PR 以及 `main`、`ios6-classic` 分支上的相关推送。macOS 运行核心测试，Ubuntu 24.04 使用固定的 Clang 19 交叉工具链。只上传 IPA 和校验文件，保留 14 天；不参与 Android 与现代 iOS 联合发布。
 
-`App/JMMetal.m` 用 Core Graphics 绘制金属按键、方向盘与连接状态灯。按下时键帽下沉，滑出所在扇区即结束按键。
+`App/JMMetal.m` 用 Core Graphics 绘制金属按键、方向盘与连接状态灯。方向盘四个方向及中央 OK 均使用固定键槽与可位移键帽：按下时整体下沉、移除高光并增强槽口阴影，松开弹回，滑出所在扇区即结束按键。`0.1.1 (2)` 加强了这一效果；没有改变按键码或长按时序。
 
 右下角「音效」默认关闭，点亮后播放短促的机械点击声。`Build/resources.py` 在构建时生成自绘图标、手机及 iPad 启动图、金属纹理和点击声，其中 `Default-568h@2x.png` 用于 iPhone 5 等四英寸屏幕。
 
