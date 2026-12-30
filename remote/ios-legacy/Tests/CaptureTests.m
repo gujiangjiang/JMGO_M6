@@ -27,6 +27,16 @@
 @end
 
 void testCapture(void) {
+    // Serialization fixture with predictable little-endian wire fields, no actual key material.
+    uint8_t der[270] = {48,130,1,10,2,130,1,1,0};
+    memset(der+9, 0xff, 256);
+    memcpy(der+265,"\2\3\1\0\1",5);
+    NSData *msg = JMAndroidPublicKey([NSData dataWithBytes:der length:sizeof der]);
+    assert(msg.length == 714 && !memcmp((const char *)msg.bytes+700," jmgo@classic",14));
+    NSData *blob = [[NSData alloc] initWithBase64EncodedData:[msg subdataWithRange:NSMakeRange(0,700)] options:0];
+    const uint32_t *wire = blob.bytes;
+    assert(blob.length == 524 && wire[0] == 64 && wire[1] == 1 && wire[66] == 1 && wire[130] == 65537);
+    assert(!JMAndroidPublicKey([NSData data]));
     NSData *png = [[NSData alloc] initWithBase64EncodedString:@"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" options:0];
     for (int scenario = 0; scenario < 6; scenario++) {
         FakeCapture *request = [FakeCapture new];
