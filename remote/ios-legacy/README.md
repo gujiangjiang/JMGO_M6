@@ -38,6 +38,8 @@
 
 `App/JMFiles.m` 在 `/sdcard` 浏览文件夹，支持文件名筛选、新建目录、文件重命名、确认删除和上传下载；不提供目录递归删除。上传先写唯一的 `.jmgo-*.part`，再用 `mv -n` 移到目标，拒绝覆盖；取消、断线或重名失败时可能留下临时文件，可在投影文件中确认删除。本地文件来自下载、iTunes 文件共享或其他应用的「打开方式」；后者在 `Documents/Inbox` 查看，不会自动上传或安装。APK 需另行确认安装，可能替换已有应用；从本地安装时先上传临时 APK，命令结束后尝试清理，断线仍可能残留。安装结果取决于固件、签名及设备安装限制。
 
+`App/JMLogs.m` 使用绿色等宽终端，读取 `main` 日志，支持 D/I/W/E 最低等级、已接收内容的关键词筛选、暂停、清屏与确认导出。`Core/JMLogBuffer.m` 最多保留最近 128 KiB，裁剪尽量保留整行并避开 UTF-8 字符中间；界面每 0.5 秒刷新，最多显示 300 行及 32768 个 UTF-16 单元。切换等级会清空缓存；退出或失活停止，返回后点「开始」重连，不在后台持续采集。导出的是最近缓存而非全部历史，可能含敏感信息，不会自动上传。`Tests/ToolModelTests.m` 覆盖分包汉字、容量限制和单块超大中文日志的边界裁剪。
+
 ## 编译
 
 参考 [iClassicTV 的构建流程](https://github.com/gujiangjiang/iClassicTV/blob/main/.github/workflows/build-ios6.yml)，`Build/compile.sh` 用 Clang 编译 Objective-C 并单独调用 ld64、strip 和 LDID。`WORK` 指向空的临时构建目录，`BIN` 指向工具链 bin 目录，`LDID` 可单独指定。`SDK_ARCHIVE` 为 [Theos 9.3 设备 SDK](https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS9.3.sdk.tar.xz)。SDK、工具链和构建输出均不入库。

@@ -1,4 +1,5 @@
 #import "JMToolModel.h"
+#import "JMLogBuffer.h"
 #include <assert.h>
 
 void testToolModels(void) {
@@ -12,4 +13,18 @@ void testToolModels(void) {
     assert([stats[5][@"detail"] rangeOfString:@"768.0 KiB"].location!=NSNotFound);
     assert([stats[6][@"detail"] rangeOfString:@"768.0 KiB"].location!=NSNotFound);
     assert([JMStatusRows(@"")[4][@"detail"] isEqual:@"不可用"]);
+    JMLogBuffer *logs=[JMLogBuffer new]; NSData *han=[@"中文" dataUsingEncoding:NSUTF8StringEncoding];
+    [logs append:[han subdataWithRange:NSMakeRange(0,4)]];
+    assert([[logs snapshot] isEqual:@"中"]);
+    [logs append:[han subdataWithRange:NSMakeRange(4,2)]];
+    assert([[logs snapshot] isEqual:@"中文"]);
+    for (int i=0;i<20000;i++) [logs append:[@"中文日志0123456789\n" dataUsingEncoding:NSUTF8StringEncoding]];
+    assert([[logs snapshot] lengthOfBytesUsingEncoding:NSUTF8StringEncoding]<=128*1024);
+    [logs clear]; assert([[logs snapshot] isEqual:@""]);
+    NSMutableData *huge=[NSMutableData data];
+    for (int i=0;i<22000;i++) [huge appendData:han];
+    [logs append:huge];
+    NSString *snapshot=[logs snapshot];
+    assert(snapshot.length && [snapshot lengthOfBytesUsingEncoding:NSUTF8StringEncoding]<=128*1024);
+    assert([snapshot rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"中文"] invertedSet]].location==NSNotFound);
 }
