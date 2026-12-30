@@ -1,4 +1,5 @@
 #import "JMMetal.h"
+#import "JMDialArt.h"
 #include <math.h>
 
 static UIColor *ink(unsigned rgb) {
@@ -103,17 +104,14 @@ static void legend(NSString *s, CGPoint center, CGFloat size, unsigned color) {
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
         self.backgroundColor = [UIColor clearColor];
+        self.opaque = NO;
         self.exclusiveTouch = YES;
         self.contentMode = UIViewContentModeRedraw;
     }
     return self;
 }
 - (JMKey)keyAt:(CGPoint)p {
-    CGFloat x = p.x-CGRectGetMidX(self.bounds), y = p.y-CGRectGetMidY(self.bounds);
-    CGFloat radius = self.bounds.size.width/2, d = hypot(x,y);
-    if (d > radius) return 0;
-    if (d <= radius*0.39) return JMOK;
-    return fabs(x) > fabs(y) ? (x < 0 ? JMLeft : JMRight) : (y < 0 ? JMUp : JMDown);
+    return JMDialKeyAtPoint(self.bounds,p);
 }
 - (BOOL)beginTracking:(UITouch *)touch withEvent:(UIEvent *)event {
     _held = [self keyAt:[touch locationInView:self]];
@@ -134,67 +132,7 @@ static void legend(NSString *s, CGPoint center, CGFloat size, unsigned color) {
 - (void)endTracking:(UITouch *)touch withEvent:(UIEvent *)event { [self releaseDirection]; }
 - (void)cancelTrackingWithEvent:(UIEvent *)event { [self releaseDirection]; }
 - (void)drawRect:(CGRect)rect {
-    CGContextRef ctx = UIGraphicsGetCurrentContext();
-    CGFloat r = self.bounds.size.width/2;
-    CGContextTranslateCTM(ctx,r,r);
-    CGContextScaleCTM(ctx,r/100,r/100);
-    shade(rim(CGRectMake(-99,-98,198,198),99), 0x0b0c0d, 0x202224, 0x777a7c);
-    shade(rim(CGRectMake(-96,-96,192,192),96), 0xc3c5c6, 0x62676d, 0x282b2d);
-    paint(rim(CGRectMake(-92,-92,184,184),92), 0x101114);
-    const JMKey keys[] = {JMUp, JMRight, JMDown, JMLeft};
-    for (int i = 0; i < 4; i++) {
-        BOOL down = _held == keys[i];
-        CGFloat a = -M_PI_2 + M_PI_2*i;
-        UIBezierPath *sector = [UIBezierPath bezierPath];
-        [sector addArcWithCenter:CGPointZero radius:89 startAngle:a-0.77 endAngle:a+0.77 clockwise:YES];
-        [sector addArcWithCenter:CGPointZero radius:40 startAngle:a+0.75 endAngle:a-0.75 clockwise:NO];
-        [sector closePath];
-        // A fixed socket and a moving keycap, rather than just a tinted sector.
-        paint(sector, 0x08090b);
-        edge(sector, 0x16191c, 1);
-        CGFloat travel = down ? 4 : -2;
-        UIBezierPath *face = [sector copy];
-        [face applyTransform:CGAffineTransformMakeTranslation(0,travel)];
-        CGContextSaveGState(ctx);
-        [sector addClip];
-        if (down) shade(face, 0x101215, 0x2b3036, 0x535b64);
-        else shade(face, 0x858b92, 0x51575f, 0x30353c);
-        edge(face, down ? 0x090b0e : 0xb1b6bc, down ? 1.5 : 0.8);
-        if (down) {
-            // Clipped contact shadow at the socket lip makes the depression visible.
-            CGContextSetShadowWithColor(ctx, CGSizeMake(0,3), 5, ink(0x000000).CGColor);
-            edge(sector, 0x07080a, 3);
-        } else {
-            CGContextSaveGState(ctx);
-            [face addClip];
-            [[UIColor colorWithWhite:1 alpha:0.10] setFill];
-            UIRectFill(CGRectMake(-90,-90,180,75));
-            CGContextRestoreGState(ctx);
-        }
-        CGContextRestoreGState(ctx);
-        CGContextSaveGState(ctx);
-        CGContextTranslateCTM(ctx,0,travel);
-        CGContextRotateCTM(ctx, a+M_PI_2);
-        UIBezierPath *arrow = [UIBezierPath bezierPath];
-        [arrow moveToPoint:CGPointMake(-10,-60)]; [arrow addLineToPoint:CGPointMake(0,-73)];
-        [arrow addLineToPoint:CGPointMake(10,-60)]; [arrow closePath];
-        edge(arrow, 0x17191b, 2); paint(arrow, down ? 0xffb338 : 0xf1f3f6);
-        CGContextRestoreGState(ctx);
-    }
-    BOOL ok = _held == JMOK;
-    UIBezierPath *socket = rim(CGRectMake(-39,-39,78,78),39);
-    shade(socket, 0x030405, 0x101216, 0x777c83);
-    UIBezierPath *center = rim(CGRectMake(-35,ok ? -31 : -37,70,70),35);
-    CGContextSaveGState(ctx);
-    [socket addClip];
-    shade(center, ok ? 0x111418 : 0x737b84, 0x343a42, ok ? 0x58616a : 0x1d2127);
-    edge(center, ok ? 0x080a0d : 0xa4aab2, ok ? 2 : 1);
-    if (ok) {
-        CGContextSetShadowWithColor(ctx, CGSizeMake(0,3), 5, ink(0x000000).CGColor);
-        edge(socket, 0x060709, 3);
-    }
-    CGContextRestoreGState(ctx);
-    legend(@"OK", CGPointMake(0,ok ? 4 : -2), 21, 0xffbf56);
+    JMDrawDial(UIGraphicsGetCurrentContext(),self.bounds,_held);
 }
 @end
 

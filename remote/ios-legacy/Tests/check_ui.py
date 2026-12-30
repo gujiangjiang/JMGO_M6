@@ -39,4 +39,9 @@ for name in ('available', 'hold', 'tap', 'touch', 'pan'):
 assert '_active' in pad['available'] and '_remote.ready' in pad['available']
 assert 'if (![self available]) return;' in pad['hold']
 assert 'if ([self available])' in pad['touch']
+dial = (ROOT / 'App/JMMetal.m').read_text().split('@implementation JMDial', 1)[1].split('@end', 1)[0]
+assert 'JMDrawDial(UIGraphicsGetCurrentContext(),self.bounds,_held)' in dial
+assert '_remote' not in dial and 'available' not in dial
+begin = dial.split('- (BOOL)beginTracking:', 1)[1].split('- (BOOL)continueTracking:', 1)[0]
+assert begin.index('[self setNeedsDisplay]') < begin.index('_press(_held, YES)')
 print('Classic UIKit source guards passed (offline input does not open a modal)')
