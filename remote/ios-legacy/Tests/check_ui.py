@@ -44,4 +44,12 @@ assert 'JMDrawDial(UIGraphicsGetCurrentContext(),self.bounds,_held)' in dial
 assert '_remote' not in dial and 'available' not in dial
 begin = dial.split('- (BOOL)beginTracking:', 1)[1].split('- (BOOL)continueTracking:', 1)[0]
 assert begin.index('[self setNeedsDisplay]') < begin.index('_press(_held, YES)')
-print('Classic UIKit source guards passed (offline input does not open a modal)')
+picker = methods(ROOT / 'App/JMPicker.m')
+assert '[self search]' not in picker['viewDidLoad'], 'Search must start only on a user tap'
+assert '[self.view addSubview:_radar]' in picker['viewDidLoad']
+assert '[self.view addSubview:_manualPanel]' in picker['viewDidLoad']
+assert 'JMPickerLayoutForSize' in picker['viewDidLayoutSubviews']
+picker_source = (ROOT / 'App/JMPicker.m').read_text()
+assert '正在搜索' not in picker_source and 'tableHeaderView' not in picker_source
+assert 'tableFooterView' not in picker_source, 'Manual connection must not be a scrolling footer'
+print('Classic UIKit source guards passed (offline input, tap-to-search, independent manual panel)')

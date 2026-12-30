@@ -2,6 +2,8 @@
 
 iOS 6 设备见独立的 [Classic 客户端](../remote/ios-legacy/README.md)。`remote/ios-legacy/App/JMPad.m` 使用 UIKit，基本操作直连 M6 的 Anymote，无需 ADB、管家或 PIN；「工具箱」由 `App/JMTools.m` 路由到设备状态、静态截图、应用、文件和日志页，通过 `Core/JMADB.m` 直连授权 ADB 5555，无需管家或 PIN。文件传输上限 32 MiB，日志最多缓存 128 KiB，不支持实时视频或高级设置。下文描述 Swift 版。
 
+Classic 的 `JMPicker` 是搜索区、独立滚动结果列表、固定手动连接区的 UIKit 页面；打开不自动广播，点顶部放大镜后显示雷达和单一搜索提示。`Core/JMLayout.h` 按可用高度及键盘遮挡布局，底部 IPv4 和连接键不会随结果滚出。未连接的遥控输入只保留本地反馈，不自动打开选择页；上述交互由 `Tests/check_ui.py` 静态守卫及 `PickerLayoutTests.m` 几何测试覆盖，真机触摸／键盘仍需验收。
+
 安装、签名和权限见 [iOS 构建说明](../remote/ios/App/README.md)。iOS 对应 Android `client`；投影仪本机管理由 Android `server` 提供。两端独立编号，Android 版本见 [build.gradle](../remote/android/app/build.gradle)，iOS 版本见 [Info.plist](../remote/ios/App/JMGOControl/Info.plist)。
 
 ## 连接与功能

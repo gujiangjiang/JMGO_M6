@@ -6,6 +6,7 @@ void testCapture(void);
 void testADB(void);
 void testToolModels(void);
 void testDialArt(void);
+void testPickerLayout(void);
 void testLoopback(void);
 
 static NSString *hex(NSData *data) {
@@ -45,6 +46,7 @@ int main(int argc, char **argv) {
         testADB();
         testToolModels();
         testDialArt();
+        testPickerLayout();
         const CGSize screens[] = {{320,460},{320,548},{768,1004},{1024,748}};
         for (unsigned i = 0; i < 4; i++) {
             JMLayout layout = JMLayoutForSize(screens[i]);

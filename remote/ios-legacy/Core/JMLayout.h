@@ -1,3 +1,4 @@
+#import <Foundation/Foundation.h>
 #import <CoreGraphics/CoreGraphics.h>
 
 typedef struct {
@@ -23,4 +24,19 @@ static inline JMLayout JMLayoutForSize(CGSize size) {
     CGFloat padY = floor(top+modes+(space-diameter)/2);
     return (JMLayout){CGRectMake(x,y,width,header), CGRectMake(x+4,top,left-8,modes),
         CGRectMake(x+floor((left-diameter)/2),padY,diameter,diameter), keys};
+}
+
+typedef struct {
+    CGRect search, results, manual;
+} JMPickerLayout;
+
+// Separate regions: no number of result rows can move the manual connection panel.
+static inline JMPickerLayout JMPickerLayoutForSize(CGSize size, CGFloat keyboardHeight) {
+    CGFloat w=size.width, h=MAX(0,size.height-MAX(0,keyboardHeight));
+    CGFloat footer=MIN(94,h), bottom=h-footer;
+    CGFloat top=MIN(244,floor(h*0.43));
+    top=MIN(top,MAX(0,bottom-(h<300 ? 60 : 112)));
+    return (JMPickerLayout){CGRectMake(8,4,MAX(0,w-16),top),
+        CGRectMake(0,top+8,w,MAX(0,bottom-top-16)),
+        CGRectMake(8,bottom,MAX(0,w-16),footer)};
 }

@@ -153,7 +153,7 @@
 - (void)pick {
     if (self.presentedViewController) return;
     [self releaseKey];
-    JMPicker *picker = [[JMPicker alloc] initWithStyle:UITableViewStyleGrouped];
+    JMPicker *picker = [JMPicker new];
     __weak JMPad *weak = self;
     picker.selectDevice = ^(NSDictionary *device) {
         JMPad *pad = weak;
