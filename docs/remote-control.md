@@ -65,6 +65,8 @@ App 端 `UdpBroadcast$ReceiveThread.run`（@0x14b6d0）收到后把来源 IP 拼
 
 ## 3. 控制通道（TCP 9005）
 
+iOS 6 [Classic](../remote/ios-legacy/README.md) 由 `Core/JMRemote.m` 管理发现、就绪和心跳，`Core/JMAnymote.m` 处理分帧。连接后等待 `sysconfig` 最多 5 秒，之后每 30 秒发心跳，12 秒无有效应答关闭连接。
+
 - App 连接 `TcpClient`（默认 9005）后**不发任何握手**，直接发送 `RemoteMessage`
   帧（protobuf **length-delimited**：varint 长度 + message，`writeDelimitedTo`）。
 - 设备端 `AnymoteNoSSLServer.run`（@0xaefa8）接受连接后用

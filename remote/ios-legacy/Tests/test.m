@@ -1,4 +1,4 @@
-#import "JMAnymote.h"
+#import "JMRemote.h"
 #include <assert.h>
 
 static NSString *hex(NSData *data) {
@@ -34,6 +34,11 @@ static void testFrames(void) {
 int main(void) {
     @autoreleasepool {
         testFrames();
+        assert(![JMChannel validIP:@"1.2.3.256"] && ![JMChannel validIP:@"255.255.255.255"]);
+        NSString *ip = @"192.168.0.39";
+        NSDictionary *m6 = [JMDiscovery answer:@"_anymote._tcp  JmGO_M6 9000 mac SN123\n" ip:ip];
+        assert([m6[@"ip"] isEqual:ip] && [m6[@"sn"] isEqual:@"SN123"]);
+        assert(![JMDiscovery answer:@"m6 data 9005" ip:ip]);
         puts("Classic core tests passed");
     }
 }
