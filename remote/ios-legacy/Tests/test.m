@@ -1,4 +1,5 @@
 #import "JMRemote.h"
+#import "JMDevices.h"
 #include <assert.h>
 
 static NSString *hex(NSData *data) {
@@ -39,6 +40,11 @@ int main(void) {
         NSDictionary *m6 = [JMDiscovery answer:@"_anymote._tcp  JmGO_M6 9000 mac SN123\n" ip:ip];
         assert([m6[@"ip"] isEqual:ip] && [m6[@"sn"] isEqual:@"SN123"]);
         assert(![JMDiscovery answer:@"m6 data 9005" ip:ip]);
+        NSArray *saved = JMRemember(nil, m6);
+        saved = JMRemember(saved, @{@"ip":ip});
+        assert([saved[0][@"sn"] isEqual:@"SN123"]);
+        saved = JMRemember(saved, @{@"ip":@"10.0.0.10", @"sn":@"sn123"});
+        assert(saved.count == 1 && [saved[0][@"ip"] isEqual:@"10.0.0.10"]);
         puts("Classic core tests passed");
     }
 }
