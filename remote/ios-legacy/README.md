@@ -34,6 +34,10 @@
 
 工具页面使用 `App/JMToolPage.m` 的金属背景、凹槽状态条、矢量图标和实体操作键；任务在后台线程执行，退出页面或应用失活即取消。`Core/JMToolModel.m` 的状态命令读取型号、系统、固件、序列号、运行时间、内存与 `/data` 空间，CPU 使用率取两次间隔一秒的 `/proc/stat` 差值；缺失项显示不可用，不填造数值。`App/JMStatus.m` 支持手动刷新，不在后台持续轮询。
 
+`App/JMApps.m` 按用户/系统/已停用分类，支持包名搜索、详情和启动；用户应用可强停、清除数据、停用/启用及卸载，修改前二次确认。系统应用与投影管家只读，执行修改前再次核对设备端第三方应用清单。命令依据现代客户端 `ADBCommands.swift` 的 `pm list packages`、`pm clear`、`pm disable-user` 等接口，不依赖管家 PIN。应用名称及图标不从管家读取，列表如实显示包名和本地自绘图标。
+
+`App/JMFiles.m` 在 `/sdcard` 浏览文件夹，支持文件名筛选、新建目录、文件重命名、确认删除和上传下载；不提供目录递归删除。上传先写唯一的 `.jmgo-*.part`，再用 `mv -n` 移到目标，拒绝覆盖；取消、断线或重名失败时可能留下临时文件，可在投影文件中确认删除。本地文件来自下载、iTunes 文件共享或其他应用的「打开方式」；后者在 `Documents/Inbox` 查看，不会自动上传或安装。APK 需另行确认安装，可能替换已有应用；从本地安装时先上传临时 APK，命令结束后尝试清理，断线仍可能残留。安装结果取决于固件、签名及设备安装限制。
+
 ## 编译
 
 参考 [iClassicTV 的构建流程](https://github.com/gujiangjiang/iClassicTV/blob/main/.github/workflows/build-ios6.yml)，`Build/compile.sh` 用 Clang 编译 Objective-C 并单独调用 ld64、strip 和 LDID。`WORK` 指向空的临时构建目录，`BIN` 指向工具链 bin 目录，`LDID` 可单独指定。`SDK_ARCHIVE` 为 [Theos 9.3 设备 SDK](https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS9.3.sdk.tar.xz)。SDK、工具链和构建输出均不入库。

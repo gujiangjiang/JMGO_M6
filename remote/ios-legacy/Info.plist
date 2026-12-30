@@ -15,6 +15,13 @@
   <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
   <key>UIRequiredDeviceCapabilities</key><array><string>armv7</string></array>
   <key>LSRequiresIPhoneOS</key><true/>
+  <key>UIFileSharingEnabled</key><true/>
+  <key>CFBundleDocumentTypes</key><array><dict>
+    <key>CFBundleTypeName</key><string>Local files and APK</string>
+    <key>CFBundleTypeRole</key><string>Viewer</string>
+    <key>LSHandlerRank</key><string>Alternate</string>
+    <key>LSItemContentTypes</key><array><string>public.data</string><string>public.content</string></array>
+  </dict></array>
   <key>CFBundleIconFiles</key><array><string>Icon-Small</string><string>Icon</string></array>
   <key>CFBundleIconFiles~ipad</key><array><string>Icon-Small</string><string>Icon-50</string><string>Icon-72</string></array>
   <key>UIPrerenderedIcon</key><true/>

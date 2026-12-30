@@ -9,6 +9,7 @@
 @interface JMFiles : JMToolList
 @property (nonatomic, copy) NSString *path;
 @property (nonatomic, assign) BOOL local;
+@property (nonatomic, copy) NSString *destination;
 @end
 @interface JMLogs : JMToolPage
 @end
