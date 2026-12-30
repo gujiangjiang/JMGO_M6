@@ -4,6 +4,7 @@
 #include <assert.h>
 void testCapture(void);
 void testADB(void);
+void testToolModels(void);
 void testLoopback(void);
 
 static NSString *hex(NSData *data) {
@@ -41,6 +42,7 @@ int main(int argc, char **argv) {
         testFrames();
         testCapture();
         testADB();
+        testToolModels();
         const CGSize screens[] = {{320,460},{320,548},{768,1004},{1024,748}};
         for (unsigned i = 0; i < 4; i++) {
             JMLayout layout = JMLayoutForSize(screens[i]);

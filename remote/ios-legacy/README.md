@@ -32,6 +32,8 @@
 
 `Core/JMADB.m` 提供共用的 ADB 授权、单流读写、校验和及命令退出码核对；截图复用同一传输层。`Core/JMSync.m` 使用 ADB SYNC v1 列目录、分块下载和上传，单文件限制 32 MiB，避免老设备整文件内存缓冲。文件入口仅面向 `/sdcard`，不显示符号链接，不是对恶意投影仪的安全沙箱；ADB 本身无加密，只在可信局域网使用。
 
+工具页面使用 `App/JMToolPage.m` 的金属背景、凹槽状态条、矢量图标和实体操作键；任务在后台线程执行，退出页面或应用失活即取消。`Core/JMToolModel.m` 的状态命令读取型号、系统、固件、序列号、运行时间、内存与 `/data` 空间，CPU 使用率取两次间隔一秒的 `/proc/stat` 差值；缺失项显示不可用，不填造数值。`App/JMStatus.m` 支持手动刷新，不在后台持续轮询。
+
 ## 编译
 
 参考 [iClassicTV 的构建流程](https://github.com/gujiangjiang/iClassicTV/blob/main/.github/workflows/build-ios6.yml)，`Build/compile.sh` 用 Clang 编译 Objective-C 并单独调用 ld64、strip 和 LDID。`WORK` 指向空的临时构建目录，`BIN` 指向工具链 bin 目录，`LDID` 可单独指定。`SDK_ARCHIVE` 为 [Theos 9.3 设备 SDK](https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS9.3.sdk.tar.xz)。SDK、工具链和构建输出均不入库。
