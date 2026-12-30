@@ -23,10 +23,16 @@
 | Actions 静态检查 | `actionlint 1.7.12 .github/workflows/ios6.yml` 通过。 |
 | 现有跨端检查 | `check_ios_ui.py`、`verify_shared_spec.py`、`render_languages.py --check`、`render_adb_tools.py --check` 通过。 |
 
+## 在线 Actions 验证
+
+- 经用户授权使用沙盒外的既有 GitHub 凭据，将 `9f0a445` 推送到 `ios6-classic` 分支，未修改远端 `main`。此前沙盒内 HTTP 401 是凭据访问限制，不代表宿主机未登录。
+- [运行 52661250152](https://github.com/gujiangjiang/JMGO_M6/actions/runs/52661250152) 全部成功：macOS 核心及回环测试通过；Ubuntu 24.04 固定工具链编译、链接、签名、打包、验包和上传附件通过。
+- 已下载该次运行的 `JMGOClassic_0.1.0_iOS6_armv7` 附件，归档在本地 `dist/actions-52661250152/`（不入 Git）。
+- 在线 IPA SHA-256：`8a915ceb9917c6af47c7b208a76a4b739cef697b2f310080351ebba262fb9b07`。
+- 下载后在本地沙盒再次运行 `Build/package.py` 和 `shasum -a 256 -c`，分别输出 `Verified ARMv7 · iOS 6.0 · SDK 9.3 · ad-hoc · resources` 和 `OK`。
+
 ## 尚未验证
 
-- GitHub 推送预检未获得凭据，GitHub CLI 查询用户返回 HTTP 401；未推送代码、未触发或观察在线 Actions 成功运行。
-- Ubuntu 固定工具链的实际编译、链接和签名结果需待 Actions 执行确认；本地成功不能代替在线验证。
 - 没有 iOS 6 真机或 iOS 模拟器执行结果。拟物界面外观、旋转、低内存、音效、钥匙串权限、M6 真实发现与遥控、ADB 授权截图均需按 README 验收。
 - IPA 只有 LDID ad-hoc 签名，没有 Apple 分发证书或描述文件；不能保证在普通未越狱设备上安装运行。
 
@@ -40,4 +46,4 @@ cd remote/ios-legacy/dist/0.1.0-1
 shasum -a 256 -c ./*.ipa.sha256
 ```
 
-源码和文档入 Git，IPA 与校验文件仅保留在本地 `dist/`。在线构建通过后，从对应 Actions 运行下载附件，并使用该附件自带的摘要核验。
+源码和文档入 Git，IPA 与校验文件仅保留在本地 `dist/`。在线附件核验时将上述路径中的 `0.1.0-1` 替换为 `actions-52661250152`；两次构建摘要不同，应分别使用对应目录自带的校验文件。
