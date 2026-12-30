@@ -8,6 +8,7 @@
 |---|---|
 | Android 开发 | 用 Android Studio 打开 [android/](android/)，在 [app/src/](android/app/src/) 的 `client` 修改手机端、`server` 修改管家、`main` 修改两者共用的 Kotlin 代码和资源。 |
 | iOS 开发 | 在 `ios/` 运行 `xcodegen generate`，打开 `JMGOControl.xcodeproj`。SwiftUI 界面在 [App/](ios/App/)，核心库和测试分别在 [Sources/](ios/Sources/) 和 [Tests/](ios/Tests/)。 |
+| iOS 6 开发 | [ios-legacy/](ios-legacy/) 为单独的 Objective-C 工程；测试说明见该目录 README。 |
 | 两个平台共同修改 | 在 [shared/](shared/) 维护 `spec/` 协议与设置规格、`i18n/` 文案和 `artwork/` 图标源文件。平台实现留在各自工程。 |
 | 生成与检查 | [tools/](tools/) 中的脚本以本目录定位两个工程。生成文件头中的 `tools/` 路径相对 `remote/`。 |
 

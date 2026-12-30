@@ -66,6 +66,7 @@
 │   │   ├── App/            # SwiftUI 应用、安装与构建说明
 │   │   ├── Sources/        # JmgoRemoteCore：遥控协议、ADB、助手客户端等
 │   │   └── Tests/          # Swift 核心库测试
+│   ├── ios-legacy/         # iOS 6 Classic（Objective-C）
 │   ├── shared/             # spec 规格、i18n 文案、artwork 图标
 │   └── tools/              # 应用资源生成、规格检查、ADB 辅助工具与测试
 ├── tools/                  # 固件分析、解包、打包与校验工具
@@ -134,6 +135,7 @@ python3 tools/verify_ota.py update_jmgo.zip artifacts/certs/testkey.x509.pem
 - [设置项 API 逆向（自开发设置 App 指南）](docs/settings-api.md)
 - [官方设置与管家、工具箱功能对照](docs/settings-inventory.md)
 - [iOS 架构与共享规格](docs/ios.md) · [iOS 安装与构建](remote/ios/App/README.md)
+- [iOS 6 Classic](remote/ios-legacy/README.md)
 - [局域网遥控协议逆向（Anymote 发现/控制/最小客户端）](docs/remote-control.md)
 - [手机遥控：鼠标、文字、ADB 直连画面同步和设备状态](docs/remote-preview.md)
 - [坚果遥控与坚果投影管家](docs/app.md)（本机设置 + 遥控 + 工具箱，CI 构建）

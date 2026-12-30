@@ -1,0 +1,39 @@
+#import "JMAnymote.h"
+#include <assert.h>
+
+static NSString *hex(NSData *data) {
+    NSMutableString *s = [NSMutableString string];
+    const uint8_t *bytes = data.bytes;
+    for (NSUInteger i = 0; i < data.length; i++) [s appendFormat:@"%02x", bytes[i]];
+    return s;
+}
+
+static void testFrames(void) {
+    assert([hex(JMKeyFrame(JMHome, YES)) isEqual:@"0812060a0408031001"]);
+    assert([hex(JMKeyFrame(JMMute, NO)) isEqual:@"0912070a0508d90f1000"]);
+    assert(!JMKeyFrame(164, YES) && !JMTextFrame(@""));
+    assert([hex(JMTextFrame(@"中")) isEqual:@"17121522130a0c696e7075745f6d6574686f641203e4b8ad"]);
+    assert([hex(JMPingFrame()) isEqual:@"06120432020a00"]);
+    NSData *json = [NSData dataWithContentsOfFile:@"../shared/spec/mouse.json"];
+    NSDictionary *spec = [NSJSONSerialization JSONObjectWithData:json options:0 error:NULL];
+    assert([spec[@"button"] intValue] == JMMouse);
+    for (NSDictionary *v in spec[@"vectors"])
+        assert([hex(JMMoveFrame([v[@"dx"] intValue], [v[@"dy"] intValue])) isEqual:v[@"hex"]]);
+
+    const uint8_t bytes[] = {17,26,15,10,13,10,6,'v','o','l','u','m','e',18,3,'1','0','0',4,26,2,26,0};
+    for (size_t n = 0; n <= sizeof bytes; n++) {
+        JMDecoder *decoder = [JMDecoder new];
+        NSArray *first = [decoder append:[NSData dataWithBytes:bytes length:n]];
+        NSArray *last = [decoder append:[NSData dataWithBytes:bytes+n length:sizeof bytes-n]];
+        assert(([[first arrayByAddingObjectsFromArray:last] isEqual:@[@[@"volume", @"100"], @[@"pong", @""]]]));
+    }
+    assert(![[JMDecoder new] append:[NSData dataWithBytes:"\0" length:1]]);
+    assert(![[JMDecoder new] append:[NSData dataWithBytes:"\x80\x80\x08" length:3]]);
+}
+
+int main(void) {
+    @autoreleasepool {
+        testFrames();
+        puts("Classic core tests passed");
+    }
+}

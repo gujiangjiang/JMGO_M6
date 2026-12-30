@@ -32,6 +32,7 @@
 | `remote/tools/` | 遥控应用资源生成、规格校验、ADB 辅助工具与离线测试 | 是 |
 | `remote/android/` | 自研 Android 应用（Kotlin，Gradle 8/AGP 8，minSdk 23，双 flavor：client/server，见 `remote/android/app/build.gradle`） | 是（源码；构建产物不入库） |
 | `remote/ios/` | iOS 遥控端（Swift Package 纯逻辑层 + SwiftUI App 源码） | 是（源码；`.build` 等产物不入库） |
+| `remote/ios-legacy/` | iOS 6 Classic（独立 Objective-C 客户端） | 是（源码；SDK、工具链、IPA 不入库） |
 | `remote/shared/` | `spec/` 命令、事务、设置、画面和鼠标规格，`i18n/` 文案，`artwork/` 图标 | 是 |
 | `work/`（仓库外） | 解包中间产物、镜像等大文件 | 否 |
 
@@ -67,6 +68,7 @@
 |---|---|
 | Android `client` 或 `server` | 在 `remote/android/app/build.gradle` 同时更新 `versionName` 和 `versionCode`（递增 1）。两个 APK 共用这一组版本。 |
 | iOS App 或核心库 | 在 `remote/ios/App/JMGOControl/Info.plist` 同时更新 `CFBundleShortVersionString` 和 `CFBundleVersion`（递增 1）。 |
+| iOS 6 Classic | 在 `remote/ios-legacy/Info.plist` 独立更新应用版本和构建号（递增 1）。macOS 上运行 `bash remote/ios-legacy/Tests/run.sh`。 |
 | `remote/shared/` 或生成器 | 检查生成文件和实际打包资源。两端产物均受影响时，两端分别升版并执行 §2.1、§2.2 的检查。 |
 
 - 两个平台独立编号。未指定版本时，修复和小调整递增补丁号，新增功能递增次版本号并将补丁号归零；不兼容变更先确认版本方案。
