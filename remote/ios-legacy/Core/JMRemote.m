@@ -38,11 +38,14 @@
     [self send:JMKeyFrame(key, NO)];
 }
 - (void)connect:(NSString *)ip {
+    [self connect:ip port:9005];
+}
+- (void)connect:(NSString *)ip port:(uint16_t)port {
     [self disconnect];
     JMChannel *channel = _channel = [JMChannel new];
     if (_changed) _changed(NO, @"连接中…");
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        if ([channel connectIP:ip port:9005]) [self listen:channel];
+        if ([channel connectIP:ip port:port]) [self listen:channel];
         [channel cancel];
         dispatch_async(dispatch_get_main_queue(), ^{
             if (self->_channel != channel) return;

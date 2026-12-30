@@ -30,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test Foundation core, layouts and simulated ADB
-        run: bash remote/ios-legacy/Tests/run.sh
+        run: bash remote/ios-legacy/Tests/run.sh --loopback
 
   build:
     runs-on: ubuntu-24.04

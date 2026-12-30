@@ -3,6 +3,7 @@
 #import "JMLayout.h"
 #include <assert.h>
 void testCapture(void);
+void testLoopback(void);
 
 static NSString *hex(NSData *data) {
     NSMutableString *s = [NSMutableString string];
@@ -34,7 +35,7 @@ static void testFrames(void) {
     assert(![[JMDecoder new] append:[NSData dataWithBytes:"\x80\x80\x08" length:3]]);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
     @autoreleasepool {
         testFrames();
         testCapture();
@@ -58,5 +59,6 @@ int main(void) {
         saved = JMRemember(saved, @{@"ip":@"10.0.0.10", @"sn":@"sn123"});
         assert(saved.count == 1 && [saved[0][@"ip"] isEqual:@"10.0.0.10"]);
         puts("Classic core tests passed");
+        if (argc == 2 && !strcmp(argv[1], "--loopback")) testLoopback();
     }
 }

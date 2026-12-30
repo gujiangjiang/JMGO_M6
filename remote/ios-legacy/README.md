@@ -20,6 +20,8 @@
 
 `Core/JMAnymote.m` 按[协议说明](../../docs/remote-control.md)编码按键、文字、鼠标和心跳。`JMDecoder` 每连接一份，限制单条应答为 64 KiB。macOS 上从仓库根运行 `bash remote/ios-legacy/Tests/run.sh`，测试会读取共享的鼠标向量。
 
+追加 `--loopback` 运行 `Tests/LoopbackTests.m`。模拟投影仪只监听 `127.0.0.1` 临时端口，核对就绪前丢弃按键、接收 `sysconfig` 后的确认键按下与抬起、对端关闭后的状态。
+
 点「静态预览」从已连接的投影仪获取一张截图。首次使用请用投影仪遥控器确认调试授权。双指缩放，点「刷新」重新截图；返回或离开前台会取消请求并清除图片。`App/JMPreview.m` 仅在内存中缩放显示，不访问相册，不录制视频。`Core/JMCapture.m` 单次连接传统 ADB 5555，仅请求 `exec:screencap -p 2>/dev/null`，接收上限 8 MiB。`Tests/CaptureTests.m` 用内存对端模拟授权、短读、分包、截断和错误应答。
 
 `App/JMKeychain.m` 用 iOS 6 的 `SecKeyGeneratePair` 创建独立身份，私钥留在本机钥匙串；`Core/JMPublicKey.m` 实现 Android 公钥格式。请只在自己的投影仪上确认调试授权，授权范围包括设备控制。应用签名和钥匙串权限会影响授权，需要真机验证。
