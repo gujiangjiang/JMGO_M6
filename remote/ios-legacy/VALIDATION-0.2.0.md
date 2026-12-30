@@ -29,14 +29,14 @@ SDK 摘要见 `Build/sdk.py`；本地 LDID 为 `v2.1.5-procursus8` macOS arm64�
 - 本地 IPA：`dist/0.2.0-3/JMGOClassic_0.2.0_iOS6_armv7.ipa`，同目录有 `.ipa.sha256`，均不入 Git。
 - 本地 IPA SHA-256：`7416aa87b07c1726c4e93f09071fdca7f52607c72dab374dbba2e88f8b3c1b33`。仅对应本次 macOS 构建，不代表在线附件。
 
-## 在线 Actions
+## 在线 Actions（全部通过）
 
 已将源码 `6f3c383ceec0d6af9a3e3da29711358c4f966efe` 推送到远端 `main`，触发 [Actions 52666090673](https://github.com/gujiangjiang/JMGO_M6/actions/runs/52666090673)。
 
 - 在线 ARMv7 编译、链接、签名、打包和附件上传已经产出 `JMGOClassic_0.2.0_iOS6_armv7`，附件 ID 为 `18205332655`；GitHub 附件元数据的 `workflow_run.head_sha` 与上述源码一致。
 - 已下载在线附件至本地 `dist/actions-52666090673/`，同目录仅含 IPA 和对应的 `.ipa.sha256`，均不入 Git。再次运行 `Build/package.py` 及 `shasum -a 256 -c ./*.ipa.sha256`，分别输出验包通过和 `OK`。
 - 在线 IPA SHA-256：`781c30dd7379e12c427b0068c41faeda6bbbcab5ff015a9e6bb865d146ff26c4`。它与本地构建摘要不同，必须使用各自目录的校验文件。
-- macOS 在线测试及工作流整体结论仍待确认，尚不能称为全部 CI 通过；本地测试与附件复验不能替代该结论。
+- 工作流整体结论为 `success`：Ubuntu `build`（job `162985918998`）在 21 秒内完成编译、链接、签名、打包、验包、上传与清理；macOS `test`（job `162985919371`）等待 runner 后在 19 秒内完成核心、布局、模拟 ADB 和 `--loopback` 回环测试。两项 job 均为 `success`，不是仅构建成功或跳过测试。
 
 本次临时 SDK、源码副本及构建中间件已在归档逐字节比对后通过沙盒管理入口清理。没有启动浏览器、开发服务或设备连接；仅保留可重建的受管理依赖缓存和 `dist/` 交付物。
 
