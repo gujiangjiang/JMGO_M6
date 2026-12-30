@@ -17,3 +17,9 @@
 点「静态预览」从已连接的投影仪获取一张截图。首次使用请用投影仪遥控器确认调试授权。双指缩放，点「刷新」重新截图；返回或离开前台会取消请求并清除图片。`App/JMPreview.m` 仅在内存中缩放显示，不访问相册，不录制视频。`Core/JMCapture.m` 单次连接传统 ADB 5555，仅请求 `exec:screencap -p 2>/dev/null`，接收上限 8 MiB。`Tests/CaptureTests.m` 用内存对端模拟授权、短读、分包、截断和错误应答。
 
 `App/JMKeychain.m` 用 iOS 6 的 `SecKeyGeneratePair` 创建独立身份，私钥留在本机钥匙串；`Core/JMPublicKey.m` 实现 Android 公钥格式。请只在自己的投影仪上确认调试授权，授权范围包括设备控制。应用签名和钥匙串权限会影响授权，需要真机验证。
+
+## 编译
+
+参考 [iClassicTV 的构建流程](https://github.com/gujiangjiang/iClassicTV/blob/main/.github/workflows/build-ios6.yml)，`Build/compile.sh` 用 Clang 编译 Objective-C 并单独调用 ld64、strip 和 LDID。`WORK` 指向空的临时构建目录，`BIN` 指向工具链 bin 目录，`LDID` 可单独指定。`SDK_ARCHIVE` 为 [Theos 9.3 设备 SDK](https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS9.3.sdk.tar.xz)。SDK、工具链和构建输出均不入库。
+
+`Build/sdk.py` 校验固定 SHA-256，仅修正临时副本的链接存根。该版归档的 `usr/include/string.h:71–74` 声明了四个内存操作函数，存根缺失相应公开导出，本机链接报 `_memcmp`、`_memset` 未定义。脚本补上 libSystem 导出并处理混合架构和 liblaunch 重导出。未更改设备上的库。
