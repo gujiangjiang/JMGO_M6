@@ -1,12 +1,14 @@
 #import "JMPicker.h"
 #import "JMDevices.h"
 #import "JMRemote.h"
+#import "JMRadar.h"
 
 @implementation JMPicker {
     JMDiscovery *_discovery;
     NSMutableArray *_found, *_history;
     UITextField *_address;
     BOOL _searching;
+    JMRadar *_radar;
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
@@ -23,19 +25,30 @@
     _address.keyboardType = UIKeyboardTypeDecimalPad;
     _address.clearButtonMode = UITextFieldViewModeWhileEditing;
     [_address addTarget:self action:@selector(manual) forControlEvents:UIControlEventEditingDidEndOnExit];
+    _radar = [[JMRadar alloc] initWithFrame:CGRectMake(0,0,self.tableView.bounds.size.width,100)];
     [self search];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(inactive:)
         name:UIApplicationWillResignActiveNotification object:nil];
 }
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; [_discovery stop]; }
+- (void)setSearching:(BOOL)searching {
+    _searching = searching;
+    _radar.scanning = searching;
+    self.tableView.tableHeaderView = searching ? _radar : nil;
+}
+- (void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
+    [_discovery stop];
+    [self setSearching:NO];
+}
 - (void)inactive:(NSNotification *)note {
     [_discovery stop];
-    _searching = NO;
+    [self setSearching:NO];
     [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:1] withRowAnimation:UITableViewRowAnimationNone];
 }
 - (void)search {
     _found = [NSMutableArray array];
-    _searching = YES;
+    [self setSearching:YES];
     [self.tableView reloadData];
     __weak JMPicker *weak = self;
     [_discovery search:^(NSDictionary *device) {
@@ -46,12 +59,13 @@
     } done:^{
         JMPicker *picker = weak;
         if (!picker) return;
-        picker->_searching = NO;
+        [picker setSearching:NO];
         [picker.tableView reloadSections:[NSIndexSet indexSetWithIndex:1] withRowAnimation:UITableViewRowAnimationNone];
     }];
 }
 - (void)close {
     [_discovery stop];
+    [self setSearching:NO];
     [self dismissViewControllerAnimated:YES completion:nil];
 }
 - (void)manual {

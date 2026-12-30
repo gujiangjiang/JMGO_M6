@@ -18,6 +18,8 @@
 
 `App/JMPicker.m` 提供 9 秒广播搜索、手动输入 IP 和最近连接列表。`Core/JMDevices.m` 按有效序列号或 IP 去重，最多记录 20 台。左滑可删除历史记录，删除当前设备也会停止重连。此操作不会撤销投影仪上的 ADB 授权。
 
+搜索期间顶部显示绿色雷达扫描：`App/JMRadar.m` 使用原生矢量路径和 Core Animation 绘制同心圆、扫描线及渐隐拖尾，每 2.4 秒旋转一圈，不依赖 SVG/WebView、图片序列或逐帧计时器。搜索结束、退出选设备页面或进入后台时停止并移除扫描动画；点刷新可重新搜索。雷达仅表示搜索进行中，不表示设备距离或真实方位。
+
 `Core/JMRemote.m` 在同一可信局域网使用 UDP 9101 发现设备，使用应答来源 IPv4 和固定的 TCP 9005 连接 M6。收到 `sysconfig` 才允许发送按键。基本遥控无需 ADB、管家或 PIN。该协议为明文，请避免输入敏感内容。
 
 `Core/JMAnymote.m` 按[协议说明](../../docs/remote-control.md)编码按键、文字、鼠标和心跳。`JMDecoder` 每连接一份，限制单条应答为 64 KiB。macOS 上从仓库根运行 `bash remote/ios-legacy/Tests/run.sh`，测试会读取共享的鼠标向量。
