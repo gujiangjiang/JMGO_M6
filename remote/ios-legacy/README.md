@@ -2,6 +2,8 @@
 
 独立的 Objective-C / UIKit 客户端，目标为 iOS 6.0、armv7，应用版本和构建号见 [Info.plist](Info.plist)。不依赖 Swift 工程。
 
+首版为 `0.1.0 (1)`。本地构建、安装包归档与尚未验证项见 [验证记录](VALIDATION.md)；本地编译成功不代表在线 Actions 或真机验收完成。
+
 ## 下载与使用
 
 打开 [GitHub Actions → JMGO Classic · iOS 6](https://github.com/gujiangjiang/JMGO_M6/actions/workflows/ios6.yml)，选择测试和构建均成功的运行，在 Artifacts 下载 `JMGOClassic_<版本>_iOS6_armv7`，解开外层 ZIP。在该目录执行 `shasum -a 256 -c ./*.ipa.sha256`。IPA 采用 LDID ad-hoc 签名，需自行确认设备的签名与安装条件，不能当作已获 Apple 授权的分发包。
