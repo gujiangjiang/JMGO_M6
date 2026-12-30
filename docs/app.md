@@ -2,7 +2,7 @@
 
 Android 手机安装 `client`，投影仪安装 `server`。两份 APK 分别编译，启动后直接进入各自首页。iPhone 和 iPad 使用 [iOS 客户端](../remote/ios/App/README.md)。基本遥控使用 M6 预装的 GoogleRemote 服务，无需额外安装。
 
-iOS 6 的 iPhone、iPod touch 和 iPad 另有 [Classic 版](../remote/ios-legacy/README.md)，提供按键、触控板、鼠标和文字输入，无需管家或 PIN。只有静态预览需要授权 ADB。下文的工具箱和高级设置适用于现代客户端。
+iOS 6 的 iPhone、iPod touch 和 iPad 另有 [Classic 版](../remote/ios-legacy/README.md)，提供按键、触控板、鼠标和文字输入，基本遥控无需 ADB、管家或 PIN。`0.2.0 (3)` 的「工具箱」通过授权 ADB 5555 提供设备状态、静态截图与导出、应用管理、文件管理及实时日志，无需管家或 PIN。实现见 `remote/ios-legacy/App/JMTools.m`；单文件传输上限 32 MiB，应用列表显示包名，修改用户应用、删除文件和安装 APK 均需确认。下文的实时视频、扩展工具和高级设置适用于现代客户端。
 
 ## 1. 功能总览
 

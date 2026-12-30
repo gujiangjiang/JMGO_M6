@@ -1,6 +1,7 @@
 #import "JMPad.h"
 #import "JMPicker.h"
 #import "JMPreview.h"
+#import "JMTools.h"
 #import "JMMetal.h"
 #import "JMRemote.h"
 #import "JMLayout.h"
@@ -89,7 +90,7 @@
         @[[self button:@"返回" key:JMBack action:NULL], [self button:@"主页" key:JMHome action:NULL], [self button:@"菜单" key:JMMenu action:NULL]],
         @[[self button:@"音量−" key:JMQuieter action:NULL], [self button:@"静音" key:JMMute action:NULL], [self button:@"音量+" key:JMLouder action:NULL]],
         @[[self button:@"坚果" key:JMNut action:NULL], [self button:@"3D" key:JM3D action:NULL], [self button:@"设置" key:JMSettings action:NULL]],
-        @[[self button:@"输入文字" key:0 action:@selector(text)], [self button:@"静态预览" key:0 action:@selector(preview)], _sound]
+        @[[self button:@"输入文字" key:0 action:@selector(text)], [self button:@"工具箱" key:0 action:@selector(tools)], _sound]
     ];
     [self showIdle];
 }
@@ -249,6 +250,15 @@
     JMPreview *preview = [JMPreview new];
     preview.ip = _device[@"ip"];
     [self presentViewController:preview animated:YES completion:nil];
+}
+- (void)tools {
+    if (!_active || self.presentedViewController) return;
+    if (!_device[@"ip"]) { [self pick]; return; }
+    [_dial releaseDirection]; [self releaseKey];
+    JMTools *tools=[JMTools new]; tools.ip=_device[@"ip"];
+    UINavigationController *nav=[[UINavigationController alloc] initWithRootViewController:tools];
+    nav.navigationBar.barStyle=UIBarStyleBlackOpaque;
+    [self presentViewController:nav animated:YES completion:nil];
 }
 - (void)text {
     if (![self available]) return;

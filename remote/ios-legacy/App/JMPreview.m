@@ -10,7 +10,8 @@
     UIImageView *_picture;
     UILabel *_status;
     JMCapture *_request;
-    JMCap *_refresh, *_close;
+    JMCap *_refresh, *_close, *_export;
+    UIPopoverController *_popover;
 }
 - (void)loadView { self.view = [[JMMetal alloc] initWithFrame:[UIScreen mainScreen].applicationFrame]; }
 - (void)viewDidLoad {
@@ -19,6 +20,9 @@
     _refresh = [JMCap cap:@"刷新" key:0];
     [_close addTarget:self action:@selector(close) forControlEvents:UIControlEventTouchUpInside];
     [_refresh addTarget:self action:@selector(refresh) forControlEvents:UIControlEventTouchUpInside];
+    _export=[JMCap cap:@"导出" key:0]; _export.enabled=NO; _export.alpha=0.5;
+    [_export addTarget:self action:@selector(exportImage) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:_export];
     [self.view addSubview:_refresh]; [self.view addSubview:_close];
     _zoom = [UIScrollView new];
     _zoom.delegate = self;
@@ -45,8 +49,10 @@
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     CGSize size = self.view.bounds.size;
-    _close.frame = CGRectMake(10,6,size.width/2-10,50);
-    _refresh.frame = CGRectOffset(_close.frame,size.width/2-10,0);
+    CGFloat width=(size.width-20)/3;
+    _close.frame = CGRectMake(10,6,width,50);
+    _refresh.frame = CGRectOffset(_close.frame,width,0);
+    _export.frame = CGRectOffset(_close.frame,2*width,0);
     _status.frame = CGRectMake(14,size.height-76,size.width-28,70);
     CGRect box = CGRectMake(0,62,size.width,size.height-142);
     if (!CGRectEqualToRect(_zoom.frame,box)) {
@@ -60,9 +66,10 @@
 - (void)clear {
     [_request cancel]; _request = nil;
     _picture.image = nil;
+    _export.enabled=NO; _export.alpha=0.5;
     _refresh.enabled = YES; _refresh.alpha = 1;
 }
-- (void)inactive:(NSNotification *)note { [self clear]; _status.text = @"预览已清除，点刷新重新截图。"; }
+- (void)inactive:(NSNotification *)note { [self clear]; [_popover dismissPopoverAnimated:NO]; _status.text = @"预览已清除，点刷新重新截图。"; }
 - (void)close { [self clear]; [self dismissViewControllerAnimated:YES completion:nil]; }
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; [_request cancel]; }
 
@@ -80,6 +87,14 @@ static UIImage *thumbnail(NSData *png, NSInteger pixels) {
     UIImage *result = [UIImage imageWithCGImage:image];
     CGImageRelease(image);
     return result;
+}
+- (void)exportImage {
+    if (!_picture.image || self.presentedViewController) return;
+    UIActivityViewController *activity=[[UIActivityViewController alloc] initWithActivityItems:@[_picture.image] applicationActivities:nil];
+    if (UI_USER_INTERFACE_IDIOM()==UIUserInterfaceIdiomPad) {
+        [_popover dismissPopoverAnimated:NO]; _popover=[[UIPopoverController alloc] initWithContentViewController:activity];
+        [_popover presentPopoverFromRect:_export.frame inView:self.view permittedArrowDirections:UIPopoverArrowDirectionAny animated:YES];
+    } else [self presentViewController:activity animated:YES completion:nil];
 }
 - (void)refresh {
     if (_request || [UIApplication sharedApplication].applicationState != UIApplicationStateActive) return;
@@ -109,10 +124,11 @@ static UIImage *thumbnail(NSData *png, NSInteger pixels) {
                 if (!page || page->_request != request) return;
                 [page clear];
                 page->_picture.image = image;
+                page->_export.enabled=image!=nil; page->_export.alpha=image ? 1 : 0.5;
                 if (image) {
                     NSString *time = [NSDateFormatter localizedStringFromDate:[NSDate date]
                         dateStyle:NSDateFormatterNoStyle timeStyle:NSDateFormatterMediumStyle];
-                    page->_status.text = [NSString stringWithFormat:@"%@ · %@\n静态截图 · 双指缩放，点刷新重新获取",ip,time];
+                    page->_status.text = [NSString stringWithFormat:@"%@ · %@\n静态截图 · 双指缩放 · 导出为当前显示尺寸",ip,time];
                 } else page->_status.text = request.problem;
             });
         }
