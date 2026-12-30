@@ -5,6 +5,7 @@
 @interface JMRemote : NSObject
 @property (nonatomic, copy) void (^changed)(BOOL ready, NSString *status);
 @property (nonatomic, readonly) BOOL ready;
+@property (nonatomic, readonly) BOOL connecting;
 - (void)connect:(NSString *)ip;
 - (void)disconnect;
 - (void)send:(NSData *)frame;

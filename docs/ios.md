@@ -1,5 +1,7 @@
 # iOS 坚果遥控：架构与验证
 
+iOS 6 设备见独立的 [Classic 客户端](../remote/ios-legacy/README.md)。`remote/ios-legacy/App/JMPad.m` 使用 UIKit，基本操作直连 M6 的 Anymote。下文描述 Swift 版。
+
 安装、签名和权限见 [iOS 构建说明](../remote/ios/App/README.md)。iOS 对应 Android `client`；投影仪本机管理由 Android `server` 提供。两端独立编号，Android 版本见 [build.gradle](../remote/android/app/build.gradle)，iOS 版本见 [Info.plist](../remote/ios/App/JMGOControl/Info.plist)。
 
 ## 连接与功能

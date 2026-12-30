@@ -11,6 +11,7 @@
     if ((self = [super init])) _writer = dispatch_queue_create("jmgo.classic.send", DISPATCH_QUEUE_SERIAL);
     return self;
 }
+- (BOOL)connecting { return _channel && !_ready; }
 - (void)disconnect {
     JMChannel *channel = _channel;
     _channel = nil;

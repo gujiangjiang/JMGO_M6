@@ -1,5 +1,6 @@
 #import "JMRemote.h"
 #import "JMDevices.h"
+#import "JMLayout.h"
 #include <assert.h>
 
 static NSString *hex(NSData *data) {
@@ -35,6 +36,15 @@ static void testFrames(void) {
 int main(void) {
     @autoreleasepool {
         testFrames();
+        const CGSize screens[] = {{320,460},{320,548},{768,1004},{1024,748}};
+        for (unsigned i = 0; i < 4; i++) {
+            JMLayout layout = JMLayoutForSize(screens[i]);
+            assert(layout.pad.size.height >= 150 && layout.keys.size.height/4 >= 44);
+            assert(CGRectGetMaxY(layout.header) <= CGRectGetMinY(layout.modes));
+            assert(CGRectGetMaxY(layout.modes) <= CGRectGetMinY(layout.pad));
+            assert(!CGRectIntersectsRect(layout.pad, layout.keys));
+            assert(CGRectContainsRect((CGRect){CGPointZero,screens[i]},layout.keys));
+        }
         assert(![JMChannel validIP:@"1.2.3.256"] && ![JMChannel validIP:@"255.255.255.255"]);
         NSString *ip = @"192.168.0.39";
         NSDictionary *m6 = [JMDiscovery answer:@"_anymote._tcp  JmGO_M6 9000 mac SN123\n" ip:ip];

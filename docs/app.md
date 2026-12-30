@@ -2,6 +2,8 @@
 
 Android 手机安装 `client`，投影仪安装 `server`。两份 APK 分别编译，启动后直接进入各自首页。iPhone 和 iPad 使用 [iOS 客户端](../remote/ios/App/README.md)。基本遥控使用 M6 预装的 GoogleRemote 服务，无需额外安装。
 
+iOS 6 的 iPhone、iPod touch 和 iPad 另有 [Classic 版](../remote/ios-legacy/README.md)，提供按键、触控板、鼠标和文字输入，无需管家或 PIN。下文的工具箱和高级设置适用于现代客户端。
+
 ## 1. 功能总览
 
 ### server（投影仪端）
