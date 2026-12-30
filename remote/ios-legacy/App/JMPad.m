@@ -1,5 +1,6 @@
 #import "JMPad.h"
 #import "JMPicker.h"
+#import "JMPreview.h"
 #import "JMMetal.h"
 #import "JMRemote.h"
 #import "JMLayout.h"
@@ -88,7 +89,7 @@
         @[[self button:@"返回" key:JMBack action:NULL], [self button:@"主页" key:JMHome action:NULL], [self button:@"菜单" key:JMMenu action:NULL]],
         @[[self button:@"音量−" key:JMQuieter action:NULL], [self button:@"静音" key:JMMute action:NULL], [self button:@"音量+" key:JMLouder action:NULL]],
         @[[self button:@"坚果" key:JMNut action:NULL], [self button:@"3D" key:JM3D action:NULL], [self button:@"设置" key:JMSettings action:NULL]],
-        @[[self button:@"输入文字" key:0 action:@selector(text)], _sound]
+        @[[self button:@"输入文字" key:0 action:@selector(text)], [self button:@"静态预览" key:0 action:@selector(preview)], _sound]
     ];
     [self showIdle];
 }
@@ -229,6 +230,13 @@
         if (dx || dy) [_remote send:JMMoveFrame(dx,dy)];
         _lastMove = p; _lastSent = JMNow();
     }
+}
+- (void)preview {
+    if (![self available] || self.presentedViewController) return;
+    [self releaseKey];
+    JMPreview *preview = [JMPreview new];
+    preview.ip = _device[@"ip"];
+    [self presentViewController:preview animated:YES completion:nil];
 }
 - (void)text {
     if (![self available]) return;

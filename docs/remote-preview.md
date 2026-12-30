@@ -1,5 +1,7 @@
 # 手机遥控、画面同步与设备状态
 
+**iOS 6 [Classic](../remote/ios-legacy/README.md)** 仅提供静态预览。`JMPreview.m` 在打开或点刷新时通过 `JMCapture.m` 直连授权的 ADB 5555，取一张 PNG，支持双指缩放；返回或离开前台清除图片。基本遥控不使用 ADB。下文的实时视频、画中画、相册和设备状态适用于 Android 和 Swift 版。
+
 手机与投影仪接入同一个可信局域网。连接成功后直接进入遥控面板。左上角打开设置，中间的连接状态按钮可切换设备，右上角「更多」包含工具箱、高级设置、设备状态和刷新（重新连接遥控通道）。入口见 Android `MainActivity.render`、`RemotePadActivity.onCreate` 和 iOS `HomeView`、`RemotePadView`。按键、鼠标和文字通过 [Anymote](remote-control.md) 独立发送，关闭画面后仍可遥控。
 
 ## 操作
