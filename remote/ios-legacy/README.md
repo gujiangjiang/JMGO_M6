@@ -2,7 +2,7 @@
 
 独立的 Objective-C / UIKit 客户端，目标为 iOS 6.0、armv7，应用版本和构建号见 [Info.plist](Info.plist)。不依赖 Swift 工程。
 
-当前版本为 `0.2.0 (3)`。历史构建结果见 [0.1.1 验证记录](VALIDATION-0.1.1.md)和[首版验证记录](VALIDATION.md)。
+当前版本为 `0.2.0 (3)`，构建与验收边界见 [0.2.0 验证记录](VALIDATION-0.2.0.md)。历史构建结果见 [0.1.1 验证记录](VALIDATION-0.1.1.md)和[首版验证记录](VALIDATION.md)。
 
 ## 下载与使用
 
