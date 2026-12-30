@@ -2,6 +2,7 @@
 #import "JMDevices.h"
 #import "JMLayout.h"
 #include <assert.h>
+void testCapture(void);
 
 static NSString *hex(NSData *data) {
     NSMutableString *s = [NSMutableString string];
@@ -36,6 +37,7 @@ static void testFrames(void) {
 int main(void) {
     @autoreleasepool {
         testFrames();
+        testCapture();
         const CGSize screens[] = {{320,460},{320,548},{768,1004},{1024,748}};
         for (unsigned i = 0; i < 4; i++) {
             JMLayout layout = JMLayoutForSize(screens[i]);
