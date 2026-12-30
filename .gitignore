@@ -33,3 +33,8 @@ remote/ios/.build/
 remote/ios/.swiftpm/
 remote/ios/JMGOControl.xcodeproj/
 remote/ios/DerivedData/
+
+# iOS 6 Classic 临时构建与本地交付
+remote/ios-legacy/dist/
+remote/ios-legacy/*.ipa
+remote/ios-legacy/*.ipa.sha256

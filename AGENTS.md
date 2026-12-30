@@ -58,6 +58,10 @@
   `gh workflow run "iOS Core" --ref main` 手动触发。
 - iOS 对应 Android `client`。两端工具箱直连授权 ADB；高级设置经助手打开投影仪端页面，M6 1.0.53 可发送候选值，由管家确认。`verify_shared_spec.py` 另核对 `settings.json` 的 `shortcuts`、`m6DisplayChoices` 与两端入口；其他设置仍需人工核对。Android `server` 的本机服务和页面只在投影仪运行。
 
+### iOS 6 Classic
+
+`remote/ios-legacy/` 保持 Objective-C、iOS 6.0、ARMv7。独立的 `.github/workflows/ios6.yml` 在 macOS 跑核心测试、Ubuntu 交叉编译和验证 IPA。工具链及 SDK 固定校验值，打包说明见 `remote/ios-legacy/README.md`。不加入 Swift 的 XcodeGen 或现有 `app-v*` 联合发布。
+
 ## 2.3 版本同步（每次提交前必查）
 
 管家本机页面独有的文案放在 `remote/android/app/src/server/messages.json`，由 `remote/tools/render_languages.py` 合并生成 server 资源；跨端文案仍放在共享语言包。

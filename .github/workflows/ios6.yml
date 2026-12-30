@@ -1,0 +1,99 @@
+name: JMGO Classic · iOS 6
+
+on:
+  push:
+    branches: [main, ios6-classic]
+    paths:
+      - 'remote/ios-legacy/**'
+      - 'remote/shared/spec/mouse.json'
+      - '.github/workflows/ios6.yml'
+  pull_request:
+    paths:
+      - 'remote/ios-legacy/**'
+      - 'remote/shared/spec/mouse.json'
+      - '.github/workflows/ios6.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: classic-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Test Foundation core, layouts and simulated ADB
+        run: bash remote/ios-legacy/Tests/run.sh
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: remote/ios-legacy
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Prepare disposable iOS 6 toolchain
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/classic.XXXXXXXX")
+          echo "WORK=$work" >> "$GITHUB_ENV"
+          cd "$work"
+          download() {
+            curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 300 "$1" -o "$2"
+          }
+          download https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS9.3.sdk.tar.xz sdk.tar.xz
+          download https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz tools.tar.xz
+          echo 'cc9fbc7f8a3f9336f926cd4fb7cc2233a17b2ba40504cc8c0ff3211bd9df27e3  tools.tar.xz' | sha256sum -c -
+          tar -xJf tools.tar.xz
+          bin="$work/linux/iphone/bin"
+          "$bin/clang" --version
+          {
+            echo "SDK_ARCHIVE=$work/sdk.tar.xz"
+            echo "BIN=$bin"
+            echo "CODESIGN_ALLOCATE=$bin/codesign_allocate"
+          } >> "$GITHUB_ENV"
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Check SDK digest, compile ARMv7, link, strip and sign
+        run: bash Build/compile.sh
+      - name: Verify executable, package, re-read IPA and checksum
+        id: package
+        run: |
+          set -euo pipefail
+          python3 -B Build/package.py "$WORK/JMGOClassic" --out "$WORK/out"
+          cd "$WORK/out"
+          sha256sum --check --strict ./*.ipa.sha256
+          files=(*.ipa)
+          echo "name=${files[0]%.ipa}" >> "$GITHUB_OUTPUT"
+          {
+            echo '### JMGO Classic · armv7 · iOS 6.0 · SDK 9.3'
+            echo 'LDID ad-hoc，未进行真机验证。'
+            echo '```'
+            cat ./*.ipa.sha256
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: |
+            ${{ env.WORK }}/out/*.ipa
+            ${{ env.WORK }}/out/*.ipa.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Clean temporary SDK and toolchain
+        if: always()
+        run: |
+          if [[ ${WORK:-} == "$RUNNER_TEMP"/classic.???????? ]]; then
+            rm -rf -- "$WORK"
+          fi

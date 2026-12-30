@@ -2,6 +2,12 @@
 
 独立的 Objective-C / UIKit 客户端，目标为 iOS 6.0、armv7，应用版本和构建号见 [Info.plist](Info.plist)。不依赖 Swift 工程。
 
+## 下载与使用
+
+打开 [GitHub Actions → JMGO Classic · iOS 6](https://github.com/gujiangjiang/JMGO_M6/actions/workflows/ios6.yml)，选择测试和构建均成功的运行，在 Artifacts 下载 `JMGOClassic_<版本>_iOS6_armv7`，解开外层 ZIP。在该目录执行 `shasum -a 256 -c ./*.ipa.sha256`。IPA 采用 LDID ad-hoc 签名，需自行确认设备的签名与安装条件，不能当作已获 Apple 授权的分发包。
+
+[工作流](../../.github/workflows/ios6.yml) 支持手动触发、相关 PR 以及 `main`、`ios6-classic` 分支上的相关推送。macOS 运行核心测试，Ubuntu 24.04 使用固定的 Clang 19 交叉工具链。只上传 IPA 和校验文件，保留 14 天；不参与 Android 与现代 iOS 联合发布。
+
 `App/JMMetal.m` 用 Core Graphics 绘制金属按键、方向盘与连接状态灯。按下时键帽下沉，滑出所在扇区即结束按键。
 
 「按键音」默认关闭，点亮后播放短促的机械点击声。`Build/resources.py` 在构建时生成自绘图标、手机及 iPad 启动图、金属纹理和点击声，其中 `Default-568h@2x.png` 用于 iPhone 5 等四英寸屏幕。
@@ -33,3 +39,10 @@ python3 -B Build/package.py "$WORK"/out/*.ipa
 ```
 
 `Build/package.py` 回读 IPA，核对资源、执行权限、ARMv7、最低系统版本、SDK、LDID CodeDirectory 标识及逐页摘要，另输出 `.ipa.sha256`。LDID 临时签名没有 Apple 签发的开发证书与描述文件。普通未越狱设备需要与设备和系统兼容的有效签名、描述文件及安装环境。
+
+## 真机验收（待验证）
+
+1. 在 320×480、320×568 手机和 iPad 横竖屏检查启动图、状态栏、文字和按键边界，检查按下、滑出和松开的反馈与音效开关。
+2. 搜索及手动连接 M6，确认设备切换、重开恢复和断网重连；按住方向超过 6 秒，再滑出、切后台，确认连发结束。
+3. 分别验证触控板换向、鼠标向左上移动、点击、中文输入及电源键取消。检查 M6 的主页、菜单、确认长按和音量连发。
+4. 首次打开静态预览时分别测试拒绝、同意授权、超时和返回取消；验证刷新、缩放、旋转、后台清除，确认截图失败不影响基本遥控。低内存机型需检查系统是否回收应用。
