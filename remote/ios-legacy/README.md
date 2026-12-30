@@ -2,7 +2,7 @@
 
 独立的 Objective-C / UIKit 客户端，目标为 iOS 6.0、armv7，应用版本和构建号见 [Info.plist](Info.plist)。不依赖 Swift 工程。
 
-当前版本为 `0.1.1 (2)`，在线构建、产物摘要与待真机验收项见 [0.1.1 验证记录](VALIDATION-0.1.1.md)。首版 `0.1.0 (1)` 的历史结果见 [首版验证记录](VALIDATION.md)。
+当前版本为 `0.2.0 (3)`。历史构建结果见 [0.1.1 验证记录](VALIDATION-0.1.1.md)和[首版验证记录](VALIDATION.md)。
 
 ## 下载与使用
 
@@ -29,6 +29,8 @@
 点「静态预览」从已连接的投影仪获取一张截图。首次使用请用投影仪遥控器确认调试授权。双指缩放，点「刷新」重新截图；返回或离开前台会取消请求并清除图片。`App/JMPreview.m` 仅在内存中缩放显示，不访问相册，不录制视频。`Core/JMCapture.m` 单次连接传统 ADB 5555，仅请求 `exec:screencap -p 2>/dev/null`，接收上限 8 MiB。`Tests/CaptureTests.m` 用内存对端模拟授权、短读、分包、截断和错误应答。
 
 `App/JMKeychain.m` 用 iOS 6 的 `SecKeyGeneratePair` 创建独立身份，私钥留在本机钥匙串；`Core/JMPublicKey.m` 实现 Android 公钥格式。请只在自己的投影仪上确认调试授权，授权范围包括设备控制。应用签名和钥匙串权限会影响授权，需要真机验证。
+
+`Core/JMADB.m` 提供共用的 ADB 授权、单流读写、校验和及命令退出码核对；截图复用同一传输层。`Core/JMSync.m` 使用 ADB SYNC v1 列目录、分块下载和上传，单文件限制 32 MiB，避免老设备整文件内存缓冲。文件入口仅面向 `/sdcard`，不显示符号链接，不是对恶意投影仪的安全沙箱；ADB 本身无加密，只在可信局域网使用。
 
 ## 编译
 
