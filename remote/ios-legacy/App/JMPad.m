@@ -178,7 +178,9 @@
 }
 - (BOOL)available {
     if (!_active) return NO;
-    if (!_remote.ready && !_remote.connecting) [self pick];
+    // Local touch feedback must not present a modal or cancel the current touch.
+    if (!_remote.ready && !_remote.connecting)
+        [_display show:@"尚未连接" detail:@"点顶部设备连接" ready:NO];
     return _remote.ready;
 }
 - (void)click { if (_sound.selected && _click) AudioServicesPlaySystemSound(_click); }
